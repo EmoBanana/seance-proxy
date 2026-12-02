@@ -18,7 +18,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 2. Configuration and people
 
-- [ ] 3. `bot/config.ts`
+- [x] 3. `bot/config.ts`
   - zod schema; a missing or empty `SLACK_BOT_TOKEN` or `SLACK_APP_TOKEN` throws an error that names the variable and never prints a value; `EXCHANGE_URL` defaults to `http://localhost:3000`, trailing slash removed
   - Unit tests: each token missing or empty is named in the error; both present passes; the error text holds no token value; default URL
   - _Requirements: 1.3, 1.4, 1.5, 1.7_
