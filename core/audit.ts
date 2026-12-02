@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Ticket } from "./types";
+import type { Evidence, Ticket, TicketReason } from "./types";
 
 export const GENESIS_HASH = "0".repeat(64);
 
@@ -29,8 +29,28 @@ export function appendTicket(chain: readonly Ticket[], type: string, payload: un
   const last = chain[chain.length - 1];
   const prev = last ? last.hash : GENESIS_HASH;
   const seq = chain.length;
-  const ticket: Ticket = { seq, type, payload, at, prev, hash: hashTicket(prev, seq, type, payload, at) };
+  const { evidence, reasons } = mirrored(payload);
+  const ticket: Ticket = {
+    seq,
+    type,
+    payload,
+    at,
+    prev,
+    hash: hashTicket(prev, seq, type, payload, at),
+    ...(evidence ? { evidence } : {}),
+    ...(reasons ? { reasons } : {}),
+  };
   return [...chain, ticket];
+}
+
+/** `evidence` and `reasons` live in the payload (so the hash covers them) and are mirrored on the ticket. */
+function mirrored(payload: unknown): { evidence?: Evidence[]; reasons?: TicketReason[] } {
+  if (payload === null || typeof payload !== "object") return {};
+  const p = payload as { evidence?: Evidence[]; reasons?: TicketReason[] };
+  return {
+    ...(p.evidence ? { evidence: p.evidence } : {}),
+    ...(p.reasons ? { reasons: p.reasons } : {}),
+  };
 }
 
 /** True when every ticket is in order and every hash matches its content. */
@@ -40,6 +60,8 @@ export function verifyChain(chain: readonly Ticket[]): boolean {
     const t = chain[i];
     if (!t || t.seq !== i || t.prev !== prev) return false;
     if (t.hash !== hashTicket(prev, t.seq, t.type, t.payload, t.at)) return false;
+    const m = mirrored(t.payload);
+    if (canonicalJson(t.evidence) !== canonicalJson(m.evidence) || canonicalJson(t.reasons) !== canonicalJson(m.reasons)) return false;
     prev = t.hash;
   }
   return true;
