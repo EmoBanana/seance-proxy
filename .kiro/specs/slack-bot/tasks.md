@@ -47,7 +47,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Unit tests: request shape for `placeCall` (`callerJack`, `text`, `source: "slack"`, `sourceRef`, `wait: true`); 202 `pending` results are returned; a network error and a 500 both become `SwitchboardDown`; no request path contains `/api/audit`
   - _Requirements: 5.1, 5.5, 5.6, 5.7, 5.8, 8.3_
 
-- [ ] 8. `bot/format.ts`
+- [x] 8. `bot/format.ts`
   - `formatResult`, `formatPending`, `formatNotAnswering`, `formatDown`, `formatNoJack` as in the design table; `escapeSlack`; url buttons for Request a line and Request access; `SEALED` reads no field except `decision`
   - Weekday for `DEAD_LINE` from `windowStart + 7 days` in the machine's local time zone (no hard-coded zone; tests pass a zone explicitly); `bitsLeft` without the budget when the line is unknown
   - _Requirements: 6.4, 6.5, 6.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 7.16, 8.1, 8.2, 8.5_
