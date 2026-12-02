@@ -48,6 +48,8 @@ const schema = z.object({
 export function loadConfig(env: Record<string, string | undefined> = process.env, root: string = process.cwd()): Config {
   const clean: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(env)) clean[k] = v === "" ? undefined : v;
+  // Vercel has no writable disk for sqlite: default to the in-memory sandbox unless MODE is set.
+  if (clean.VERCEL && !clean.MODE) clean.MODE = "sandbox";
   const p = schema.parse(clean);
   const key = p.GEMINI_API_KEY?.trim() || undefined;
   let provider: ProviderName;
@@ -55,6 +57,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   else if (p.MODE === "local") provider = "ollama";
   else provider = key ? "gemini" : "rules";
   if (provider === "gemini" && !key) provider = "rules";
+  // No ollama daemon on Vercel.
+  if (clean.VERCEL && provider === "ollama") provider = key ? "gemini" : "rules";
 
   const familiarTokens: Record<string, string> = {};
   for (const [k, v] of Object.entries(clean)) {

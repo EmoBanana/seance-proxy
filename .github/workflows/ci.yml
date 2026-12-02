@@ -19,6 +19,8 @@ jobs:
       - run: npm test
       - name: Key-leak scan of the built client bundle
         run: npm run test:leak
+      - name: Vercel-like start (VERCEL=1, no MODE) serves the API
+        run: npm run test:vercel
 
   # Playwright smoke test of the sandbox attack path. No keys or secrets: sandbox mode with the rule-based agents.
   e2e:

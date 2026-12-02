@@ -5,6 +5,10 @@ const nextConfig = {
   // Native or local-only modules are loaded at run time, never bundled.
   serverExternalPackages: ["better-sqlite3", "ollama", "@google/genai"],
   // The sample vaults and seed data are read as real files, so a serverless build must ship them.
-  outputFileTracingIncludes: { "/api/**/*": ["./vaults/**/*", "./data/**/*"] },
+  // Keys are matched against route paths. The API is one catch-all function; the other entries cover any future route file.
+  outputFileTracingIncludes: {
+    "/api/[[...path]]": ["./vaults/**/*", "./data/**/*"],
+    "/api/**/*": ["./vaults/**/*", "./data/**/*"],
+  },
 };
 export default nextConfig;
