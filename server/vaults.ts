@@ -11,6 +11,8 @@ export interface VaultStatus {
   /** "No vault policy" when the folder has no vault-policy.json. */
   label: string;
   error?: string;
+  /** Only when the policy is valid. */
+  counts?: { modelFiles: number; codeOnlyFiles: number; secrets: number; questions: number };
 }
 
 export interface VaultRegistry {
@@ -43,6 +45,9 @@ export function createVaults(config: Config, store: Store, observer?: FileObserv
           state: v.status.state,
           label: v.status.state === "none" ? "No vault policy" : v.status.state === "ok" ? "Vault policy valid" : "Vault policy error",
           ...(v.status.state === "error" ? { error: v.status.error } : {}),
+          ...(v.status.state === "ok"
+            ? { counts: { modelFiles: v.status.policy.modelReads.length, codeOnlyFiles: v.status.policy.codeOnly.length, secrets: v.status.policy.secrets.length, questions: v.status.policy.questions.length } }
+            : {}),
         });
       }
       return out;

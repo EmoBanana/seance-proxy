@@ -9,7 +9,7 @@ import { FAMILIAR_ONLINE_MS } from "./familiar";
 import { lineView } from "./lines";
 
 export const WAIT_MS = 25_000;
-const SLACK_ONLINE_MS = 120_000;
+export const SLACK_ONLINE_MS = 60_000;
 
 const postCalls = placeCallSchema.omit({ ip: true }).extend({ wait: z.boolean().optional() });
 
@@ -93,7 +93,8 @@ export function callsApi(app: App) {
         mode: app.config.mode,
         viewer: who,
         now,
-        jacks: app.store.people().map((p) => ({ id: p.jack, name: p.name, kind: p.kind, answeredBy: p.answeredBy })),
+        jacks: app.store.people().map((p) => ({ id: p.jack, name: p.name, kind: p.kind, answeredBy: p.answeredBy, tags: p.tags ?? [] })),
+        owns: app.store.people().filter((p) => owns(p.jack)).map((p) => p.jack),
         lines,
         pendingCalls: app.store.results.since(0).filter((r) => r.status === "PENDING" && visibleTo(app, r, who)),
         requests: lines.filter((l) => l.status === "REQUESTED" && (owns(l.to) || l.from === who)),

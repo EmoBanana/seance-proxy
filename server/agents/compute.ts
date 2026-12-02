@@ -111,7 +111,7 @@ const column = (row: Row, name: string): string => {
   return v;
 };
 
-const locatorOf = (match: Record<string, string>): string =>
+export const locatorOf = (match: Record<string, string>): string =>
   Object.entries(match)
     .map(([k, v]) => `${k}=${v}`)
     .join(",");

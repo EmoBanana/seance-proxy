@@ -4,7 +4,7 @@
 
 This feature builds the Séance Proxy web app in `app/`, `components/` and `lib/` on top of what is already on `main`: the pure rules engine in `core/`, the Exchange API in `server/` and `app/api/` (spec `exchange-agents`), and the Slack bot in `bot/` (spec `slack-bot`). The app follows `.kiro/steering/style.md`: dark, clean, obvious, with a few purposeful spooky touches. It makes one idea obvious: **people get answers, not access**, and owners can see exactly what has been revealed.
 
-`core/` is not changed. A small set of additive `server/` changes (listed in `design.md` as S1 to S10) supplies data the current API lacks: model status and a Test model route, ownership and tags in the state, ticket hashes and line IDs, who narrowed a secret, possession reasons, vault policy counts, Slack members, a 60 s Slack window and a Pacific-time quota day.
+`core/` is not changed. A small set of additive `server/` changes (listed in `design.md` as S1 to S10) supplies data the current API lacks: model status and a Test model route, ownership and tags in the state, ticket hashes and line IDs, who narrowed a secret, possession reasons, vault policy counts, a 60 s Slack window and a Pacific-time quota day.
 
 The disclosure model in `.kiro/steering/security.md` rules everything here. The UI only renders what the server returns, never asks for data a viewer may not see, and never holds an API key.
 
@@ -192,7 +192,7 @@ Source: the section below the first `---` line of `prompts/spec-4-ui.md`. `vault
 3. THE UI SHALL show each vault folder with its policy status: "Policy OK: 2 model files, 1 code-only file, 4 secrets, 2 questions" when valid; "No vault policy: reading every file" in amber; the validation error in red.
 4. THE UI SHALL show **Sealed subjects** for everyone and per team with the note "No line can carry these, and every question that mentions them gets the same reply, whether or not anything exists."
 5. THE UI SHALL show an optional **Access request link** template with `{owner}` and `{question}`.
-6. WHEN the mode is `local`, THE UI SHALL show the People ↔ Slack user mapping (a dropdown of workspace members when Slack is connected and members are known, otherwise manual ID fields) and the demo controls **Reset** and **Advance one week**.
+6. WHEN the mode is `local`, THE UI SHALL show the People ↔ Slack user mapping (manual Slack ID fields) and the demo controls **Reset** and **Advance one week**.
 7. THE UI SHALL accept the demo admin token for Test model, Reset and Advance, keep it in memory only, and send it as `Authorization: Bearer`.
 8. WHILE the mode is `sandbox`, THE UI SHALL make Settings read-only: provider, model names, quota left today, policies and sealed subjects; SHALL hide the Slack mapping and the vault paths; and SHALL require the admin token for Test model, Reset and Advance.
 9. WHEN a Settings change is rejected, THE UI SHALL show the server's message next to the field.
@@ -236,8 +236,8 @@ Source: the section below the first `---` line of `prompts/spec-4-ui.md`. `vault
 4. THE Exchange SHALL return `hash` and, where applicable, `lineId` on each ticket in `GET /api/audit`, and SHALL keep evidence limited to owners and Admin.
 5. THE Exchange SHALL return `narrowedBy` on each secret in `GET /api/secrets`, holding times, callers, line IDs and bits, and no values.
 6. THE Exchange SHALL return `possession` (reasons and the narrowing count and minutes) on possessed lines.
-7. THE Exchange SHALL return vault policy counts, the source of the access request link and Slack members in `GET /api/settings`, and SHALL omit vault folder paths in sandbox mode.
-8. THE Exchange SHALL accept an optional `members` list in the Slack heartbeat, and the bot SHALL send the workspace members once at start.
+7. THE Exchange SHALL return vault policy counts and the source of the access request link in `GET /api/settings`, and SHALL omit vault folder paths in sandbox mode.
+8. (Dropped: no Slack member list; the bot and the heartbeat are unchanged.)
 9. THE Exchange SHALL treat Slack as connected when a heartbeat arrived in the last 60 seconds.
 10. THE Exchange SHALL roll the sandbox daily quota over at midnight in the America/Los_Angeles time zone.
 11. THE server additions SHALL leave `core/` and the existing response fields unchanged, and every existing test SHALL still pass.

@@ -22,14 +22,14 @@ Every task, including every test task, is required (none is marked optional). Th
   - _Requirements: 13.1, 13.2, 13.10, 13.11, 12.5_
 
 - [ ] 3. State, audit, secrets, possession and settings additions (S3 to S7)
-  - `GET /api/state`: `owns` and `jacks[].tags`; `GET /api/audit`: `hash` and `lineId`; `GET /api/secrets`: `narrowedBy` (first check what ticket evidence holds; if it cannot identify the secret, add `secretKey` to the payload written by `server/exchange.ts`, with no change to `core/`); `LineView.possession` for possessed lines (reasons plus narrowing count and minutes from the chain); `GET /api/settings`: vault `counts`, `accessRequestSource`, `slackMembers`, vault `folder` omitted in sandbox
+  - `GET /api/state`: `owns` and `jacks[].tags`; `GET /api/audit`: `hash` and `lineId`; `GET /api/secrets`: `narrowedBy` (first check what ticket evidence holds; if it cannot identify the secret, add `secretKey` to the payload written by `server/exchange.ts`, with no change to `core/`); `LineView.possession` for possessed lines (reasons plus narrowing count and minutes from the chain); `GET /api/settings`: vault `counts`, `accessRequestSource`, vault `folder` omitted in sandbox
   - Unit tests with the sample vaults: values listed above for the demo story (Ben's possessed line has `FLOOR` and `PROBE`; the tools secret has `narrowedBy` entries for Ben's two answers), non-owners get no `narrowedBy`/evidence, no vault content in any new field, existing response fields unchanged
   - _Requirements: 13.3, 13.4, 13.5, 13.6, 13.7, 13.11, 2.6_
 
-- [ ] 4. Slack heartbeat members and window (S8, S9)
-  - Heartbeat accepts optional `members` (zod, bounded); `bot/exchange-client.ts` and `bot/index.ts` send the workspace members once at start (failure is logged and ignored); `slack-app-manifest.yml` gets the `users:read` scope; `SLACK_ONLINE_MS` becomes 60 000
-  - Unit tests: heartbeat with and without members, online at 59 s and offline at 61 s, bot sends members once and survives a failure, existing bot tests pass
-  - _Requirements: 13.8, 13.9, 10.6_
+- [ ] 4. Slack online window (S9)
+  - `SLACK_ONLINE_MS` becomes 60 000 in `server/api/calls.ts`. The heartbeat body, the bot and the Slack manifest are unchanged (the member dropdown, S8, was dropped)
+  - Unit tests: online at 59 s and offline at 61 s; existing bot and server tests pass
+  - _Requirements: 13.9, 10.6_
 
 ## 3. Foundations
 

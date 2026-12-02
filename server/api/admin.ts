@@ -12,6 +12,7 @@ import type { App } from "../app";
 import { bearerOf, HttpError, json, readBody, readQuery, safeEqual } from "../http";
 import type { Settings } from "../types";
 import { ADMIN, actorFor, route, viewer } from "./common";
+import { narrowedBy } from "./derive";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -53,7 +54,7 @@ export function adminApi(app: App) {
       const k = knowledgeFor(s, secret.key, version) ?? { lo: secret.lo, hi: secret.hi };
       const revealed = revealedMillibits(secret, k);
       const max = maxRevealedMillibits(secret);
-      out.push(secretView(secret, k, revealed, max));
+      out.push({ ...secretView(secret, k, revealed, max), narrowedBy: narrowedBy(s, decl, secret.key, displayBits) });
     }
     return out;
   };
@@ -68,7 +69,10 @@ export function adminApi(app: App) {
       return json({
         verified: verifyChain(chain),
         total: chain.length,
-        tickets: slice.map((t) => ({ ...ticketForViewer(t, who, s), ...extrasOf(t.payload) })),
+        tickets: slice.map((t) => {
+          const lineId = (t.payload as { lineId?: unknown } | null)?.lineId;
+          return { ...ticketForViewer(t, who, s), hash: t.hash, ...(typeof lineId === "string" ? { lineId } : {}), ...extrasOf(t.payload) };
+        }),
       });
     }),
 
@@ -154,6 +158,39 @@ export function adminApi(app: App) {
       return json(await settingsView(app));
     }),
 
+    /** Provider, model name, status and quota left. Nothing else: no key, host or error text. */
+    model: route(app, "model", async () => {
+      const st = app.llm.status();
+      const provider = app.llm.provider;
+      const gem = app.config.mode === "sandbox" && provider === "gemini";
+      const quotaLeftToday = gem ? app.quota.remainingToday() : undefined;
+      const primary = provider === "ollama" ? app.config.ollamaModel : provider === "gemini" ? app.config.geminiModel : "rules";
+      const fallbackModel = provider === "ollama" ? app.config.ollamaFallbackModel : provider === "gemini" ? app.config.geminiFallbackModel : undefined;
+      let status: "ok" | "rules" | "down" | "unknown" = provider === "rules" ? "rules" : st.lastOk === true ? "ok" : st.lastOk === false ? "down" : "unknown";
+      if (status === "unknown" && provider === "ollama") {
+        const up = await Promise.race([app.llm.ping(), new Promise<false>((r) => setTimeout(() => r(false), 1500).unref?.())]);
+        status = up === true ? "ok" : up === false ? "down" : "unknown";
+      }
+      return json({
+        provider,
+        model: st.lastModel ?? primary,
+        ...(fallbackModel && fallbackModel !== primary ? { fallbackModel } : {}),
+        status,
+        ...(quotaLeftToday !== undefined ? { quotaLeftToday, quotaExhausted: quotaLeftToday === 0 } : {}),
+      });
+    }),
+
+    /** Asks the provider one fixed question. Needs the demo admin token. */
+    modelTest: route(app, "model.test", async (req) => {
+      requireDemoToken(app, req);
+      if (app.llm.provider === "rules") return json({ reply: "rules", latencyMs: 0, model: "rules" });
+      const started = performance.now();
+      const out = await app.llm.complete({ system: "You answer with a single word.", prompt: "Reply with the single word OK.", schema: { type: "object", properties: { reply: { type: "string" } }, required: ["reply"] }, check: z.object({ reply: z.string() }) }, { ip: "model-test" });
+      const latencyMs = Math.round(performance.now() - started);
+      if (!out.ok) return json({ reply: "rules", latencyMs, model: "rules", note: out.reason });
+      return json({ reply: out.json.reply.trim().split(/\s+/)[0]?.slice(0, 40) ?? "", latencyMs, model: out.model });
+    }),
+
     health: route(app, "health", async () => {
       const reachable = await Promise.race([app.llm.ping(), new Promise<false>((r) => setTimeout(() => r(false), 2000).unref?.())]);
       const st = app.llm.status();
@@ -219,12 +256,19 @@ function secretView(secret: Secret, k: { lo: number; hi: number }, revealed: num
 async function settingsView(app: App) {
   const s = app.store.state();
   const settings = app.store.settings();
+  const sandbox = app.config.mode === "sandbox";
+  const source = settings.accessRequestUrl ? "setting" : app.config.accessRequestUrl ? "env" : null;
   return {
     mode: app.config.mode,
     editable: app.config.mode === "local",
     accessRequestUrl: settings.accessRequestUrl ?? app.config.accessRequestUrl ?? null,
+    accessRequestSource: source,
     sealed: { ...s.sealed, editable: app.config.mode === "local" },
-    vaults: (await app.vaults.statuses()).map((v) => ({ ...v, folder: path.relative(app.config.root, v.folder).startsWith("..") ? v.folder : path.relative(app.config.root, v.folder) })),
+    vaults: (await app.vaults.statuses()).map((v) => {
+      const { folder, ...rest } = v;
+      if (sandbox) return rest;
+      return { ...rest, folder: path.relative(app.config.root, folder).startsWith("..") ? folder : path.relative(app.config.root, folder) };
+    }),
     slackUsers: settings.slackUsers,
   };
 }
