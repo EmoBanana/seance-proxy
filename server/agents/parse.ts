@@ -119,6 +119,9 @@ export interface ParseOutcome {
   /** "rules" or the model name that parsed. */
   agent: string;
   quota?: boolean;
+  /** The template the question maps to (threshold, lookup or quote), for compute. */
+  template?: Template;
+  params: Params;
   /** Offered questions' `says` text, for NOT_ANSWERABLE replies. */
   answerable: string[];
   /** Rules only: what a quote question was missing. */
@@ -162,7 +165,7 @@ const normalise = (text: string): string =>
 
 const money = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 
-async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<{ topic: string; parsed: ParsedQuestion; missing?: string[] }> {
+async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<{ topic: string; parsed: ParsedQuestion; missing?: string[]; template?: Template }> {
   const none = (topic = raw.topic, missing = raw.missing) => ({ topic, parsed: { kind: "none" } as ParsedQuestion, ...(missing ? { missing } : {}) });
   if (raw.sealedSubject !== NONE) return { topic: raw.topic, parsed: { kind: "sealed" } };
   if (raw.topic === OFF_TOPIC) return none(OFF_TOPIC);
@@ -197,6 +200,7 @@ async function build(raw: RawParse, ctx: ParseContext, offered: Template[], inpu
       const x = comparison === "above" ? p.amount + 1 : p.amount;
       const key = sha256(`${t.id}\n${canonical({ category, amount: p.amount, comparison })}\n${version}`);
       return {
+        template: t,
         topic: t.topic,
         parsed: { kind: "threshold", questionId: t.id, secretKey, x, negate: comparison === "below", version, yes: t.answers.yes, no: t.answers.no, cacheKey: key },
       };
@@ -205,7 +209,7 @@ async function build(raw: RawParse, ctx: ParseContext, offered: Template[], inpu
       const vendor = p.vendor?.trim();
       if (!vendor || vendor.length > 80) return none(t.topic, ["vendor"]);
       const version = await files.hash(t.file);
-      return { topic: t.topic, parsed: { kind: "computed", questionId: t.id, cacheKey: sha256(`${t.id}\n${canonical({ vendor: vendor.toLowerCase() })}\n${version}`) } };
+      return { template: t, topic: t.topic, parsed: { kind: "computed", questionId: t.id, cacheKey: sha256(`${t.id}\n${canonical({ vendor: vendor.toLowerCase() })}\n${version}`) } };
     }
     const region = choicesOf(t.params.region);
     const sla = choicesOf(t.params.sla);
@@ -215,7 +219,7 @@ async function build(raw: RawParse, ctx: ParseContext, offered: Template[], inpu
     if (!p.sla || (sla && !sla.includes(p.sla))) missing.push("uptime");
     if (missing.length) return none(t.topic, missing);
     const version = await files.hash(t.file);
-    return { topic: t.topic, parsed: { kind: "computed", questionId: t.id, cacheKey: sha256(`${t.id}\n${canonical({ users: p.users, region: p.region, sla: p.sla })}\n${version}`) } };
+    return { template: t, topic: t.topic, parsed: { kind: "computed", questionId: t.id, cacheKey: sha256(`${t.id}\n${canonical({ users: p.users, region: p.region, sla: p.sla })}\n${version}`) } };
   } catch {
     return none(t.topic);
   }
@@ -257,5 +261,5 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
   if (!raw) raw = parseWithRules(input.text, ctx);
 
   const built = await build(raw, ctx, offered, input);
-  return { topic: built.topic, parsed: built.parsed, agent, ...(quota ? { quota } : {}), answerable, ...(built.missing ? { missing: built.missing } : {}) };
+  return { topic: built.topic, parsed: built.parsed, agent, ...(built.template ? { template: built.template } : {}), params: raw.params, ...(quota ? { quota } : {}), answerable, ...(built.missing ? { missing: built.missing } : {}) };
 }
