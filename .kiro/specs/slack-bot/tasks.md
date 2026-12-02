@@ -12,7 +12,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Confirm `npm run test:leak` still passes (the bot must not enter the Next.js bundle)
   - _Requirements: 1.2, 1.8, 8.4, 11.3, 11.5, 11.6_
 
-- [ ] 2. Shared test helpers
+- [x] 2. Shared test helpers
   - `bot/__tests__/helpers.ts`: `FakeSlack` (records `postMessage`, `update`, `postEphemeral`, returns increasing `ts`), `FakeExchange` (scripted responses per path, records every request with headers and body), fake clock and `sleep`, the sample people list from `data/people.json` with a Slack ID added for `@ana`, `@ben` and `@wenn`, and `callResult()` builders per decision
   - _Requirements: 11.1, 11.2_
 
