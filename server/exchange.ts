@@ -382,7 +382,6 @@ export function createExchange(deps: ExchangeDeps): Exchange {
         status: "PENDING",
         chargedMillibits: 0,
         bits: displayBits(0),
-        note: "processing",
         createdAt: now,
         updatedAt: now,
       };
