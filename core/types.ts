@@ -102,3 +102,15 @@ export const allowedAnswersSchema = z
   .min(2)
   .max(16)
   .refine((a) => new Set(a).size === a.length, "allowed answers must be unique");
+
+/** What a caller supplies to open or request a line; the engine fills in the rest. */
+export interface LineDraft {
+  id: string;
+  from: JackId;
+  to: JackId;
+  topics: string[];
+  allowedAnswers: string[];
+  budgetMillibits: number;
+  askFirst?: boolean;
+  expiresAt?: number;
+}

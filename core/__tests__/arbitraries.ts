@@ -1,0 +1,94 @@
+import fc from "fast-check";
+import type { Call, Jack, LineDraft } from "../types";
+
+export const JACKS: Jack[] = [
+  { id: "@ana", name: "Ana", kind: "person" },
+  { id: "@ben", name: "Ben", kind: "person" },
+  { id: "@wenn", name: "Wenn", kind: "person" },
+  { id: "@finops", name: "FinOps", kind: "team" },
+];
+export const JACK_IDS = JACKS.map((j) => j.id);
+export const TOPICS = ["tools", "release", "quote", "compliance"];
+
+export const jackId = fc.constantFrom(...JACK_IDS);
+export const topic = fc.constantFrom(...TOPICS);
+
+const WORDS = ["YES", "NO", "ON_TRACK", "AT_RISK", "LATE", "QUOTE_RM12K", "COMPLIANT", "UNKNOWN", "MAYBE"];
+
+/** 2 to 6 unique allowed answers. */
+export const allowedAnswers = fc.uniqueArray(fc.constantFrom(...WORDS), { minLength: 2, maxLength: 6 });
+
+/** Plain questions, some with threshold phrases and amounts (probe bait). */
+export const questionText = fc.constantFrom(
+  "is the release on track?",
+  "are we compliant?",
+  "is there more than RM50k left?",
+  "above RM25k?",
+  "less than 37.5k?",
+  "at least RM 37.5k?",
+  "between 10,000 and 20,000?",
+  "what should we quote?",
+);
+
+export const lineDraft = (id: string): fc.Arbitrary<LineDraft> =>
+  fc.record({
+    id: fc.constant(id),
+    from: jackId,
+    to: jackId,
+    topics: fc.uniqueArray(topic, { minLength: 1, maxLength: 3 }),
+    allowedAnswers,
+    budgetMillibits: fc.integer({ min: 0, max: 8000 }),
+    askFirst: fc.boolean(),
+  });
+
+export const callFor = (id: string): fc.Arbitrary<Call> =>
+  fc.record({ id: fc.constant(id), from: jackId, to: jackId, topic, text: questionText });
+
+export type Op =
+  | { kind: "open"; draft: LineDraft }
+  | { kind: "call"; call: Call }
+  | { kind: "answer"; callIndex: number; pick: number; junk: string }
+  | { kind: "advance"; ms: number }
+  | { kind: "close"; lineIndex: number }
+  | { kind: "release"; lineIndex: number };
+
+const HOUR = 3_600_000;
+
+/** A random operation sequence; ids are derived from position so they are unique. */
+export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
+  fc
+    .array(
+      fc.oneof(
+        { weight: 3, arbitrary: fc.constant("open" as const) },
+        { weight: 6, arbitrary: fc.constant("call" as const) },
+        { weight: 6, arbitrary: fc.constant("answer" as const) },
+        { weight: 3, arbitrary: fc.constant("advance" as const) },
+        { weight: 1, arbitrary: fc.constant("close" as const) },
+        { weight: 1, arbitrary: fc.constant("release" as const) },
+      ),
+      { maxLength: opts.maxLength ?? 40 },
+    )
+    .chain((kinds) =>
+      fc.tuple(
+        ...kinds.map((k, i): fc.Arbitrary<Op> => {
+          switch (k) {
+            case "open":
+              return lineDraft(`L${i}`).map((draft) => ({ kind: "open", draft }));
+            case "call":
+              return callFor(`C${i}`).map((call) => ({ kind: "call", call }));
+            case "answer":
+              return fc
+                .record({ callIndex: fc.nat(40), pick: fc.integer({ min: -1, max: 10 }), junk: fc.string({ maxLength: 8 }) })
+                .map((r) => ({ kind: "answer", ...r }));
+            case "advance":
+              return fc
+                .oneof(fc.integer({ min: 0, max: 3 * HOUR }), fc.integer({ min: 0, max: 9 * 24 * HOUR }))
+                .map((ms) => ({ kind: "advance", ms }));
+            case "close":
+              return fc.nat(40).map((lineIndex) => ({ kind: "close", lineIndex }));
+            default:
+              return fc.nat(40).map((lineIndex) => ({ kind: "release", lineIndex }));
+          }
+        }),
+      ),
+    );
