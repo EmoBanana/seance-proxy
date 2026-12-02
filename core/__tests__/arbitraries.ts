@@ -8,7 +8,10 @@ export const JACKS: Jack[] = [
   { id: "@finops", name: "FinOps", kind: "team" },
 ];
 export const JACK_IDS = JACKS.map((j) => j.id);
-export const TOPICS = ["tools", "release", "quote", "compliance"];
+export const TOPICS = ["tools", "release"];
+/** Small world on purpose, so random calls often land on a line. */
+export const callerId = fc.constantFrom("@ana", "@ben");
+export const targetId = fc.constantFrom("@wenn", "@finops");
 
 export const jackId = fc.constantFrom(...JACK_IDS);
 export const topic = fc.constantFrom(...TOPICS);
@@ -33,16 +36,16 @@ export const questionText = fc.constantFrom(
 export const lineDraft = (id: string): fc.Arbitrary<LineDraft> =>
   fc.record({
     id: fc.constant(id),
-    from: jackId,
-    to: jackId,
-    topics: fc.uniqueArray(topic, { minLength: 1, maxLength: 3 }),
+    from: callerId,
+    to: targetId,
+    topics: fc.uniqueArray(topic, { minLength: 1, maxLength: 2 }),
     allowedAnswers,
-    budgetMillibits: fc.integer({ min: 0, max: 8000 }),
+    budgetMillibits: fc.integer({ min: 0, max: 12000 }),
     askFirst: fc.boolean(),
   });
 
 export const callFor = (id: string): fc.Arbitrary<Call> =>
-  fc.record({ id: fc.constant(id), from: jackId, to: jackId, topic, text: questionText });
+  fc.record({ id: fc.constant(id), from: callerId, to: targetId, topic, text: questionText });
 
 export type Op =
   | { kind: "open"; draft: LineDraft }
@@ -59,14 +62,17 @@ export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
   fc
     .array(
       fc.oneof(
-        { weight: 3, arbitrary: fc.constant("open" as const) },
-        { weight: 6, arbitrary: fc.constant("call" as const) },
-        { weight: 6, arbitrary: fc.constant("answer" as const) },
+        { weight: 2, arbitrary: fc.constant("open" as const) },
+        { weight: 9, arbitrary: fc.constant("call" as const) },
+        { weight: 8, arbitrary: fc.constant("answer" as const) },
         { weight: 3, arbitrary: fc.constant("advance" as const) },
         { weight: 1, arbitrary: fc.constant("close" as const) },
         { weight: 1, arbitrary: fc.constant("release" as const) },
       ),
       { maxLength: opts.maxLength ?? 40 },
+    )
+    .chain((body) =>
+      fc.integer({ min: 1, max: 3 }).map((n) => [...Array<"open">(n).fill("open"), ...body]),
     )
     .chain((kinds) =>
       fc.tuple(
