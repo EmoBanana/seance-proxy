@@ -169,7 +169,9 @@ export function createExchange(deps: ExchangeDeps): Exchange {
   /** The call as the caller sees it. SEALED carries nothing but the fixed reply. */
   function refusal(base: CallResult, decision: Decision, extra: { value?: string; lineId?: string; line?: Line; outcome?: ParseOutcome; juror?: JurorVerdict }): CallResult {
     if (decision === "SEALED") {
-      return save({ ...base, decision, status: "REFUSED", value: SEALED_REPLY, chargedMillibits: 0, bits: displayBits(0) });
+      // Only the fixed reply: nothing about the line, the topic or what parsed the question, so every sealed call looks the same.
+      const { id, ref, source, from, to, text, createdAt } = base;
+      return save({ id, ref, source, from, to, text, createdAt, updatedAt: createdAt, decision, status: "REFUSED", value: SEALED_REPLY, chargedMillibits: 0, bits: displayBits(0) });
     }
     const answered = decision === "REPEAT" || decision === "ALREADY_KNOWN";
     const r: CallResult = {
