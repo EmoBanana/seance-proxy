@@ -146,3 +146,11 @@ export function scripted(handlers: { parse?: (c: RecordedCall) => unknown; docs?
 let n = 0;
 export const call = (app: TestApp, callerJack: string, text: string, source: "slack" | "web" = "web") =>
   app.exchange.placeCall({ callerJack, text, source, sourceRef: `ref-${++n}` });
+
+export function req(method: string, path: string, opts: { viewer?: string; body?: unknown; headers?: Record<string, string>; token?: string } = {}): Request {
+  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
+  if (opts.viewer) headers["x-seance-viewer"] = opts.viewer;
+  if (opts.token) headers.authorization = `Bearer ${opts.token}`;
+  if (opts.body !== undefined) headers["content-type"] = "application/json";
+  return new Request(`http://localhost${path}`, { method, headers, ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}) });
+}
