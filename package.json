@@ -18,7 +18,8 @@
     "check:pii": "node scripts/check-pii.mjs",
     "seed": "node scripts/stub.mjs seed",
     "reset": "node scripts/stub.mjs reset",
-    "ollama:check": "node scripts/stub.mjs ollama:check"
+    "ollama:check": "node scripts/stub.mjs ollama:check",
+    "test:leak": "vitest --run --config vitest.leak.config.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

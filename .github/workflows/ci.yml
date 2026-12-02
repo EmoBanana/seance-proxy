@@ -17,3 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Key-leak scan of the built client bundle
+        run: npm run test:leak

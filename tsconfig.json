@@ -33,9 +33,12 @@
     "core/**/*",
     "server/**/*",
     "bot/**/*",
+    "tests-leak/**/*",
     "*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-leak/types/**/*.ts",
+    ".next-leak/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
