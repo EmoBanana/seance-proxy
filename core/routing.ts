@@ -1,4 +1,4 @@
-import { findLine, isExpired, refillIfWindowElapsed } from "./lines";
+import { findLine, isExpired, refillInState } from "./lines";
 import { detectProbe, type ProbeEntry } from "./probes";
 import { withCall, withLine, withTicket } from "./state";
 import type { Call, Decision, Line, State } from "./types";
@@ -40,8 +40,9 @@ export function routeCall(state: State, call: Call, now: number): RouteResult {
   const found = findLine(state, call.from, call.to, call.topic);
   if (!found) return decide(state, call, "NO_LINE", now);
 
-  const line = refillIfWindowElapsed(found, now);
-  let current = line === found ? state : withLine(state, line);
+  const refilled = refillInState(state, found, now);
+  const line = refilled.line;
+  let current = refilled.state;
 
   const refusal = refusalFor(line, now);
   if (refusal) return decide(current, call, refusal.decision, now, line.id, refusal.note ? { note: refusal.note } : {});
