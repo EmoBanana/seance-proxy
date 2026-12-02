@@ -116,6 +116,8 @@ export interface ParseOutcome {
   /** The topic to route on: the template's, the model's, or OFF_TOPIC. */
   topic: string;
   parsed: ParsedQuestion;
+  /** A personal jack's free-text question: only the topic, sealed and off-topic checks came from the parser, so route with no parsed question. */
+  free?: true;
   /** "rules" or the model name that parsed. */
   agent: string;
   quota?: boolean;
@@ -155,6 +157,8 @@ export interface ParseInput {
   llm: Llm;
   ip?: string;
   memo?: ParseMemo;
+  /** A personal jack answers free text through its familiar: only the topic and the sealed check come from the parser. */
+  freeText?: boolean;
 }
 
 const normalise = (text: string): string =>
@@ -165,10 +169,11 @@ const normalise = (text: string): string =>
 
 const money = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 
-async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<{ topic: string; parsed: ParsedQuestion; missing?: string[]; template?: Template }> {
+async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<{ topic: string; parsed: ParsedQuestion; missing?: string[]; template?: Template; free?: true }> {
   const none = (topic = raw.topic, missing = raw.missing) => ({ topic, parsed: { kind: "none" } as ParsedQuestion, ...(missing ? { missing } : {}) });
   if (raw.sealedSubject !== NONE) return { topic: raw.topic, parsed: { kind: "sealed" } };
   if (raw.topic === OFF_TOPIC) return none(OFF_TOPIC);
+  if (input.freeText) return { topic: input.line.topics.includes(raw.topic) ? raw.topic : (input.line.topics[0] ?? raw.topic), parsed: { kind: "none" }, free: true };
   if (raw.questionId === NONE) return none();
   const files = input.files;
 
@@ -261,5 +266,5 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
   if (!raw) raw = parseWithRules(input.text, ctx);
 
   const built = await build(raw, ctx, offered, input);
-  return { topic: built.topic, parsed: built.parsed, agent, ...(built.template ? { template: built.template } : {}), params: raw.params, ...(quota ? { quota } : {}), answerable, ...(built.missing ? { missing: built.missing } : {}) };
+  return { topic: built.topic, parsed: built.parsed, agent, ...(built.template ? { template: built.template } : {}), ...(built.free ? { free: true as const } : {}), params: raw.params, ...(quota ? { quota } : {}), answerable, ...(built.missing ? { missing: built.missing } : {}) };
 }

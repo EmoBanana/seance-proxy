@@ -105,3 +105,44 @@ export async function seededState() {
 export function llmOf(provider: FakeProvider | undefined, env: Record<string, string> = { MODE: "local" }): Llm {
   return createLlm({ config: loadConfig(env, REPO_ROOT), provider, clock: fakeClock() });
 }
+
+import { createApp, type App } from "../app";
+import { MemoryBackend } from "../store";
+
+export interface TestApp extends App {
+  spy: SpyFiles;
+  fakeClock: ReturnType<typeof fakeClock>;
+}
+
+/** An app over the memory store and the repo's sample vaults, with a fake clock and a spy on every vault file access. */
+export async function makeApp(
+  opts: { mode?: "local" | "sandbox"; provider?: Provider | null; env?: Record<string, string>; folders?: Record<string, string> } = {},
+): Promise<TestApp> {
+  const spy = new SpyFiles();
+  const clock = fakeClock();
+  const config = loadConfig({ MODE: opts.mode ?? "local", FAMILIAR_TOKEN_WENN: "wenn-token-123", DEMO_ADMIN_TOKEN: "admin-token-123", ...opts.env }, REPO_ROOT);
+  const app = await createApp({ config, base: clock, provider: opts.provider ?? null, observer: spy.observer, backend: new MemoryBackend() });
+  if (opts.folders) {
+    app.store.setSettings({ ...app.store.settings(), vaultFolders: opts.folders });
+    await app.vaults.syncSecrets();
+  }
+  return Object.assign(app, { spy, fakeClock: clock });
+}
+
+/** A provider that answers by schema: the parser, the document reader and the juror each get their own handler. */
+export function scripted(handlers: { parse?: (c: RecordedCall) => unknown; docs?: (c: RecordedCall) => unknown; juror?: (c: RecordedCall) => unknown }, name: "ollama" | "gemini" = "ollama", model = "fake-model"): FakeProvider {
+  return new FakeProvider(
+    name,
+    (call) => {
+      const props = (call.schema as { properties?: Record<string, unknown> }).properties ?? {};
+      if ("questionId" in props) return (handlers.parse ?? (() => ({ topic: "", questionId: "NONE", params: {}, sealedSubject: "NONE" })))(call);
+      if ("confidence" in props) return (handlers.docs ?? (() => ({ answer: "NEEDS_REVIEW", confidence: "low" })))(call);
+      return (handlers.juror ?? (() => ({ verdict: "OK", reason: "fine" })))(call);
+    },
+    model,
+  );
+}
+
+let n = 0;
+export const call = (app: TestApp, callerJack: string, text: string, source: "slack" | "web" = "web") =>
+  app.exchange.placeCall({ callerJack, text, source, sourceRef: `ref-${++n}` });
