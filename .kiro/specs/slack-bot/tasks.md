@@ -23,7 +23,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Unit tests: each token missing or empty is named in the error; both present passes; the error text holds no token value; default URL
   - _Requirements: 1.3, 1.4, 1.5, 1.7_
 
-- [ ] 4. `bot/people.ts`
+- [x] 4. `bot/people.ts`
   - `loadPeople(path)` reads `data/people.json` read-only with zod; `slackUserMap(people, settings)` merges `slackUserId` and `slackUsers`, settings winning
   - Unit tests: the sample file loads; a settings entry overrides `people.json`; an unknown ID is absent
   - _Requirements: 3.7, 4.1_
