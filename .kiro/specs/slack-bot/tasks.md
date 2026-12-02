@@ -91,7 +91,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 7. Final checks
 
-- [ ] 14. Final checkpoint
+- [x] 14. Final checkpoint
   - Run `npm run typecheck`, `npm test`, `npm run test:leak` and `npm run check:pii` with no Slack tokens set; confirm the bot refuses to start with a message naming the missing token when run without them
   - Confirm `.github/workflows/ci.yml` is unchanged and that `git status` shows no change in `core/`, `vaults/`, `data/`, `prompts/`, `submission/` or `seance-familiar/`, and that no `.env`, token or database file is tracked
   - _Requirements: 1.3, 1.4, 1.7, 8.2, 11.5, 11.6_
