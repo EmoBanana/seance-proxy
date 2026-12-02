@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import type { Call, Jack, LineDraft } from "../types";
+import type { Call, Jack, Knowledge, LineDraft, ParsedQuestion, Secret } from "../types";
 
 export const JACKS: Jack[] = [
   { id: "@ana", name: "Ana", kind: "person" },
@@ -69,7 +69,7 @@ export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
         { weight: 1, arbitrary: fc.constant("close" as const) },
         { weight: 1, arbitrary: fc.constant("release" as const) },
       ),
-      { maxLength: opts.maxLength ?? 40 },
+      { minLength: 10, maxLength: opts.maxLength ?? 40 },
     )
     .chain((body) =>
       fc.integer({ min: 1, max: 3 }).map((n) => [...Array<"open">(n).fill("open"), ...body]),
@@ -100,3 +100,103 @@ export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
         }),
       ),
     );
+
+// ---------------------------------------------------------------------------------------------
+// Part 2: secrets, knowledge, threshold questions and multi-caller disclosure scenarios
+// ---------------------------------------------------------------------------------------------
+export const SECRET_KEY = "finops.q4.tools.remaining_rm";
+export const OWNER = "@finops";
+export const CALLERS = ["@ana", "@ben", "@cara"] as const;
+
+/** A valid secret (hi - lo + 1 >= floor > 0) kept small so sequences narrow it quickly. */
+export const secretArb: fc.Arbitrary<Secret> = fc
+  .record({ lo: fc.integer({ min: 0, max: 50 }), floor: fc.integer({ min: 1, max: 60 }), extra: fc.integer({ min: 0, max: 300 }) })
+  .map(({ lo, floor, extra }) => ({ key: SECRET_KEY, owner: OWNER, label: "Tools left", lo, hi: lo + floor - 1 + extra, floor }));
+
+export const trueValueFor = (s: Secret): fc.Arbitrary<number> => fc.integer({ min: s.lo, max: s.hi });
+
+/** Knowledge somewhere inside the declared range (any interval, not necessarily floor-respecting). */
+export const knowledgeArb = (s: Secret): fc.Arbitrary<Knowledge> =>
+  fc
+    .tuple(fc.integer({ min: s.lo, max: s.hi }), fc.integer({ min: s.lo, max: s.hi }))
+    .map(([a, b]) => ({ key: s.key, lo: Math.min(a, b), hi: Math.max(a, b), version: "v1" }));
+
+type Threshold = Extract<ParsedQuestion, { kind: "threshold" }>;
+
+/** Mostly a few interesting points (so questions repeat and edges get hit), sometimes anywhere. */
+const thresholdX = (s: Secret): fc.Arbitrary<number> => {
+  const size = s.hi - s.lo + 1;
+  const pool = [s.lo - 1, s.lo, s.lo + s.floor, s.lo + Math.floor(size / 4), s.lo + Math.floor(size / 3), s.lo + Math.floor(size / 2), s.lo + Math.floor((2 * size) / 3), s.lo + Math.floor((3 * size) / 4), s.hi - s.floor + 1, s.hi + 1, s.hi + 2];
+  return fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...pool) }, { weight: 1, arbitrary: fc.integer({ min: s.lo - 2, max: s.hi + 3 }) });
+};
+
+export const thresholdFor = (s: Secret, version = "v1"): fc.Arbitrary<Threshold> =>
+  fc
+    .record({ x: thresholdX(s), negate: fc.boolean() })
+    .map(({ x, negate }) => ({
+      kind: "threshold" as const,
+      questionId: `q-${x}-${negate ? "n" : "p"}`,
+      secretKey: s.key,
+      x,
+      negate,
+      version,
+      yes: "YES",
+      no: "NO",
+      cacheKey: `ge:${x}:${negate ? "n" : "p"}`,
+    }));
+
+export type DOp =
+  | { kind: "ask"; caller: number; q: Threshold; probing: boolean; answerNow: boolean }
+  | { kind: "again"; caller: number; pick: number; probing: boolean; answerNow: boolean }
+  | { kind: "answer"; pick: number }
+  | { kind: "advance"; ms: number }
+  | { kind: "release"; caller: number }
+  | { kind: "reseal" };
+
+export interface Scenario {
+  secret: Secret;
+  truth: number;
+  budgets: number[];
+  ops: DOp[];
+}
+
+export const disclosureOps = (s: Secret, opts: { maxLength?: number; reseal?: boolean } = {}): fc.Arbitrary<DOp[]> =>
+  fc.array(
+    fc.oneof(
+      {
+        weight: 10,
+        arbitrary: fc
+          .record({ caller: fc.nat(CALLERS.length - 1), q: thresholdFor(s), probing: fc.boolean(), answerNow: fc.boolean() })
+          .map((r): DOp => ({ kind: "ask", ...r })),
+      },
+      {
+        weight: 4,
+        arbitrary: fc
+          .record({ caller: fc.nat(CALLERS.length - 1), pick: fc.nat(20), probing: fc.boolean(), answerNow: fc.boolean() })
+          .map((r): DOp => ({ kind: "again", ...r })),
+      },
+      { weight: 9, arbitrary: fc.nat(10).map((pick): DOp => ({ kind: "answer", pick })) },
+      {
+        weight: 3,
+        arbitrary: fc
+          .oneof(
+            { weight: 4, arbitrary: fc.integer({ min: 0, max: 4 * 60_000 }) },
+            { weight: 1, arbitrary: fc.integer({ min: 0, max: 9 * 24 * HOUR }) },
+          )
+          .map((ms): DOp => ({ kind: "advance", ms })),
+      },
+      { weight: 2, arbitrary: fc.nat(CALLERS.length - 1).map((caller): DOp => ({ kind: "release", caller })) },
+      ...(opts.reseal ? [{ weight: 1, arbitrary: fc.constant<DOp>({ kind: "reseal" }) }] : []),
+    ),
+    { minLength: 12, maxLength: opts.maxLength ?? 60 },
+  );
+
+export const scenario = (opts: { maxLength?: number; reseal?: boolean } = {}): fc.Arbitrary<Scenario> =>
+  secretArb.chain((secret) =>
+    fc.record({
+      secret: fc.constant(secret),
+      truth: trueValueFor(secret),
+      budgets: fc.array(fc.integer({ min: 2000, max: 40_000 }), { minLength: CALLERS.length, maxLength: CALLERS.length }),
+      ops: disclosureOps(secret, opts),
+    }),
+  );
