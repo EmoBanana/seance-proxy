@@ -42,7 +42,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 4. Exchange client and formatting
 
-- [ ] 7. `bot/exchange-client.ts`
+- [x] 7. `bot/exchange-client.ts`
   - `placeCall`, `getCall`, `getSettings`, `getLines`, `heartbeat` over an injected `fetch`; every request carries `x-seance-viewer: admin`; zod-parse every response; network errors, timeouts and 5xx become `SwitchboardDown`; `UNKNOWN_CALLER` is a typed error; never requests `/api/audit`
   - Unit tests: request shape for `placeCall` (`callerJack`, `text`, `source: "slack"`, `sourceRef`, `wait: true`); 202 `pending` results are returned; a network error and a 500 both become `SwitchboardDown`; no request path contains `/api/audit`
   - _Requirements: 5.1, 5.5, 5.6, 5.7, 5.8, 8.3_
