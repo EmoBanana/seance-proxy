@@ -30,7 +30,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 3. Targets and deduplication
 
-- [ ] 5. `bot/targets.ts`
+- [x] 5. `bot/targets.ts`
   - `normaliseGroupMentions(text)` turns `<!subteam^S123|@handle>` into `@handle`
   - `findSlackTargets(text, ctx)` wraps `findTargets` (`source: "slack"`), accepts every team `tags` and jack in `people.json`, excludes the caller, keeps first-mention order
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
