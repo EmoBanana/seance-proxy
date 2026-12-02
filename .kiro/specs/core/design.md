@@ -172,4 +172,4 @@ All use fast-check with at least 200 runs. Arbitraries (jacks, lines, secrets, k
 - One `*.property.test.ts` per group of properties, with fast-check `numRuns: 200` or more.
 - P9 runs the real `routeCall` path twice per generated history, once per true value, where the true value only decides which answers were delivered.
 - `npm run test:core` runs `core/__tests__`; `npm test` runs everything; `npm run typecheck` runs `tsc --noEmit`.
-- CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck` and `npm test` on Node 20.
+- CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck` and `npm test` on Node 22.

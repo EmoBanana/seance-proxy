@@ -351,7 +351,7 @@ The engine does no I/O, no database access, no network calls and never reads the
 
 #### Acceptance Criteria
 
-1. WHEN a pull request is opened or updated, or a commit is pushed to `main`, THE CI workflow SHALL run on Node 20.
+1. WHEN a pull request is opened or updated, or a commit is pushed to `main`, THE CI workflow SHALL run on Node 22.
 2. THE CI workflow SHALL run `npm ci`, `npm run typecheck` and `npm test`, and fail if any step fails.
 
 ### Requirement 37: Correctness properties

@@ -38,7 +38,7 @@ flowchart TD
 | `bot/index.ts` | the only file that imports `@slack/bolt`; builds the app, registers `message` and `app_mention`, starts Socket Mode, starts the heartbeat, handles SIGINT/SIGTERM |
 | `bot/__tests__/` | unit tests and the handler test with fakes (`FakeSlack`, `FakeExchange`) |
 
-`npm run bot` becomes `tsx bot/index.ts` (add `tsx` as a dependency; the project is ESM and Node 20 cannot run TypeScript). `npm run dev:all` already starts it next to the web app.
+`npm run bot` becomes `tsx bot/index.ts` (add `tsx` as a dependency; plain `node` cannot run the ESM TypeScript sources, which import without file extensions). `npm run dev:all` already starts it next to the web app.
 
 ### Injected dependencies
 
