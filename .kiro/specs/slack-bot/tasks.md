@@ -67,7 +67,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 6. Tests from the feature description
 
-- [ ] 11. Test: target parsing
+- [x] 11. Test: target parsing
   - Slack user mentions of mapped people; plain-text team tags (`@finops`, `@secops`, and a tag from `people.json` such as `@finance`); several targets in one message in order of first mention without duplicates; no targets (plain text, an unmapped user, an unknown `@word`); user-group mention with a matching and a non-matching handle; the caller's own mention is not a target
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
 
