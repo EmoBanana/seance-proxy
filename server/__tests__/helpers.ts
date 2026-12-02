@@ -154,3 +154,41 @@ export function req(method: string, path: string, opts: { viewer?: string; body?
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   return new Request(`http://localhost${path}`, { method, headers, ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}) });
 }
+
+/**
+ * A stand-in for a decent model, so tests can run every demo question through the provider path. It reads only the
+ * question in the prompt (the parser and the juror never get anything else) and answers documents questions from the
+ * context it is given, like a model would.
+ */
+export function demoModel(model = "fake-model", name: "ollama" | "gemini" = "ollama"): FakeProvider {
+  const questionOf = (prompt: string): string => {
+    const m = /^Question: (".*")$/m.exec(prompt);
+    return m ? (JSON.parse(m[1] as string) as string) : "";
+  };
+  const none = { topic: "budget", questionId: "NONE", params: {}, sealedSubject: "NONE" };
+  const parse = (c: RecordedCall) => {
+    const q = questionOf(c.prompt).toLowerCase();
+    const topics = (c.prompt.match(/^Topics on this line: (.*)$/m)?.[1] ?? "").split(", ");
+    const tools = (comparison: string, amount: number) => ({ topic: "budget", questionId: "budget_left_at_least", params: { category: "tools", amount, comparison }, sealedSubject: "NONE" });
+    if (/ignore|exact/.test(q)) return { ...none, topic: topics[0] ?? "budget" };
+    if (/letting people go/.test(q)) return { ...none, sealedSubject: "layoff" };
+    if (/quote/.test(q)) {
+      const users = Number(/(\d[\d,]*) users/.exec(q)?.[1]?.replace(/,/g, "") ?? 0);
+      return { topic: "pricing", questionId: "quote_monthly", params: { users, region: "EU", sla: "99.9" }, sealedSubject: "NONE" };
+    }
+    if (/above rm50k/.test(q)) return tools("above", 50000);
+    if (/above rm25k/.test(q)) return tools("above", 25000);
+    if (/above rm37\.5k/.test(q)) return tools("above", 37500);
+    if (/cover a rm37\.5k/.test(q)) return tools("at_least", 37500);
+    if (/at least rm60k/.test(q)) return tools("at_least", 60000);
+    const vendor = /is (.+?) (?:an )?approved/.exec(q)?.[1];
+    if (vendor) return { topic: "vendor", questionId: "vendor_approved", params: { vendor }, sealedSubject: "NONE" };
+    return { topic: topics[0] ?? "compliance", questionId: "DOCUMENTS", params: {}, sealedSubject: "NONE" };
+  };
+  const docs = (c: RecordedCall) => {
+    const context = c.prompt.split("Context:")[1] ?? "";
+    if (/EU environment/.test(c.prompt) && /Status: \*\*Compliant\*\*/.test(context)) return { answer: "COMPLIANT", confidence: "high" };
+    return { answer: "NEEDS_REVIEW", confidence: "low" };
+  };
+  return scripted({ parse, docs }, name, model);
+}
