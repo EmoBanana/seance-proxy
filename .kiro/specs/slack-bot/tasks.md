@@ -54,7 +54,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 5. Handler and process
 
-- [ ] 9. `bot/handler.ts`
+- [x] 9. `bot/handler.ts`
   - Flow from the design diagram: ignore bots, edits and subtypes; claim `event_id` and `channel:ts`; normalise and find targets; unknown author gets the ephemeral note; one `placeCall`; one thread reply per result in order; pending results post the summoning message, then poll every 2 s for up to 10 minutes and `chat.update` the same message; `SwitchboardDown` gives one thread reply and one log line
   - Allow-listed logging only (no text, values or tokens)
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.1, 6.2, 6.3, 7.1, 8.6, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
