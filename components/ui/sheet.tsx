@@ -18,7 +18,7 @@ export function SheetContent({ title, description, children, className }: { titl
             <Dialog.Title className="text-lg font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Description className={cn("mt-1 text-sm text-muted", !description && "sr-only")}>{description ?? title}</Dialog.Description>
           </div>
-          <Dialog.Close aria-label="Close" className="rounded-lg p-1 text-muted hover:bg-raised hover:text-ink">
+          <Dialog.Close aria-label="Close panel" className="rounded-lg p-1 text-muted hover:bg-raised hover:text-ink">
             <X aria-hidden className="h-5 w-5" />
           </Dialog.Close>
         </div>

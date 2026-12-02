@@ -75,7 +75,7 @@ body::after {
   transform-box: fill-box;
 }
 .seat[data-ringing="false"] .candle-flame {
-  opacity: 0.25;
+  opacity: 0; /* answered or timed out: the candle goes out */
 }
 
 .thread-open {
