@@ -34,9 +34,14 @@ describe("POST /api/calls", () => {
     expect(res.status).toBe(202);
     const claimed = (await res.json()).results[0];
     expect(claimed).toMatchObject({ status: "PENDING" });
-    await new Promise((r) => setTimeout(r, 20));
-    const got = await api.get(req("GET", `/api/calls/${claimed.id}`, { viewer: "@ana" }), { id: claimed.id });
-    expect((await got.json()).result).toMatchObject({ decision: "DELIVERED", value: "COMPLIANT" });
+    // Background work: poll instead of a fixed sleep, so a busy machine cannot make the test flaky.
+    let result: { decision?: string; value?: string } = {};
+    for (let i = 0; i < 100 && result.decision !== "DELIVERED"; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      const got = await api.get(req("GET", `/api/calls/${claimed.id}`, { viewer: "@ana" }), { id: claimed.id });
+      result = (await got.json()).result;
+    }
+    expect(result).toMatchObject({ decision: "DELIVERED", value: "COMPLIANT" });
   });
 
   it("a message with no known target is a 400 that lists who can be tagged", async () => {
