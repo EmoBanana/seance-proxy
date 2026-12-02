@@ -121,7 +121,7 @@ Every task, including every test task, is required (none is marked optional). Th
   - `git status` shows no changes under `vaults/`, `data/`, `prompts/`, `submission/`, `seance-familiar/` or `core/`, and no `.env`, report or result files
   - _Requirements: 14.9, 14.10_
 
-- [ ] 18. Browser review, screenshots and pull request
+- [x] 18. Browser review, screenshots and pull request
   - Start the production build in sandbox mode with rules, play the attack chips so Quarantine, Secrets and Audit have content, then open **every page** (Lines, Live calls, Secrets, Quarantine, Audit log, Settings) in a real browser at 1440×900 and save one PNG per page; look at each one and fix anything unreadable, clipped or inaccessible
   - Commit the PNGs to an orphan branch `screenshots/ui` (not into the pull request's diff) and embed them in the PR description with commit-pinned `?raw=true` URLs, one heading per page
   - Open the PR from the feature branch into `main` with `gh api` (not `gh pr create`), describing what changed, the server additions S1 to S10, the open items from `design.md`, and the CI results of both jobs
