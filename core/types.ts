@@ -77,8 +77,8 @@ export interface CallRecord {
   call: Call;
   lineId: string;
   at: number;
-  /** True when the call reached the answer step (CONNECT or a final free answer). */
-  status: "CONNECTED" | "ANSWERED";
+  /** CONNECTED: waiting for an answer. ANSWERED: final. REFUSED: stopped after counting (probe, floor). */
+  status: "CONNECTED" | "ANSWERED" | "REFUSED";
   /** Value delivered, once answered. */
   value?: string;
   /** Whether the call counts towards the probe detector. */
