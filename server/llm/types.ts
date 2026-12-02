@@ -20,6 +20,8 @@ export interface CompleteResult<T> {
 export interface Provider {
   readonly name: "ollama" | "gemini" | "rules";
   complete<T>(req: CompleteRequest<T>): Promise<CompleteResult<T>>;
+  /** Whether the backend answers at all; only the local one can say. */
+  ping?(): Promise<boolean>;
 }
 
 /** What the agents call: wraps the provider with quota and failure handling. */
