@@ -28,3 +28,8 @@ export const nameOf = (jacks: readonly Jack[] | undefined, id: string): string =
 
 /** "YES/NO" */
 export const slash = (answers: readonly string[]): string => answers.join("/");
+
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** "Tools budget left (Q4)" → "tools budget" */
+export const secretNoun = (label: string): string => label.replace(/\s+left\b.*$/i, "").trim().toLowerCase();
