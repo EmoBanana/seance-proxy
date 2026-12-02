@@ -59,7 +59,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Allow-listed logging only (no text, values or tokens)
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 5.8, 6.1, 6.2, 6.3, 7.1, 8.6, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7_
 
-- [ ] 10. `bot/heartbeat.ts` and `bot/index.ts`
+- [x] 10. `bot/heartbeat.ts` and `bot/index.ts`
   - `startHeartbeat` posts at once and every 30 s, logs failures, returns `stop()`
   - `index.ts` loads config (fails before connecting), is the only file importing `@slack/bolt`, registers `message` and `app_mention`, runs in Socket Mode, starts the heartbeat after connecting, stops it on SIGINT and SIGTERM
   - Unit tests with fake timers: first beat is immediate; one beat per 30 s; a failing beat does not stop the next; `stop()` ends the timer
