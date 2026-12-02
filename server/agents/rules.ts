@@ -66,7 +66,7 @@ function parseQuote(raw: string, ctx: ParseContext): RawParse | undefined {
  */
 export function parseWithRules(text: string, ctx: ParseContext): RawParse {
   const q = questionText(text);
-  const none = (missing?: string[]): RawParse => ({ topic: ctx.topics[0] ?? "", questionId: NONE, params: {}, sealedSubject: NONE, ...(missing ? { missing } : {}) });
+  const none = (missing?: string[]): RawParse => ({ topic: pickTopic(q, ctx.topics, ctx.topics[0] ?? ""), questionId: NONE, params: {}, sealedSubject: NONE, ...(missing ? { missing } : {}) });
 
   if (REFUSE_WORDS.test(q)) return none();
 
