@@ -71,7 +71,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Slack user mentions of mapped people; plain-text team tags (`@finops`, `@secops`, and a tag from `people.json` such as `@finance`); several targets in one message in order of first mention without duplicates; no targets (plain text, an unmapped user, an unknown `@word`); user-group mention with a matching and a non-matching handle; the caller's own mention is not a target
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
 
-- [ ] 12. Test: message formatting for each decision
+- [x] 12. Test: message formatting for each decision
   - One case per decision in the design table, with the exact expected text from the feature description (including `1.58 bits · 10.41 of 12 bits left this week`, `computed in code`, `no new information, 0 bits`, the weekday, the FLOOR sentence for `POSSESSED`)
   - Buttons: Request a line on `NO_LINE`; Request access only when `routes.accessRequest` exists on `NO_LINE`, `NOT_ANSWERABLE` and `REFUSED_FLOOR`; none on any other decision
   - The sealed reply is byte-identical (text and blocks, compared as JSON strings) for many different sealed results: different callers, targets, texts, topics and stray fields such as `value`, `routes`, `bits`, `lineId` and `agent`; it has no button

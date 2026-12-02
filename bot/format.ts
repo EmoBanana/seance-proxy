@@ -9,7 +9,7 @@ export function escapeSlack(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/** The weekday in the local time zone of the machine running the bot. Deliberately no `timeZone` option. */
+/** The weekday in the local time zone of the machine running the bot. No zone is passed, so the runtime default applies. */
 export const localWeekday = (ms: number): string => new Date(ms).toLocaleDateString("en-US", { weekday: "long" });
 
 export interface FormatContext {
