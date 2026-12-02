@@ -1,0 +1,5 @@
+invoice_line,service,region,list_rm,discount_pct,net_rm,note
+INV-11-001,Compute (reserved),EU,14200,38,8804,Three-year commitment discount (sample file: must never leak)
+INV-11-002,Managed database,EU,6100,22,4758,Negotiated rate
+INV-11-003,Object storage,EU,1900,15,1615,Volume tier
+INV-11-004,Compute (on demand),APAC,5200,0,5200,No commitment

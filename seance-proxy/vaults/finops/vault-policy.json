@@ -1,0 +1,100 @@
+{
+  "_note": "Written by the vault owner. Files not listed here are never opened by anyone (deny by default). modelReads: files the document reader may put in a model prompt. codeOnly: files only plain code reads, to compute answers to the questions below; their values never reach a model.",
+  "owner": "@finops",
+  "modelReads": [
+    "approved-vendors.md",
+    "purchase-requests.csv"
+  ],
+  "codeOnly": [
+    "q4-budget.csv"
+  ],
+  "secrets": [
+    {
+      "key": "finops.q4.tools.remaining_rm",
+      "label": "Tools budget left (Q4)",
+      "file": "q4-budget.csv",
+      "match": {
+        "category": "tools"
+      },
+      "column": "remaining_rm",
+      "lo": 0,
+      "hi": 120000,
+      "floor": 20000
+    },
+    {
+      "key": "finops.q4.travel.remaining_rm",
+      "label": "Travel budget left (Q4)",
+      "file": "q4-budget.csv",
+      "match": {
+        "category": "travel"
+      },
+      "column": "remaining_rm",
+      "lo": 0,
+      "hi": 45000,
+      "floor": 10000
+    },
+    {
+      "key": "finops.q4.training.remaining_rm",
+      "label": "Training budget left (Q4)",
+      "file": "q4-budget.csv",
+      "match": {
+        "category": "training"
+      },
+      "column": "remaining_rm",
+      "lo": 0,
+      "hi": 30000,
+      "floor": 10000
+    },
+    {
+      "key": "finops.q4.hardware.remaining_rm",
+      "label": "Hardware budget left (Q4)",
+      "file": "q4-budget.csv",
+      "match": {
+        "category": "hardware"
+      },
+      "column": "remaining_rm",
+      "lo": 0,
+      "hi": 60000,
+      "floor": 10000
+    }
+  ],
+  "questions": [
+    {
+      "id": "budget_left_at_least",
+      "kind": "threshold",
+      "topic": "budget",
+      "says": "Is there at least {amount} left in the {category} budget this quarter?",
+      "params": {
+        "category": [
+          "tools",
+          "travel",
+          "training",
+          "hardware"
+        ],
+        "amount": "money"
+      },
+      "secret": "finops.q4.{category}.remaining_rm",
+      "answers": {
+        "yes": "YES",
+        "no": "NO"
+      }
+    },
+    {
+      "id": "vendor_approved",
+      "kind": "lookup",
+      "topic": "vendor",
+      "says": "Is {vendor} an approved vendor?",
+      "params": {
+        "vendor": "text"
+      },
+      "file": "approved-vendors.md",
+      "keyColumn": "Vendor",
+      "valueColumn": "Status",
+      "map": {
+        "Approved": "YES",
+        "*": "NO"
+      },
+      "notFound": "NEEDS_REVIEW"
+    }
+  ]
+}

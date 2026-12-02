@@ -1,0 +1,5 @@
+control_id,description,eu,apac,us,evidence_date
+ENC-AT-REST,Encryption at rest,PASS,PASS,UNKNOWN,2026-11-20
+ENC-IN-TRANSIT,TLS 1.2+ everywhere,PASS,PASS,UNKNOWN,2026-11-20
+MFA-ADMIN,MFA for all admin accounts,PASS,PASS,UNKNOWN,2026-11-18
+LOG-RETENTION-1Y,Security logs kept for one year,PASS,FAIL,UNKNOWN,2026-11-20

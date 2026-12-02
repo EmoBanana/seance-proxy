@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "fake-data-guard",
+      "description": "Fail if real-looking personal data (MyKad numbers, phone numbers, non-example emails, card numbers) enters sample data, vaults or migrations.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])(data|vaults|db)[\\\\/].*\\.(json|csv|sql|md|txt)$",
+      "action": { "type": "command", "command": "npm run check:pii --silent" },
+      "timeout": 60
+    }
+  ]
+}

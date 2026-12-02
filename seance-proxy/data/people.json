@@ -1,0 +1,8 @@
+[
+  {"jack": "@wenn", "name": "Wenn", "kind": "person", "answeredBy": "familiar", "slackUserId": ""},
+  {"jack": "@ana", "name": "Ana", "kind": "person", "answeredBy": "none", "slackUserId": ""},
+  {"jack": "@ben", "name": "Ben", "kind": "person", "answeredBy": "none", "slackUserId": ""},
+  {"jack": "@finops", "name": "FinOps", "kind": "team", "answeredBy": "vault", "vault": "vaults/finops", "tags": ["@finops", "@finance"]},
+  {"jack": "@secops", "name": "SecOps", "kind": "team", "answeredBy": "vault", "vault": "vaults/secops", "tags": ["@secops", "@security"]},
+  {"jack": "@devops", "name": "DevOps", "kind": "team", "answeredBy": "vault", "vault": "vaults/devops", "tags": ["@devops", "@infra"]}
+]
