@@ -1,3 +1,4 @@
+import { clearCache } from "./cache";
 import { allowedAnswersSchema, WINDOW_MS } from "./types";
 import type { Line, LineDraft, State } from "./types";
 
@@ -30,6 +31,13 @@ export function refillIfWindowElapsed(line: Line, now: number): Line {
     spentMillibits: 0,
     status: line.status === "DEAD" ? "OPEN" : line.status,
   };
+}
+
+/** Refills one stored line for `now`; when a new window starts, its repeat cache is cleared too. */
+export function refillInState(state: State, line: Line, now: number): { state: State; line: Line } {
+  const refilled = refillIfWindowElapsed(line, now);
+  if (refilled === line) return { state, line };
+  return { state: clearCache(withLine(state, refilled), line.id), line: refilled };
 }
 
 const refuse = (state: State, reason: string): LineResult => ({ ok: false, state, reason });
@@ -73,5 +81,5 @@ export function releaseLine(state: State, lineId: string, now: number): LineResu
   if (!line) return refuse(state, "NO_SUCH_LINE");
   if (line.status !== "DEAD" && line.status !== "POSSESSED") return refuse(state, "NOT_RELEASABLE");
   const released: Line = { ...line, status: "OPEN", spentMillibits: 0, windowStart: now };
-  return { ok: true, state: withLine(state, released), line: released };
+  return { ok: true, state: clearCache(withLine(state, released), lineId), line: released };
 }

@@ -1,5 +1,5 @@
 import { costMillibits } from "./bits";
-import { refillIfWindowElapsed } from "./lines";
+import { refillInState } from "./lines";
 import { refusalFor } from "./routing";
 import { withCall, withLine, withTicket } from "./state";
 import type { Decision, State } from "./types";
@@ -29,8 +29,7 @@ export function deliverAnswer(state: State, callId: string, value: string, now: 
 
   const stored = state.lines[rec.lineId];
   if (!stored) return done(state, callId, "NO_LINE", now, { lineId: rec.lineId });
-  const line = refillIfWindowElapsed(stored, now);
-  const current = line === stored ? state : withLine(state, line);
+  const { state: current, line } = refillInState(state, stored, now);
 
   const refusal = refusalFor(line, now);
   if (refusal) return done(current, callId, refusal.decision, now, { lineId: line.id });
