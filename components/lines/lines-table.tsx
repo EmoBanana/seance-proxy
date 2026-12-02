@@ -24,7 +24,9 @@ export function LinesTable({ lines, jacks, owns, onOpen, onClose, onRelease }: L
     <Table aria-label="Lines">
       <thead>
         <tr>
-          <Th>From → To</Th>
+          <Th className="whitespace-nowrap">
+            <Arrowed text="From → To" />
+          </Th>
           <Th>Topics</Th>
           <Th>Allowed answers</Th>
           <Th>Bits left</Th>
@@ -41,7 +43,7 @@ export function LinesTable({ lines, jacks, owns, onOpen, onClose, onRelease }: L
           return (
             <tr key={l.id} data-testid="line-row" data-line={l.id}>
               <Td>
-                <button type="button" onClick={() => onOpen(l)} aria-label={`Open line panel: ${from} to ${to}`} className="text-left font-medium text-ink hover:text-teal">
+                <button type="button" onClick={() => onOpen(l)} aria-label={`Open line panel: ${from} to ${to}`} className="whitespace-nowrap text-left font-medium text-ink hover:text-teal">
                   {from}<Arrow />{to}
                 </button>
               </Td>
