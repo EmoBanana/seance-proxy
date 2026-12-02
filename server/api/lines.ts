@@ -5,6 +5,7 @@ import { approveLine, closeLine, declineLine, openLine, releaseLine, requestLine
 import { isOwnerOf, withTicket } from "../../core/state";
 import { allowedAnswersSchema, MAX_REASON_LENGTH, type Line, type State } from "../../core/types";
 import type { App } from "../app";
+import { possessionOf, type Possession } from "./derive";
 import { HttpError, json, readBody } from "../http";
 import { ADMIN, actorFor, canActOn, route, viewer } from "./common";
 
@@ -13,6 +14,8 @@ export interface LineView extends Omit<Line, "reason"> {
   bitsLeft: string;
   budgetBits: string;
   reason?: string;
+  /** Why a possessed line was quarantined (reasons and counts, never values). */
+  possession?: Possession;
 }
 
 /** The line as a viewer may see it: the asker's reason only goes to the asker, the target's owners and admin. */
@@ -20,7 +23,8 @@ export function lineView(l: Line, who: string, s: State): LineView {
   const left = Math.max(0, l.budgetMillibits - l.spentMillibits);
   const { reason, ...rest } = l;
   const mayRead = who === ADMIN || l.from === who || isOwnerOf(s, l.to, who);
-  return { ...rest, bitsLeftMillibits: left, bitsLeft: displayBits(left), budgetBits: displayBits(l.budgetMillibits), ...(mayRead && reason ? { reason } : {}) };
+  const possession = possessionOf(s, l);
+  return { ...rest, bitsLeftMillibits: left, bitsLeft: displayBits(left), budgetBits: displayBits(l.budgetMillibits), ...(mayRead && reason ? { reason } : {}), ...(possession ? { possession } : {}) };
 }
 
 const jack = z.string().regex(/^@[A-Za-z0-9_-]{1,40}$/);

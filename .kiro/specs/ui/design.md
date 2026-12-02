@@ -133,7 +133,7 @@ With `prefers-reduced-motion: reduce`, the glow is static, the candle does not f
 
 **Fonts and motion.** Inter is not downloaded: the stack is `ui-sans-serif, system-ui, "Inter", …`. The wordmark uses the self-hosted Cormorant Garamond. All animations are CSS keyframes behind `@media (prefers-reduced-motion: no-preference)`; the reduced-motion block replaces them with static states. Any sound is out of scope (off by default, none built).
 
-**Deviation from `style.md`.** `style.md` lists the nav without Secrets and names the status chip "Local model". The feature text wins: the nav has **Secrets**, and the chip is **Model**. `style.md` itself is not edited.
+**`style.md`.** The Layout section is updated to list **Secrets** in the nav and to name the status chip **Model**, matching the feature text.
 
 ## Server additions
 
@@ -147,8 +147,8 @@ Additive changes in `server/` and `app/api/` only, with unit tests. None changes
 | S4 | `GET /api/audit` tickets gain `hash` (full SHA-256, already part of the public chain) and `lineId` when the ticket belongs to a line | Audit table: line and short hash columns |
 | S5 | `GET /api/secrets` each `SecretView` gains `narrowedBy: { at, from, lineId?, bits }[]`, built on the server from delivered tickets whose evidence matches the secret's file and locator; owners and admin only (the route is already owner-scoped) | "Who narrowed it". Task 3 first checks what the ticket evidence holds; if it cannot identify the secret, the fallback is to add `secretKey` to the ticket payload written by `server/exchange.ts` (still no `core/` change) |
 | S6 | `LineView` gains `possession?: { at, reasons: ("FLOOR" \| "PROBE")[], narrowing?: { count, minutes } }` for `POSSESSED` lines, derived from the chain; `GET /api/state` and `GET /api/lines` both carry it | Quarantine reasons ("3 narrowing questions in 4 minutes", floor sentence) |
-| S7 | `GET /api/settings` gains `vaults[].counts` (`modelFiles`, `codeOnlyFiles`, `secrets`, `questions`) when the policy is valid, `accessRequestSource: "setting" \| "env" \| null`, and `slackMembers: { id, name }[]`. In sandbox, `vaults[].folder` is omitted | policy status line, hiding vault paths in sandbox |
-| S8 | `POST /api/integrations/slack/heartbeat` accepts an optional `{ members: { id, name }[] }` body, stored in meta; `bot/index.ts` sends the workspace members once at start (needs the `users:read` scope; add it to `slack-app-manifest.yml`). Without it the Settings page shows manual ID fields | "dropdown of workspace members when Slack is connected" |
+| S7 | `GET /api/settings` gains `vaults[].counts` (`modelFiles`, `codeOnlyFiles`, `secrets`, `questions`) when the policy is valid, `accessRequestSource: "setting" \| "env" \| null`, and In sandbox, `vaults[].folder` is omitted | policy status line, hiding vault paths in sandbox |
+| S8 | Dropped (decision): no Slack member dropdown. Settings takes manual Slack IDs; the bot and the heartbeat are unchanged | |
 | S9 | `SLACK_ONLINE_MS` goes from 120 s to 60 s in `server/api/calls.ts` (the bot beats every 30 s, so one missed beat is tolerated) | feature text says 60 s |
 | S10 | The sandbox daily quota rolls over at midnight America/Los_Angeles (via `Intl.DateTimeFormat`) instead of the UTC date, in `server/llm/quota.ts` | the banner says "midnight Pacific time" |
 
@@ -212,7 +212,7 @@ The job uses a `curl` retry loop, so no extra package is fetched. The background
 
 - **Component tests** (Vitest, jsdom, Testing Library, files `components/**/*.test.tsx`, run by `npm test`): `BitsBar`, `RevealedBar` (segment and bracket geometry for the 25,001–50,000 and floor 20,000 example, the text, the aria label, nothing revealed), status chips and decision chips (every row of the mapping, tone, accessible name), refusal cards with routes (buttons present for `requestLine` and `accessRequest`, absent when missing, hint text, `answerable` list, sealed card identical for different questions), the new-line form (Open versus Request label by `owns`, required reason and 200 limit, sealed topic rejected, answers validation, bits helper, submit payloads), and tighten-only approval (cannot untick below two, slider max, ask-first one-way, only changed fields sent).
 - **Unit tests** for `lib/` (decisions, geometry, contrast of the theme, mentions, new-line validation, poller pause).
-- **Server tests** for S1 to S10 next to the existing ones.
+- **Server tests** for S1 to S10 (S8 dropped) next to the existing ones.
 - **Leak scan** (`npm run test:leak`) stays green: the new client code holds no key names and imports nothing from `server/`.
 - **Playwright smoke test** (required, own CI job) as described above.
 - Browser review: after everything passes, every page is opened in a real browser at 1440×900 and screenshots go into the PR description (see task 18).
@@ -226,6 +226,6 @@ The job uses a `curl` retry loop, so no extra package is fetched. The background
 
 ## Open items (assumptions to confirm)
 
-1. **Owner approval of ask-first answers.** The feature text has the `Pending approval` chip but no screen for approving an answer. A card in Live calls gets **Approve** and **Decline** buttons only when `state.approvals` lists it for the viewer (route `POST /api/calls/:id/approval` exists). This is the one small addition beyond the feature text; it can be dropped.
-2. **Slack member dropdown (S8)** needs a bot change and a manifest scope. If that is too much, the Settings mapping stays manual IDs only.
+1. **Owner approval of ask-first answers (confirmed: keep).** The feature text has the `Pending approval` chip but no screen for approving an answer. A card in Live calls gets **Approve** and **Decline** buttons only when `state.approvals` lists it for the viewer (route `POST /api/calls/:id/approval` exists). This is the one small addition beyond the feature text; it can be dropped.
+2. **Slack member dropdown (S8)**: dropped. The Settings mapping is manual IDs only.
 3. **Screenshots.** GitHub has no API to upload PR images, so the PNGs are committed to an orphan branch `screenshots/ui` (not into the PR diff) and embedded in the PR description by commit-pinned URL.

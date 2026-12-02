@@ -9,12 +9,13 @@ export interface Quota {
   reset(): void;
 }
 
-/** In-memory counters: per IP per 10 minutes, and per UTC day. Only used for sandbox + gemini. */
+/** In-memory counters: per IP per 10 minutes, and per Pacific-time day (the Gemini free tier resets at midnight Pacific). Only used for sandbox + gemini. */
 export function createQuota(opts: { perIpPer10Min: number; perDay: number; clock: Pick<Clock, "now"> }): Quota {
   const perIp = new Map<string, number[]>();
   let day = "";
   let dayCount = 0;
-  const today = () => new Date(opts.clock.now()).toISOString().slice(0, 10);
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+  const today = () => fmt.format(new Date(opts.clock.now()));
   const rollDay = () => {
     const d = today();
     if (d !== day) {

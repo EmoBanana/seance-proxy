@@ -29,6 +29,6 @@ Use plain labels with a light spooky flavour in helper text, not the other way r
 - Respect `prefers-reduced-motion`: replace all motion with instant state changes.
 
 ## Layout
-- Top bar: wordmark, status chips for **Local model** (model name), **Slack**, **Familiar**, and a mode badge (Local or Sandbox).
-- Left nav: Lines, Live calls, Quarantine, Audit log, Settings.
+- Top bar: wordmark, status chips for **Model** (model name), **Slack**, **Familiar**, and a mode badge (Local or Sandbox).
+- Left nav: Lines, Live calls, Secrets, Quarantine, Audit log, Settings.
 - No real brand logos; no copyrighted sounds (any sound is Web Audio, off by default).
