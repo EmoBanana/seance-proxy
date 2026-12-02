@@ -1,0 +1,22 @@
+"use client";
+import { Select } from "@/components/ui/input";
+import type { Mode } from "@/lib/types";
+import { viewersFor } from "@/lib/viewer";
+
+/** A stand-in for sign-in: sets the x-seance-viewer header. Owner-only panels follow it. */
+export function ViewerSwitch({ mode, viewer, onChange }: { mode: Mode | undefined; viewer: string | undefined; onChange(id: string): void }) {
+  const options = viewersFor(mode);
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      <span>Viewing as</span>
+      <Select aria-label="Viewing as" className="h-9 w-32" value={viewer ?? ""} onChange={(e) => onChange(e.target.value)} disabled={!viewer}>
+        {!viewer && <option value="">…</option>}
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+}
