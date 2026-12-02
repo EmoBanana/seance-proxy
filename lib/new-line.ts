@@ -126,3 +126,15 @@ export function tightenOnly(requested: Terms, edited: Terms): Tightening {
   if (edited.askFirst !== requested.askFirst) changes.askFirst = edited.askFirst;
   return { ok: true, changes };
 }
+
+/** Plain-language text for a rejection from the server. A sealed topic gets the same message as the client check. */
+export function serverMessage(code: string, message: string): { field?: keyof Errors; text: string } {
+  if (code === "SEALED_TOPIC") return { field: "topics", text: SEALED_MESSAGE };
+  if (code === "NOT_OWNER") return { text: "Only the owner of that line can do this." };
+  if (code === "NOT_TIGHTENING") return { text: "An owner can only tighten a line: fewer answers, fewer bits, or ask first on." };
+  if (code === "LINE_EXISTS") return { text: "That line already exists." };
+  if (code === "NOT_REQUESTER") return { text: "You can only request a line for yourself." };
+  return { text: message };
+}
+
+export const DEFAULT_FORM: NewLineForm = { from: "", to: "", topics: [], answers: ["YES", "NO"], bits: 12, askFirst: false, reason: "" };

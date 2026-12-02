@@ -20,3 +20,11 @@ export const shortHash = (h: string): string => h.slice(0, 8);
 
 /** Words for a display name from a jack: "@finops" → "finops". */
 export const bare = (jack: string): string => jack.replace(/^@/, "");
+
+import type { Jack } from "./types";
+
+/** Display name for a jack ("@finops" → "FinOps"), falling back to the bare handle. */
+export const nameOf = (jacks: readonly Jack[] | undefined, id: string): string => jacks?.find((j) => j.id === id)?.name ?? bare(id);
+
+/** "YES/NO" */
+export const slash = (answers: readonly string[]): string => answers.join("/");
