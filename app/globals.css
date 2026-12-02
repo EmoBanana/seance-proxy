@@ -1,4 +1,145 @@
 @import "tailwindcss";
+@import "@fontsource/cormorant-garamond/600.css";
 
-:root { color-scheme: dark; }
-body { background: #0b0c10; color: #e7e9f0; }
+/* Palette from .kiro/steering/style.md. Dark only. Slate is for lines, borders and chip backgrounds, never for text. */
+@theme {
+  --color-bg: #0b0c10;
+  --color-surface: #14161c;
+  --color-raised: #1b1e26;
+  --color-line: #262a35;
+  --color-ink: #e7e9f0;
+  --color-muted: #9ba1b5;
+  --color-teal: #7df9d8;
+  --color-amber: #f5b84b;
+  --color-red: #ff5c7a;
+  --color-slate: #5b6275;
+  /* chip backgrounds (tinted), text on them uses the tone colour above */
+  --color-teal-soft: #12302b;
+  --color-amber-soft: #33280f;
+  --color-red-soft: #3a141d;
+  --color-slate-soft: #2a2f3b;
+
+  --font-sans: ui-sans-serif, system-ui, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --radius-card: 0.75rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+body {
+  min-height: 100vh;
+  position: relative;
+}
+
+/* a faint fog at the bottom of the window; far too dim to touch text contrast */
+body::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 28vh;
+  background: radial-gradient(ellipse at 50% 120%, rgba(125, 249, 216, 0.05), transparent 70%);
+  z-index: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* --- spooky touches (each one means something) --- */
+.candle-flame {
+  fill: var(--color-amber);
+}
+.seat[data-ringing="true"] .candle-flame {
+  transform-origin: center bottom;
+  transform-box: fill-box;
+}
+.seat[data-ringing="false"] .candle-flame {
+  opacity: 0.25;
+}
+
+.thread-open {
+  stroke: var(--color-teal);
+  filter: drop-shadow(0 0 4px rgba(125, 249, 216, 0.7));
+}
+.thread-requested {
+  stroke: var(--color-muted);
+  stroke-dasharray: 5 6;
+  opacity: 0.55;
+}
+.thread-dead {
+  stroke: var(--color-slate);
+}
+.thread-possessed {
+  stroke: var(--color-red);
+  filter: drop-shadow(0 0 5px rgba(255, 92, 122, 0.8));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seat[data-ringing="true"] .candle-flame {
+    animation: flicker 0.9s infinite steps(1, end);
+  }
+  .thread-open {
+    animation: glow 3.2s ease-in-out infinite;
+  }
+  .thread-dead {
+    animation: flatline 0.8s ease-out 1;
+  }
+  .thread-possessed {
+    animation: glitch 1.9s steps(12, end) 1 forwards;
+  }
+}
+
+@keyframes flicker {
+  0%   { transform: scaleY(1) scaleX(1); opacity: 1; }
+  20%  { transform: scaleY(1.25) scaleX(0.85); opacity: 0.85; }
+  40%  { transform: scaleY(0.85) scaleX(1.1); opacity: 1; }
+  60%  { transform: scaleY(1.15) scaleX(0.9); opacity: 0.7; }
+  80%  { transform: scaleY(0.95) scaleX(1.05); opacity: 1; }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+@keyframes flatline {
+  from { opacity: 0.2; stroke-width: 4px; }
+  to { opacity: 1; stroke-width: 2px; }
+}
+@keyframes glitch {
+  0%   { transform: translate(0, 0); opacity: 1; }
+  15%  { transform: translate(-3px, 1px); opacity: 0.6; }
+  30%  { transform: translate(3px, -2px); opacity: 1; }
+  45%  { transform: translate(-2px, 2px); opacity: 0.5; }
+  60%  { transform: translate(2px, 0); opacity: 1; }
+  100% { transform: translate(0, 0); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
