@@ -9,7 +9,7 @@ import type { Line, State } from "../types";
 const T0 = 1_000_000;
 
 function connected(budget = 3000, answers = ["ON_TRACK", "AT_RISK", "LATE"]): State {
-  const o = openLine(emptyState(), { id: "L1", from: "@ana", to: "@wenn", topics: ["release"], allowedAnswers: answers, budgetMillibits: budget }, T0);
+  const o = openLine(emptyState(), { id: "L1", from: "@ana", to: "@wenn", topics: ["release"], allowedAnswers: answers, budgetMillibits: budget }, "@wenn", T0);
   if (!o.ok) throw new Error(o.reason);
   let s = o.state;
   for (const id of ["c1", "c2", "c3"]) {

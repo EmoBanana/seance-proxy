@@ -26,6 +26,7 @@ function decide(state: State, call: Call, decision: Decision, now: number, lineI
 
 /** Why a line cannot take calls right now, or undefined when it is open for business. */
 export function refusalFor(line: Line, now: number): { decision: Decision; note?: string } | undefined {
+  if (line.status === "REQUESTED") return { decision: "LINE_PENDING" };
   if (line.status === "CLOSED") return { decision: "CLOSED" };
   if (isExpired(line, now)) return { decision: "CLOSED", note: "expired" };
   if (line.status === "DEAD") return { decision: "DEAD_LINE" };

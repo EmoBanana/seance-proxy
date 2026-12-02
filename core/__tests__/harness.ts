@@ -28,7 +28,7 @@ export function runOps(ops: readonly Op[], initial: State = emptyState(), start 
     let step: Step = { op, now, before, after: before };
     switch (op.kind) {
       case "open": {
-        const r = openLine(state, op.draft, now);
+        const r = openLine(state, op.draft, op.asOwner ? op.draft.to : op.other, now);
         state = r.state;
         break;
       }
