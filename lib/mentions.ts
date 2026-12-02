@@ -10,7 +10,7 @@ export interface Candidate {
 }
 
 /** Every handle a question can use to tag someone: the jack itself and its team tags. The caller cannot tag themself. */
-export function candidates(jacks: Jack[], caller: string): Candidate[] {
+export function candidates(jacks: readonly Jack[], caller: string): Candidate[] {
   const out: Candidate[] = [];
   for (const j of jacks) {
     if (j.id === caller) continue;
