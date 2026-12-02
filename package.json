@@ -20,6 +20,7 @@
     "reset": "node scripts/stub.mjs reset",
     "ollama:check": "node scripts/stub.mjs ollama:check",
     "test:leak": "vitest --run --config vitest.leak.config.ts",
+    "test:vercel": "vitest --run --config vitest.vercel.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

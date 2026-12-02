@@ -147,7 +147,8 @@ export interface StoreDeps {
 }
 
 async function chooseBackend(config: Config): Promise<Backend> {
-  if (config.mode === "sandbox") return new MemoryBackend();
+  // Never open sqlite on Vercel, whatever MODE says: the native module and a writable disk are not there.
+  if (config.mode === "sandbox" || process.env.VERCEL) return new MemoryBackend();
   const mod = await import("better-sqlite3");
   const Database = (mod as unknown as { default: new (file: string) => SqliteDb }).default;
   const file = path.resolve(config.root, config.dbPath);

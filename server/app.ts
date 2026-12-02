@@ -65,6 +65,13 @@ const KEY = "__seanceApp";
 /** The running app for route handlers: created on first use, shared across requests. */
 export function getApp(): Promise<App> {
   const g = globalThis as unknown as Record<string, Promise<App> | undefined>;
-  g[KEY] ??= createApp({ config: loadConfig() });
+  if (!g[KEY]) {
+    const p = createApp({ config: loadConfig() });
+    g[KEY] = p;
+    // A failed start must not be cached for the life of the instance.
+    p.catch(() => {
+      if (g[KEY] === p) g[KEY] = undefined;
+    });
+  }
   return g[KEY] as Promise<App>;
 }
