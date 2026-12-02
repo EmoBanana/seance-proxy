@@ -81,6 +81,8 @@ export function createApi(deps: ApiDeps) {
     /** Posts as `as` (the "Post as" jack): the server only lets a viewer place calls as themself. */
     placeCall: (input: PlaceCall, signal?: AbortSignal) =>
       request<{ results: CallResult[]; pending?: boolean }>("POST", "/api/calls", { viewer: input.callerJack, body: { ...input, source: "web", wait: true }, ...(signal ? { signal } : {}) }).then((r) => r.data),
+    /** One call as `viewer` (the caller can always see their own call). */
+    callAs: (id: string, viewer: string, signal?: AbortSignal) => request<{ result: CallResult }>("GET", `/api/calls/${enc(id)}`, { viewer, ...(signal ? { signal } : {}) }).then((r) => r.data.result),
     approval: (id: string, approve: boolean) => send<{ result: CallResult }>("POST", `/api/calls/${enc(id)}/approval`, { body: { approve } }),
     lines: (signal?: AbortSignal) => get<{ lines: LineView[] }>("/api/lines", signal),
     openLine: (b: NewLineBody) => send<{ line: LineView }>("POST", "/api/lines", { body: b }),
