@@ -1,0 +1,42 @@
+{
+  "name": "seance-familiar",
+  "version": "0.1.0",
+  "displayName": "Séance Familiar",
+  "description": "Your familiar spirit on the Séance Proxy switchboard. When a colleague tags you, a local Gemma model reads your notes on this Mac and drafts one allowed answer; you approve it here; nothing else ever leaves.",
+  "author": "your-github-username",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.13.0",
+  "tags": ["agents", "privacy", "local-llm", "kiroween"],
+  "agents": ["agents/familiar.json"],
+  "skills": ["skills/answer-a-summons", "skills/spot-a-probe"],
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      { "route": "/apps/seance-familiar", "label": "Séance Familiar", "icon": "Ghost" }
+    ]
+  },
+  "backend": {
+    "entryPoint": "backend/server.py",
+    "port": "auto",
+    "healthCheck": "/health",
+    "routes": "/api/apps/seance-familiar",
+    "type": "python"
+  },
+  "crons": [
+    {
+      "name": "nightly-summons-report",
+      "cron_expr": "0 18 * * 1-5",
+      "message": "Write today's summons report. Read only logs/summons-log.jsonl, follow the spot-a-probe skill, and list calls answered, bits spent per line and any suspicious callers.",
+      "agent": "familiar",
+      "enabled": true
+    }
+  ],
+  "permissions": {
+    "api": ["/api/status"],
+    "events": ["notification"],
+    "storage": true,
+    "cron": true,
+    "network": true
+  },
+  "agentReadOnlyDirs": ["logs"]
+}

@@ -1,0 +1,5 @@
+quarter,category,allocated_rm,spent_rm,committed_rm,remaining_rm,owner,last_updated
+2026-Q4,tools,120000,82600,0,37400,FinOps,2026-12-01
+2026-Q4,travel,45000,39100,2000,3900,FinOps,2026-12-01
+2026-Q4,training,30000,12500,4000,13500,People Ops,2026-12-01
+2026-Q4,hardware,60000,58200,1500,300,IT,2026-12-01

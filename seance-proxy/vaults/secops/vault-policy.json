@@ -1,0 +1,12 @@
+{
+  "_note": "Written by the vault owner. Files not listed here are never opened by anyone (deny by default). No codeOnly files: compliance answers come from the model reading the listed documents, constrained to the line's allowed answers.",
+  "owner": "@secops",
+  "modelReads": [
+    "regions.md",
+    "controls.csv",
+    "pen-test-2026-10.md"
+  ],
+  "codeOnly": [],
+  "secrets": [],
+  "questions": []
+}

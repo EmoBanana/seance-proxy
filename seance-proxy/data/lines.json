@@ -1,0 +1,7 @@
+[
+  {"id": "line-ana-secops", "from": "@ana", "to": "@secops", "topics": ["compliance", "security"], "allowedAnswers": ["COMPLIANT", "NOT_COMPLIANT", "NEEDS_REVIEW"], "budgetBits": 12, "askFirst": false, "approvedBy": "@secops"},
+  {"id": "line-ana-wenn", "from": "@ana", "to": "@wenn", "topics": ["release_status"], "allowedAnswers": ["ON_TRACK", "AT_RISK", "LATE"], "budgetBits": 12, "askFirst": true, "approvedBy": "@wenn"},
+  {"id": "line-ben-finops", "from": "@ben", "to": "@finops", "topics": ["budget", "vendor"], "allowedAnswers": ["YES", "NO", "NEEDS_REVIEW"], "budgetBits": 10, "askFirst": false, "approvedBy": "@finops"},
+  {"id": "line-ana-devops", "from": "@ana", "to": "@devops", "topics": ["pricing"], "allowedAnswers": ["QUOTE_RM3K", "QUOTE_RM6K", "QUOTE_RM12K", "QUOTE_RM25K", "CUSTOM_QUOTE"], "budgetBits": 24, "askFirst": false, "approvedBy": "@devops"},
+  {"id": "line-ana-finops", "from": "@ana", "to": "@finops", "topics": ["budget"], "allowedAnswers": ["YES", "NO"], "budgetBits": 4, "askFirst": false, "status": "REQUESTED", "requestedBy": "@ana", "reason": "Client X asked whether we can fund a tools upgrade this quarter."}
+]

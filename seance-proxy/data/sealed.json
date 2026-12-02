@@ -1,0 +1,23 @@
+{
+  "_note": "Sealed subjects: no line may carry them and every question that mentions them gets the same reply, whether or not anything exists. A term matches words that start with it ('breach' matches 'breached').",
+  "everyone": [
+    "layoff",
+    "retrench",
+    "restructuring",
+    "acquisition",
+    "merger",
+    "salary",
+    "salaries",
+    "bonus",
+    "investigation",
+    "disciplinary"
+  ],
+  "@secops": [
+    "breach",
+    "incident",
+    "intrusion"
+  ],
+  "@finops": [
+    "audit finding"
+  ]
+}

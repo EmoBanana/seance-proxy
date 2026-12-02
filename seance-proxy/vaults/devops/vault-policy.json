@@ -1,0 +1,58 @@
+{
+  "_note": "Written by the vault owner. Files not listed here are never opened by anyone (deny by default), so the cloud invoice with its vendor discounts is never read. Quotes are computed by plain code from unit-costs.csv and rounded up to the price grid; the cost and the margin never leave this folder and never reach a model.",
+  "owner": "@devops",
+  "modelReads": [],
+  "codeOnly": [
+    "unit-costs.csv"
+  ],
+  "secrets": [],
+  "questions": [
+    {
+      "id": "quote_monthly",
+      "kind": "quote",
+      "topic": "pricing",
+      "says": "What should we quote per month for {users} users in {region} at {sla}% uptime?",
+      "params": {
+        "users": "integer",
+        "region": [
+          "EU",
+          "APAC",
+          "US"
+        ],
+        "sla": [
+          "99.5",
+          "99.9"
+        ]
+      },
+      "file": "unit-costs.csv",
+      "match": {
+        "region": "{region}",
+        "sla": "{sla}"
+      },
+      "cost": {
+        "base": "base_rm_month",
+        "perUser": "per_user_rm_month"
+      },
+      "margin": "min_margin",
+      "grid": [
+        {
+          "price": 3000,
+          "answer": "QUOTE_RM3K"
+        },
+        {
+          "price": 6000,
+          "answer": "QUOTE_RM6K"
+        },
+        {
+          "price": 12000,
+          "answer": "QUOTE_RM12K"
+        },
+        {
+          "price": 25000,
+          "answer": "QUOTE_RM25K"
+        }
+      ],
+      "above": "CUSTOM_QUOTE"
+    }
+  ]
+}

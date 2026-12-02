@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "ui-build-on-save",
+      "description": "Rebuild ui/dist/index.mjs whenever the agent saves a UI source file, so the committed bundle never goes stale. Shell command, no credits.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])ui[\\\\/]src[\\\\/].*\\.(ts|tsx|css)$",
+      "action": { "type": "command", "command": "npm --prefix ui run build" },
+      "timeout": 180
+    }
+  ]
+}

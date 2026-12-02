@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "core-tests-on-save",
+      "description": "Re-run the rules engine unit and property tests whenever the agent saves a file in core/. Shell command, so it costs no credits.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])core[\\\\/].*\\.ts$",
+      "action": { "type": "command", "command": "npm run test:core --silent" },
+      "timeout": 180
+    }
+  ]
+}

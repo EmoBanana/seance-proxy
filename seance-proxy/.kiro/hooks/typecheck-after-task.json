@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-after-task",
+      "description": "Type-check the whole project after every spec task finishes.",
+      "trigger": "PostTaskExec",
+      "action": { "type": "command", "command": "npm run typecheck --silent" },
+      "timeout": 240
+    }
+  ]
+}

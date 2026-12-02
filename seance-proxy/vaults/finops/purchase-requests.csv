@@ -1,0 +1,4 @@
+request_id,item,vendor,amount_rm,requested_by,status
+REQ-101,Test automation seats,Lamplight Analytics,18000,Engineering,Pending
+REQ-102,Observability renewal,Graveyard Shift Monitoring,9400,Engineering,Approved
+REQ-103,Leadership course,Hollow Oak Training,6200,People Ops,On hold
