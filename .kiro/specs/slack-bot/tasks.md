@@ -78,7 +78,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - Escaping of `&`, `<`, `>`; no reply contains the question text
   - _Requirements: 6.5, 6.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14, 7.15, 8.1, 8.2, 8.5_
 
-- [ ] 13. Test: handler with a mocked Exchange and a mocked Slack client
+- [x] 13. Test: handler with a mocked Exchange and a mocked Slack client
   - Dedupe: the same `event_id` twice, and a `message` plus an `app_mention` for the same `channel:ts`, place one call and post one set of replies; a retry during the first request is ignored
   - Request shape: `{ callerJack, text, source: "slack", sourceRef: event_id, wait: true }`, with group mentions replaced by `@handle`
   - Thread replies: every reply uses the message's `thread_ts` or its `ts`; two targets give two replies in result order; a pending target does not delay the other
