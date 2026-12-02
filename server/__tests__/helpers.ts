@@ -67,3 +67,41 @@ export class SpyFiles {
     this.accesses.length = 0;
   }
 }
+
+import { cpSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { loadConfig } from "../env";
+import { createLlm } from "../llm/provider";
+import type { Llm } from "../llm/types";
+import { createStore } from "../store";
+import { loadVault, type FileObserver, type VaultHandle } from "../vault/policy";
+
+export const REPO_ROOT = path.resolve(__dirname, "../..");
+
+export async function sampleVault(team: "finops" | "secops" | "devops", observer?: FileObserver, folder = path.join(REPO_ROOT, "vaults", team)): Promise<VaultHandle> {
+  return loadVault(folder, observer);
+}
+
+/** A temporary copy of a sample vault, so a test can change a file or delete one. */
+export function copyVault(team: "finops" | "secops" | "devops"): string {
+  const dir = mkdtempSync(path.join(os.tmpdir(), `vault-${team}-`));
+  cpSync(path.join(REPO_ROOT, "vaults", team), dir, { recursive: true });
+  return dir;
+}
+
+export function editFile(dir: string, name: string, fn: (s: string) => string): void {
+  writeFileSync(path.join(dir, name), fn(readFileSync(path.join(dir, name), "utf8")));
+}
+
+/** The seeded engine state from data/, with no I/O left open. */
+export async function seededState() {
+  const store = await createStore({ config: loadConfig({ MODE: "sandbox" }, REPO_ROOT), clock: fakeClock() });
+  const state = store.state();
+  store.close();
+  return state;
+}
+
+export function llmOf(provider: FakeProvider | undefined, env: Record<string, string> = { MODE: "local" }): Llm {
+  return createLlm({ config: loadConfig(env, REPO_ROOT), provider, clock: fakeClock() });
+}
