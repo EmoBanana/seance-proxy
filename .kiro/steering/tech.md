@@ -5,7 +5,7 @@ inclusion: always
 # Tech stack and commands
 
 ## Stack
-- TypeScript (strict), Node.js 20+, npm. One repo, one Next.js app plus a Slack bot process.
+- TypeScript (strict), Node.js 22+, npm. One repo, one Next.js app plus a Slack bot process.
 - **Web + API**: Next.js (App Router), Tailwind CSS, shadcn/ui components, lucide-react icons. Polling every 1.5 s for live updates (no websockets).
 - **Rules engine**: `core/` is pure TypeScript with no I/O, no `Date.now()`, no randomness (time and IDs are passed in). Tests with Vitest; property tests with **fast-check** (200+ runs each).
 - **Validation**: zod at every boundary.

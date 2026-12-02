@@ -5,7 +5,7 @@ Part 1 (ledger) first, then part 2 (disclosure). Every property-test task is req
 ## Part 1: ledger
 
 - [x] 1. Set up the project skeleton
-  - Create a Next.js (App Router) app with TypeScript strict, Tailwind CSS, Vitest, fast-check and zod, using npm and Node 20
+  - Create a Next.js (App Router) app with TypeScript strict, Tailwind CSS, Vitest, fast-check and zod, using npm and Node 22
   - Add placeholder pages only under `app/`
   - Add the npm scripts from `tech.md`: `dev`, `bot`, `dev:all`, `build`, `start`, `test`, `test:core`, `typecheck`, `check:pii`, `seed`, `reset`, `ollama:check` (scripts for later specs may be stubs that print a message and exit 0)
   - Configure Vitest so `test:core` runs `core/__tests__` and `test` runs everything
@@ -14,7 +14,7 @@ Part 1 (ledger) first, then part 2 (disclosure). Every property-test task is req
 
 - [x] 2. Add the CI workflow
   - Create `.github/workflows/ci.yml` that runs on `pull_request` and on `push` to `main`
-  - Use Node 20 with npm caching, then run `npm ci`, `npm run typecheck` and `npm test`
+  - Use Node 22 with npm caching, then run `npm ci`, `npm run typecheck` and `npm test`
   - _Requirements: 36.1, 36.2_
 
 - [x] 3. Define part 1 types in `core/types.ts`

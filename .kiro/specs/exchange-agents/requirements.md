@@ -309,7 +309,7 @@ Source: the section below the first `---` line of `prompts/spec-2-exchange-agent
 1. THE test suite SHALL mock Ollama and Gemini in every non-integration test.
 2. WHERE Ollama is not running, THE real Ollama integration tests SHALL skip.
 3. WHERE `GEMINI_API_KEY` is not set, THE real Gemini integration tests SHALL skip.
-4. THE feature SHALL keep `npm run typecheck` and `npm test` passing in `.github/workflows/ci.yml` on Node 20 with no secrets.
+4. THE feature SHALL keep `npm run typecheck` and `npm test` passing in `.github/workflows/ci.yml` on Node 22 with no secrets.
 5. THE feature SHALL leave `vaults/`, `data/`, `prompts/`, `submission/` and `seance-familiar/` unchanged.
 6. THE feature SHALL keep `.env.example` up to date and commit no secret or `.env` file.
 7. THE feature SHALL leave `core/` unchanged.
