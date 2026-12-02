@@ -19,3 +19,43 @@ jobs:
       - run: npm test
       - name: Key-leak scan of the built client bundle
         run: npm run test:leak
+
+  # Playwright smoke test of the sandbox attack path. No keys or secrets: sandbox mode with the rule-based agents.
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      MODE: sandbox
+      LLM_PROVIDER: rules
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+      ACCESS_REQUEST_URL: "https://access.example.com/new?owner={owner}&question={question}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build (sandbox, rules, no keys)
+        run: npm run build
+      - name: Start the app and wait for it
+        run: |
+          nohup npm start > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:3000/api/health > /dev/null; then echo "app is up"; exit 0; fi
+            sleep 1
+          done
+          echo "app did not start"; cat app.log; exit 1
+      - name: Run the e2e smoke test
+        run: npm run test:e2e
+      - name: App log
+        if: always()
+        run: cat app.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
