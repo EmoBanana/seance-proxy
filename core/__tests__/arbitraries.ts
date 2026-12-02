@@ -106,6 +106,7 @@ export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
 // ---------------------------------------------------------------------------------------------
 export const SECRET_KEY = "finops.q4.tools.remaining_rm";
 export const OWNER = "@finops";
+export const CFO = "@cfo";
 export const CALLERS = ["@ana", "@ben", "@cara"] as const;
 
 /** A valid secret (hi - lo + 1 >= floor > 0) kept small so sequences narrow it quickly. */

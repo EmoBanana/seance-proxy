@@ -1,11 +1,18 @@
 import { deliverAnswer } from "../ledger";
-import { closeLine, openLine, releaseLine } from "../lines";
+import { closeLine, isExpired, openLine, releaseLine } from "../lines";
 import { routeCall } from "../routing";
-import { emptyState } from "../types";
-import type { Decision, State } from "../types";
+import { emptyState, WINDOW_MS } from "../types";
+import type { Decision, Line, State } from "../types";
 import type { Op } from "./arbitraries";
 
 export const START = 1_000_000_000_000;
+
+/** True when a line cannot deliver at `now`: not open for business, expired, or dead inside its window. */
+export function cannotDeliver(line: Line, now: number): boolean {
+  if (line.status === "CLOSED" || line.status === "POSSESSED" || line.status === "REQUESTED") return true;
+  if (isExpired(line, now)) return true;
+  return line.status === "DEAD" && now - line.windowStart < WINDOW_MS;
+}
 
 export interface Step {
   op: Op;
