@@ -6,7 +6,7 @@ import type { Line, ParsedQuestion, State } from "../types";
 
 const T0 = 5_000;
 const opened = (): { state: State; line: Line } => {
-  const r = openLine(emptyState(), { id: "L1", from: "@ana", to: "@wenn", topics: ["t"], allowedAnswers: ["YES", "NO"], budgetMillibits: 5000 }, T0);
+  const r = openLine(emptyState(), { id: "L1", from: "@ana", to: "@wenn", topics: ["t"], allowedAnswers: ["YES", "NO"], budgetMillibits: 5000 }, "@wenn", T0);
   if (!r.ok) throw new Error(r.reason);
   return r;
 };

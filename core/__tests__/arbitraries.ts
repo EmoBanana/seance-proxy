@@ -48,7 +48,7 @@ export const callFor = (id: string): fc.Arbitrary<Call> =>
   fc.record({ id: fc.constant(id), from: callerId, to: targetId, topic, text: questionText });
 
 export type Op =
-  | { kind: "open"; draft: LineDraft }
+  | { kind: "open"; draft: LineDraft; asOwner: boolean; other: string }
   | { kind: "call"; call: Call }
   | { kind: "answer"; callIndex: number; pick: number; junk: string }
   | { kind: "advance"; ms: number }
@@ -79,7 +79,9 @@ export const ops = (opts: { maxLength?: number } = {}): fc.Arbitrary<Op[]> =>
         ...kinds.map((k, i): fc.Arbitrary<Op> => {
           switch (k) {
             case "open":
-              return lineDraft(`L${i}`).map((draft) => ({ kind: "open", draft }));
+              return fc
+                .record({ draft: lineDraft(`L${i}`), asOwner: fc.oneof({ weight: 4, arbitrary: fc.constant(true) }, { weight: 1, arbitrary: fc.constant(false) }), other: jackId })
+                .map((r) => ({ kind: "open", ...r }));
             case "call":
               return callFor(`C${i}`).map((call) => ({ kind: "call", call }));
             case "answer":

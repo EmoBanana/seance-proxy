@@ -14,7 +14,7 @@ const draft = (over: Partial<LineDraft> = {}): LineDraft => ({
 });
 
 const opened = (over: Partial<LineDraft> = {}, now = 1000): { state: State; line: Line } => {
-  const r = openLine(emptyState(), draft(over), now);
+  const r = openLine(emptyState(), draft(over), "@wenn", now);
   if (!r.ok) throw new Error(r.reason);
   return r;
 };
@@ -22,22 +22,22 @@ const opened = (over: Partial<LineDraft> = {}, now = 1000): { state: State; line
 describe("openLine", () => {
   it("creates an OPEN line with a fresh window and no input mutation", () => {
     const before = emptyState();
-    const r = openLine(before, draft(), 1000);
+    const r = openLine(before, draft(), "@wenn", 1000);
     expect(r.ok && r.line).toMatchObject({ status: "OPEN", spentMillibits: 0, windowStart: 1000, windowDays: 7, askFirst: false });
     expect(before.lines).toEqual({});
   });
 
   it("rejects bad allowed answers, bad budgets and duplicate ids", () => {
-    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES"] }), 0).ok).toBe(false);
-    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES", "yes"] }), 0).ok).toBe(false);
-    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES", "YES"] }), 0).ok).toBe(false);
-    expect(openLine(emptyState(), draft({ budgetMillibits: -1 }), 0).ok).toBe(false);
+    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES"] }), "@wenn", 0).ok).toBe(false);
+    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES", "yes"] }), "@wenn", 0).ok).toBe(false);
+    expect(openLine(emptyState(), draft({ allowedAnswers: ["YES", "YES"] }), "@wenn", 0).ok).toBe(false);
+    expect(openLine(emptyState(), draft({ budgetMillibits: -1 }), "@wenn", 0).ok).toBe(false);
     const { state } = opened();
-    expect(openLine(state, draft(), 0).ok).toBe(false);
+    expect(openLine(state, draft(), "@wenn", 0).ok).toBe(false);
   });
 
   it("accepts digits in allowed answers", () => {
-    expect(openLine(emptyState(), draft({ allowedAnswers: ["QUOTE_RM12K", "QUOTE_RM15K"] }), 0).ok).toBe(true);
+    expect(openLine(emptyState(), draft({ allowedAnswers: ["QUOTE_RM12K", "QUOTE_RM15K"] }), "@wenn", 0).ok).toBe(true);
   });
 });
 
@@ -97,7 +97,7 @@ describe("refillIfWindowElapsed", () => {
 describe("findLine", () => {
   it("prefers an open line carrying the topic", () => {
     let s = opened({ id: "A", topics: ["x"] }).state;
-    const r = openLine(s, draft({ id: "B", topics: ["release"] }), 0);
+    const r = openLine(s, draft({ id: "B", topics: ["release"] }), "@wenn", 0);
     if (!r.ok) throw new Error();
     s = r.state;
     expect(findLine(s, "@ana", "@wenn", "release")?.id).toBe("B");

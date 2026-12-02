@@ -18,7 +18,7 @@ const draft = (over: Partial<LineDraft> = {}): LineDraft => ({
   ...over,
 });
 const withLine = (over: Partial<LineDraft> = {}): State => {
-  const r = openLine(emptyState(), draft(over), T0);
+  const r = openLine(emptyState(), draft(over), "@wenn", T0);
   if (!r.ok) throw new Error(r.reason);
   return r.state;
 };
