@@ -201,3 +201,73 @@ export const scenario = (opts: { maxLength?: number; reseal?: boolean } = {}): f
       ops: disclosureOps(secret, opts),
     }),
   );
+
+// ---------------------------------------------------------------------------------------------
+// Consent: requests, approvals and openings by any actor, mixed with calls and answers
+// ---------------------------------------------------------------------------------------------
+export const CONSENT_SEALED = {
+  everyone: ["layoff", "let people go"],
+  byJack: { "@secops": ["compliance"] } as Record<string, string[]>,
+};
+export const CONSENT_TOPICS = ["tools", "release", "compliance", "layoffs"];
+export const CONSENT_ACTORS = ["@ana", "@ben", "@finops", "@cfo", "@secops", "@nobody"];
+const actor = fc.constantFrom(...CONSENT_ACTORS);
+const asker = fc.constantFrom("@ana", "@ben");
+const consentTarget = fc.constantFrom("@finops", "@secops");
+
+const consentDraft = (id: string): fc.Arbitrary<LineDraft> =>
+  fc.record({
+    id: fc.constant(id),
+    from: asker,
+    to: consentTarget,
+    topics: fc.uniqueArray(fc.constantFrom(...CONSENT_TOPICS), { minLength: 1, maxLength: 2 }),
+    allowedAnswers,
+    budgetMillibits: fc.integer({ min: 0, max: 12_000 }),
+    askFirst: fc.boolean(),
+    reason: fc.string({ maxLength: 12 }),
+  });
+
+export type COp =
+  | { kind: "request"; draft: LineDraft; requester: string; asOwnRequester: boolean }
+  | { kind: "approve"; pick: number; approver: string; changes: { keep: number; budget?: number; askFirst?: boolean } }
+  | { kind: "decline"; pick: number; approver: string }
+  | { kind: "open"; draft: LineDraft; actor: string }
+  | { kind: "call"; call: Call }
+  | { kind: "answer"; pick: number; junk: string }
+  | { kind: "advance"; ms: number };
+
+export const consentOps: fc.Arbitrary<COp[]> = fc
+  .array(
+    fc.constantFrom("request", "request", "approve", "approve", "decline", "open", "call", "call", "call", "answer", "answer", "advance"),
+    { minLength: 12, maxLength: 45 },
+  )
+  .chain((kinds) =>
+    fc.tuple(
+      ...kinds.map((k, i): fc.Arbitrary<COp> => {
+        switch (k) {
+          case "request":
+            return fc.record({ draft: consentDraft(`L${i}`), requester: actor, asOwnRequester: fc.boolean() }).map((r) => ({ kind: "request", ...r }));
+          case "approve":
+            return fc
+              .record({
+                pick: fc.nat(30),
+                approver: actor,
+                changes: fc.record({ keep: fc.integer({ min: 0, max: 6 }), budget: fc.option(fc.integer({ min: 0, max: 14_000 }), { nil: undefined }), askFirst: fc.option(fc.boolean(), { nil: undefined }) }),
+              })
+              .map((r) => ({ kind: "approve", ...r }));
+          case "decline":
+            return fc.record({ pick: fc.nat(30), approver: actor }).map((r) => ({ kind: "decline", ...r }));
+          case "open":
+            return fc.record({ draft: consentDraft(`L${i}`), actor }).map((r) => ({ kind: "open", ...r }));
+          case "call":
+            return fc
+              .record({ id: fc.constant(`C${i}`), from: asker, to: consentTarget, topic: fc.constantFrom(...CONSENT_TOPICS), text: questionText })
+              .map((call) => ({ kind: "call", call }));
+          case "answer":
+            return fc.record({ pick: fc.nat(30), junk: fc.string({ maxLength: 6 }) }).map((r) => ({ kind: "answer", ...r }));
+          default:
+            return fc.integer({ min: 0, max: 4 * HOUR }).map((ms) => ({ kind: "advance", ms }));
+        }
+      }),
+    ),
+  );
