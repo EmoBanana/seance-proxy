@@ -4,7 +4,7 @@ Every task, including every test task, is required (none is marked optional). Ta
 
 ## 1. Setup
 
-- [ ] 1. Dependencies, scripts and the one server addition
+- [x] 1. Dependencies, scripts and the one server addition
   - Add `@slack/bolt` and `tsx` as dependencies and update `package-lock.json` so `npm ci` works in CI
   - Change the `bot` script to `tsx bot/index.ts`; add `bot/**/*.test.ts` to `include` in `vitest.config.ts`
   - Add `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` and `EXCHANGE_URL` to `.env.example` only if missing, with placeholder values

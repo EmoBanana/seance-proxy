@@ -1,4 +1,4 @@
-import type { Decision, Evidence } from "../core/types";
+import type { Decision, Evidence, TicketReason } from "../core/types";
 
 /** Who answers a jack's calls. */
 export type AnsweredBy = "vault" | "familiar" | "none";
@@ -72,6 +72,8 @@ export interface CallResult {
   quota?: boolean;
   juror?: JurorVerdict;
   routes?: Routes;
+  /** Why a POSSESSED call was refused: labels only (FLOOR, PROBE), never ticket evidence. */
+  reasons?: TicketReason[];
   answerable?: string[];
   /** What a quote question was missing (rules agent). */
   missing?: string[];

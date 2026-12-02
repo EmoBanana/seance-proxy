@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev -p ${PORT:-3000}",
-    "bot": "node scripts/stub.mjs bot",
+    "bot": "tsx bot/index.ts",
     "dev:all": "concurrently -n web,bot \"npm:dev\" \"npm:bot\"",
     "build": "next build",
     "start": "next start",
@@ -23,11 +23,13 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
+    "@slack/bolt": "^5.1.0",
     "better-sqlite3": "^13.2.0",
     "next": "^16.5.0",
     "ollama": "^0.6.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {

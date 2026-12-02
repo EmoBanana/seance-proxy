@@ -68,6 +68,7 @@ describe("end to end with the rules agent", () => {
     const a37 = await ask(app, "@ben", "@finops is the tools budget above RM37.5k?");
     expect(a37).toMatchObject({ decision: "POSSESSED", status: "REFUSED" });
     expect(a37.value).toBeUndefined();
+    expect(a37.reasons).toEqual(["FLOOR", "PROBE"]);
     expect(readsOfBudget()).toBe(2); // the third question never read the CSV value
     const possessed = app.store.state().chain.filter((t) => t.type === "POSSESSED");
     expect(possessed).toHaveLength(1);

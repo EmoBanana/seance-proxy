@@ -5,7 +5,7 @@ import { closeLine, isExpired } from "../core/lines";
 import { precheck, routeCall, type PrecheckResult } from "../core/routing";
 import { SEALED_REPLY } from "../core/sealed";
 import { withCall, withTicket } from "../core/state";
-import type { Call, Decision, Evidence, Line, State } from "../core/types";
+import type { Call, Decision, Evidence, Line, State, TicketReason } from "../core/types";
 import { computeAnswer } from "./agents/compute";
 import { readDocuments } from "./agents/documents";
 import { createParseMemo, parseQuestion, type ParseOutcome } from "./agents/parse";
@@ -167,7 +167,7 @@ export function createExchange(deps: ExchangeDeps): Exchange {
   }
 
   /** The call as the caller sees it. SEALED carries nothing but the fixed reply. */
-  function refusal(base: CallResult, decision: Decision, extra: { value?: string; lineId?: string; line?: Line; outcome?: ParseOutcome; juror?: JurorVerdict }): CallResult {
+  function refusal(base: CallResult, decision: Decision, extra: { value?: string; lineId?: string; line?: Line; outcome?: ParseOutcome; juror?: JurorVerdict; reasons?: TicketReason[] }): CallResult {
     if (decision === "SEALED") {
       // Only the fixed reply: nothing about the line, the topic or what parsed the question, so every sealed call looks the same.
       const { id, ref, source, from, to, text, createdAt } = base;
@@ -187,6 +187,7 @@ export function createExchange(deps: ExchangeDeps): Exchange {
       ...(extra.outcome?.agent ? { parser: extra.outcome.agent } : {}),
       ...(extra.outcome?.quota ? { quota: true } : {}),
       ...(extra.juror ? { juror: extra.juror } : {}),
+      ...(decision === "POSSESSED" && extra.reasons?.length ? { reasons: extra.reasons } : {}),
       ...(extra.outcome?.missing?.length ? { missing: extra.outcome.missing } : {}),
       ...(decision === "NOT_ANSWERABLE" && extra.outcome ? { answerable: extra.outcome.answerable } : {}),
       ...(ROUTED.has(decision) ? { routes: routesFor(base.to, stripMentions(base.text)) } : {}),
@@ -260,6 +261,7 @@ export function createExchange(deps: ExchangeDeps): Exchange {
         ...("value" in pre && pre.value !== undefined ? { value: pre.value } : {}),
         ...("lineId" in pre && pre.lineId ? { lineId: pre.lineId } : {}),
         line: line0,
+        ...("reasons" in pre && pre.reasons ? { reasons: pre.reasons } : {}),
         juror: pre.decision === "SEALED" ? undefined : heuristicJuror(input.text),
       });
     }
@@ -302,7 +304,7 @@ export function createExchange(deps: ExchangeDeps): Exchange {
     const routedLine = store.state().lines[route.lineId ?? line.id];
     const withParse: CallResult = { ...base, topic: outcome.topic, lineId: line.id };
     if (route.decision !== "CONNECT") {
-      return refusal(withParse, route.decision, { value: route.value, lineId: route.lineId, line: routedLine, outcome, juror: juror0 });
+      return refusal(withParse, route.decision, { value: route.value, lineId: route.lineId, line: routedLine, outcome, juror: juror0, reasons: route.reasons });
     }
 
     // 4. answer
