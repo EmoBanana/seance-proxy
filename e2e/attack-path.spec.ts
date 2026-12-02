@@ -60,7 +60,7 @@ test("attack chips 1 to 5, in order, with Ana's line approved between 4 and 5", 
   await expect(c4).not.toHaveAttribute("data-value");
 
   // chip 5 tells the user what to do first
-  await expect(page.getByText("First approve Ana's line: Viewing as → FinOps")).toBeVisible();
+  await expect(page.getByText(/First approve Ana.s line: Viewing as/)).toContainText("FinOps");
 
   // Viewing as FinOps: approve Ana's requested line, as asked
   await viewAs("FinOps");

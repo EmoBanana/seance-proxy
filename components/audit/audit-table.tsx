@@ -41,7 +41,13 @@ export function AuditTable({ tickets, showEvidence, lineName }: { tickets: Ticke
             <Td className="font-mono text-xs text-muted">{t.seq}</Td>
             <Td className="whitespace-nowrap text-xs text-muted">{dateTime(t.at)}</Td>
             <Td>
-              <DecisionChip result={{ decision: t.decision, status: "ANSWERED" } as never} />
+              {t.decision === "CONNECT" ? (
+                <Badge tone="muted" data-testid="decision-chip" title="The call reached an open line.">
+                  Connected
+                </Badge>
+              ) : (
+                <DecisionChip result={{ decision: t.decision, status: "ANSWERED" } as never} />
+              )}
             </Td>
             <Td className="text-xs text-muted">{t.lineId ? <Arrowed text={lineName(t.lineId) ?? t.lineId} /> : "—"}</Td>
             <Td className="font-mono text-xs">{t.value ?? "—"}</Td>

@@ -130,6 +130,11 @@ describe("AuditTable", () => {
     expect(screen.getByTestId("decision-chip")).toHaveTextContent("LINE_OPENED");
   });
 
+  it("a CONNECT ticket reads Connected, not Not answering", () => {
+    render(<AuditTable tickets={[t({ decision: "CONNECT", value: undefined })]} showEvidence={false} lineName={() => undefined} />);
+    expect(screen.getByTestId("decision-chip")).toHaveTextContent("Connected");
+  });
+
   it("says No tickets yet. when empty", () => {
     render(<AuditTable tickets={[]} showEvidence={false} lineName={() => undefined} />);
     expect(screen.getByText("No tickets yet.")).toBeInTheDocument();

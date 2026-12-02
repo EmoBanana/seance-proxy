@@ -204,7 +204,7 @@ describe("Composer", () => {
 
   it("shows the hint before chip 5", () => {
     setup();
-    const hint = screen.getByText("First approve Ana's line: Viewing as → FinOps");
+    const hint = screen.getByText(fullText("First approve Ana's line: Viewing as → FinOps"));
     const chip5 = screen.getByTestId("attack-5");
     expect(hint.compareDocumentPosition(chip5) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
