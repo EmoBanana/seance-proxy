@@ -116,7 +116,7 @@ describe("the demo story through the new fields", () => {
     const tools = secrets.secrets.find((s: { key: string }) => s.key === "finops.q4.tools.remaining_rm");
     expect(tools.narrowedBy).toHaveLength(2);
     expect(tools.narrowedBy[0]).toMatchObject({ from: "@ben", lineId: "line-ben-finops", bits: "1.58" });
-    expect(JSON.stringify(tools.narrowedBy)).not.toMatch(/\d{5}/);
+    for (const e of tools.narrowedBy) expect(Object.keys(e).sort()).toEqual(["at", "bits", "chargedMillibits", "from", "lineId"]); // no value, no threshold
     expect(secrets.secrets.filter((s: { key: string }) => s.key !== tools.key).every((s: { narrowedBy: unknown[] }) => s.narrowedBy.length === 0)).toBe(true);
     expect((await get(await adminApi(app).secrets(req("GET", "/api/secrets", { viewer: "@ana" })))).secrets).toEqual([]);
 
