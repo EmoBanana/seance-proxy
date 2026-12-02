@@ -2,20 +2,10 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { verifyChain } from "../audit";
 import { deliverAnswer } from "../ledger";
-import { isExpired } from "../lines";
-import { WINDOW_MS } from "../types";
-import type { Line } from "../types";
 import { ops, type Op } from "./arbitraries";
-import { runOps } from "./harness";
+import { cannotDeliver, runOps } from "./harness";
 
 const RUNS = { numRuns: 300 };
-
-/** True when a line cannot deliver at `now` (closed, possessed, expired, or dead inside its window). */
-function cannotDeliver(line: Line, now: number): boolean {
-  if (line.status === "CLOSED" || line.status === "POSSESSED") return true;
-  if (isExpired(line, now)) return true;
-  return line.status === "DEAD" && now - line.windowStart < WINDOW_MS;
-}
 
 // Feature: core, Property 1: Budget
 describe("P1 budget", () => {

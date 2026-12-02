@@ -4,7 +4,7 @@ import { reseal } from "../auditor";
 import { replyFor, routeCall } from "../routing";
 import { emptyState } from "../types";
 import type { Call, Decision, ParsedQuestion, Secret, State } from "../types";
-import { CALLERS, OWNER, type DOp, SECRET_KEY } from "./arbitraries";
+import { CALLERS, CFO, OWNER, type DOp, SECRET_KEY } from "./arbitraries";
 import { START } from "./harness";
 
 export interface DStep {
@@ -20,13 +20,16 @@ export interface DStep {
   answered?: { decision: Decision; charged: number; value?: string };
 }
 
+/** Evidence is a file, a locator and a hash; never contents. */
+export const evidenceFor = (callId: string) => [{ file: "vaults/finops/q4-budget.csv", locator: `row:${callId}`, sha256: "c".repeat(64) }];
+
 export const lineIdOf = (caller: number) => `L-${CALLERS[caller]}`;
 
 /** Every caller has a line into the owner that the owner approved. */
 export function disclosureWorld(secret: Secret, budgets: readonly number[]): State {
   let s: State = {
     ...emptyState(),
-    jacks: { [OWNER]: { id: OWNER, name: "FinOps", kind: "team", owners: [OWNER] } },
+    jacks: { [OWNER]: { id: OWNER, name: "FinOps", kind: "team", owners: [OWNER, CFO] } },
     secrets: { [secret.key]: secret },
   };
   CALLERS.forEach((from, i) => {
@@ -57,7 +60,7 @@ export function runDisclosure(secret: Secret, truth: number, budgets: readonly n
   const serve = (id: string, step: DStep) => {
     const q = state.calls[id]?.call.parsed;
     if (q?.kind !== "threshold") return;
-    const r = deliverAnswer(state, id, replyFor(q, truth >= q.x), now);
+    const r = deliverAnswer(state, id, replyFor(q, truth >= q.x), now, evidenceFor(id));
     state = r.state;
     step.answered = { decision: r.decision, charged: r.chargedMillibits, ...(r.value !== undefined ? { value: r.value } : {}) };
   };
@@ -99,7 +102,7 @@ export function runDisclosure(secret: Secret, truth: number, budgets: readonly n
           const q = rec.call.parsed;
           if (q?.kind === "threshold") {
             const value = replyFor(q, truth >= q.x);
-            const r = deliverAnswer(state, id, value, now);
+            const r = deliverAnswer(state, id, value, now, evidenceFor(id));
             state = r.state;
             step.decision = r.decision;
             step.charged = r.chargedMillibits;
