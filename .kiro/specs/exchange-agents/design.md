@@ -164,8 +164,16 @@ Flow per target, in order, with the engine state threaded through `Store.save`:
 3. `parseQuestion`; `OFF_TOPIC` → `TOPIC_BLOCKED` ticket via the engine's routing (topic is passed as `call.topic`).
 4. `routeCall(state, { ...call, topic, parsed }, now)`.
 5. `CONNECT` → answer by `answeredBy`: `vault` → Compute for `threshold`/`computed`, document reader for `documents`; `familiar` → push to queue and expire after 3 minutes (`NOT_ANSWERING`).
-6. `deliverAnswer(state, callId, value, now, evidence)`; ticket payload extended with `agent`, `quota`, `juror` (added in `server/` before `appendTicket` through the engine's existing payload fields; if the engine ticket payload cannot carry them, they are stored in the Store's `answers` collection keyed by `callId` and joined in API responses).
-7. The juror runs alongside the parser, off the critical path, and never gates anything.
+6. `deliverAnswer(state, callId, value, now, evidence)`. The engine builds its ticket payload itself, so `server/ticket-extras.ts` (`annotateTip`) rebuilds the ticket the engine just appended with `appendTicket` from the same inputs plus `agent`, `parser`, `quota` and `juror`. This happens in the same serialised store update, before any other ticket exists, so the extras are inside the payload, the SHA-256 chain still verifies and the hash covers them. The Store's `answers` collection keeps a copy keyed by `callId` for call views.
+7. The juror's provider check starts after `CONNECT`, runs alongside compute or the document reader, and never gates anything. Calls refused before any model ran get the free rule-based verdict.
+
+Additions made while building, all inside the spec's limits:
+- **Parse memo**: the model's parse of the same question on the same line is reused, so a repeat makes no provider call.
+- **Personal jacks** (answered by a familiar) are parsed in free-text mode: the model only supplies the topic and the sealed check; there is no template and no cache key.
+- **SEALED results** carry only the fixed reply (no line, topic, parser or routes), so every sealed call looks the same.
+- **Ask-first on a team line**: the answer waits as `PENDING_APPROVAL` for the owner (`POST /api/calls/:id/approval`) and is delivered through `deliverAnswer` on approval.
+- **Settings are read-only in the sandbox** (any edit is 403); in local mode the sealed terms, the access-request link, Slack users and vault folders are editable by admin (vault folders also by that vault's owner).
+- **Bundle scan**: `npm run test:leak` builds into `SEANCE_DIST_DIR=.next-leak` and scans `static/` and the prerendered pages; it is its own CI step after `npm test`.
 
 `routes` (refusals `NO_LINE`, `LINE_PENDING`, `NOT_ANSWERABLE`, `REFUSED_FLOOR`): `{ requestLine: "/lines?request=<to>", accessRequest?: url }` where `accessRequest` is the settings/env template with `{owner}` and `{question}` URL-encoded. `NOT_ANSWERABLE` adds `answerable: says[]`. `SEALED` returns exactly `{ decision: "SEALED", reply: SEALED_REPLY }` plus ids; it never includes routes or answerable questions.
 

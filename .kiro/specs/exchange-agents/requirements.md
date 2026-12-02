@@ -248,7 +248,7 @@ Source: the section below the first `---` line of `prompts/spec-2-exchange-agent
 6. WHEN the viewer is an owner or admin, `GET /api/secrets` SHALL return label, public range, what anyone could know now, floor and bits revealed.
 7. WHEN `POST /api/secrets/:key/reseal` is sent by the secret's owner, THE system SHALL call the engine's `reseal`.
 8. WHEN `POST /api/secrets/:key/reseal` is sent by anyone else, THE system SHALL leave the state unchanged and return 403.
-9. THE `/api/settings` routes SHALL return and accept `accessRequestUrl` and the sealed terms.
+9. THE `/api/settings` routes SHALL return `accessRequestUrl` and the sealed terms, and in local mode SHALL accept edits to them.
 10. WHEN `MODE=sandbox`, THE system SHALL refuse edits to the sealed terms.
 
 ### Requirement 13: Refusals have routes
@@ -313,3 +313,8 @@ Source: the section below the first `---` line of `prompts/spec-2-exchange-agent
 5. THE feature SHALL leave `vaults/`, `data/`, `prompts/`, `submission/` and `seance-familiar/` unchanged.
 6. THE feature SHALL keep `.env.example` up to date and commit no secret or `.env` file.
 7. THE feature SHALL leave `core/` unchanged.
+8. THE bundle scan for the Gemini key SHALL run as its own script, `npm run test:leak`, and SHALL not be part of `npm test`.
+9. THE CI workflow SHALL run `npm run test:leak` as a separate step after `npm test`.
+10. THE system SHALL record `agent`, `parser`, `quota` and `juror` inside the ticket payload so the hash chain covers them.
+11. WHEN `MODE=sandbox`, THE Settings API SHALL refuse every edit.
+12. WHEN a team line has `askFirst`, THE system SHALL hold the computed answer until the target's owner approves it, and SHALL deliver nothing until then.
