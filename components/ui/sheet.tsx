@@ -8,7 +8,7 @@ export const Sheet = Dialog.Root;
 export const SheetTrigger = Dialog.Trigger;
 export const SheetClose = Dialog.Close;
 
-export function SheetContent({ title, description, children, className }: { title: string; description?: string; children: ReactNode; className?: string }) {
+export function SheetContent({ title, description, children, className }: { title: ReactNode; description?: string; children: ReactNode; className?: string }) {
   return (
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />

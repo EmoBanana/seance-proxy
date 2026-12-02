@@ -11,7 +11,7 @@ import { AccessLinkSection, DemoControls, SlackMapSection } from "./settings/loc
 import { ModelSection } from "./settings/model-section";
 import { SEALED_NOTE, SealedSection } from "./settings/sealed-section";
 import { VaultList, vaultLine } from "./settings/vault-status";
-import { JACKS, line } from "./test-fixtures";
+import { JACKS, fullText, line } from "./test-fixtures";
 
 const tools: SecretView = {
   key: "finops.q4.tools.remaining_rm",
@@ -81,7 +81,7 @@ describe("QuarantineCard", () => {
 
   it("shows who, which line, the reasons in words and the juror note", () => {
     render(<QuarantineCard line={l} jacks={JACKS} reasons={reasons} jurorNote="Looks like binary search." canRelease onRelease={() => {}} />);
-    expect(screen.getByRole("heading", { name: "Ben → FinOps" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Ben.*FinOps/ })).toBeInTheDocument();
     expect(screen.getByText("3 narrowing questions in 4 minutes")).toBeInTheDocument();
     expect(screen.getByText("any answer would pin the tools budget tighter than RM20,000")).toBeInTheDocument();
     expect(screen.getByTestId("juror-note")).toHaveTextContent("Looks like binary search.");
@@ -107,7 +107,7 @@ describe("AuditTable", () => {
     const row = screen.getByTestId("ticket-row");
     expect(within(row).getByText("4")).toBeInTheDocument();
     expect(within(row).getByTestId("decision-chip")).toHaveTextContent("Answered");
-    expect(within(row).getByText("Ben → FinOps")).toBeInTheDocument();
+    expect(within(row).getByText(fullText("Ben → FinOps"))).toBeInTheDocument();
     expect(within(row).getByText("NO")).toBeInTheDocument();
     expect(within(row).getByText("code")).toBeInTheDocument();
     expect(within(row).getByText("abcdef01")).toHaveAttribute("title", "abcdef0123456789".repeat(4));

@@ -1,4 +1,5 @@
 import { Skull } from "lucide-react";
+import { Arrow, Arrowed } from "@/components/arrowed";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,7 +15,7 @@ export function QuarantineCard({ line, jacks, reasons, jurorNote, canRelease, on
       <div className="flex items-center gap-2">
         <Skull aria-hidden className="h-5 w-5 text-red" />
         <h2 className="text-base font-semibold text-ink">
-          {from} → {to}
+          {from}<Arrow />{to}
         </h2>
         <Badge tone="red">Possessed</Badge>
       </div>

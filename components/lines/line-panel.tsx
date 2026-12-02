@@ -1,4 +1,5 @@
 "use client";
+import { Arrowed } from "@/components/arrowed";
 import { BitsBar } from "@/components/bits-bar";
 import { StatusChip } from "@/components/status-chip";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ export function LinePanel({ line, jacks, owns, onClose, onRelease, onDismiss }: 
   return (
     <Sheet open={line !== null} onOpenChange={(o) => !o && onDismiss()}>
       {line && (
-        <SheetContent title={`${from} → ${to}`} description="Line details">
+        <SheetContent title={<Arrowed text={`${from} → ${to}`} />} description="Line details">
           <div className="space-y-4 text-sm">
             <StatusChip status={line.status} />
             <section>

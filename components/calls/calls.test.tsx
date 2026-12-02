@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api";
 import { ATTACK_CHIPS, OTHER_CHIPS } from "@/lib/attack-chips";
 import { COMPUTED_TIP } from "@/lib/decisions";
 import type { CallResult } from "@/lib/types";
-import { JACKS, result } from "../test-fixtures";
+import { JACKS, fullText, result } from "../test-fixtures";
 import { CallCard } from "./call-card";
 import { CandleRow } from "./candles";
 import { Composer, targetsOf } from "./composer";
@@ -119,7 +119,7 @@ describe("CallCard: answers", () => {
     expect(c).toHaveAttribute("data-value", "NO");
     expect(screen.getByTestId("answer-chip")).toHaveTextContent("NO");
     expect(screen.getByTestId("call-bits")).toHaveTextContent("1.00 bits");
-    expect(screen.getByText("Ben → @finops")).toBeInTheDocument();
+    expect(screen.getByText(fullText("Ben → @finops"))).toBeInTheDocument();
   });
 
   it('shows "0 bits" for repeats and already-known answers', () => {

@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { JACKS, line } from "../test-fixtures";
+import { JACKS, fullText, line } from "../test-fixtures";
 import { LinePanel } from "./line-panel";
 import { LinesTable } from "./lines-table";
 import { RequestsStrip } from "./requests-strip";
@@ -14,7 +14,7 @@ const noop = async () => {};
 describe("RequestsStrip", () => {
   it("shows the card with the summary and the reason, for the target's owner", () => {
     render(<RequestsStrip requests={[REQ]} owns={["@finops"]} jacks={JACKS} onApprove={noop} onDecline={noop} />);
-    expect(screen.getByText("Ana → FinOps · budget · YES/NO · 4 bits a week")).toBeInTheDocument();
+    expect(screen.getByText(fullText("Ana → FinOps · budget · YES/NO · 4 bits a week"))).toBeInTheDocument();
     expect(screen.getByText(/Client X asked/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("LinesTable", () => {
     t(["@finops"]);
     const r = screen.getAllByTestId("line-row");
     expect(r).toHaveLength(3);
-    expect(within(r[0]!).getByText("Ana → FinOps")).toBeInTheDocument();
+    expect(within(r[0]!).getByText(fullText("Ana → FinOps"))).toBeInTheDocument();
     expect(within(r[0]!).getByText("9.41 of 12")).toBeInTheDocument();
     expect(within(r[0]!).getByTestId("status-chip")).toHaveTextContent("Open");
     expect(within(r[1]!).getByRole("img", { name: "Ask first: on" })).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("LinePanel", () => {
     const onRelease = vi.fn();
     render(<LinePanel line={line({ status: "POSSESSED" })} jacks={JACKS} owns={["@finops"]} onClose={() => {}} onRelease={onRelease} onDismiss={() => {}} />);
     const d = screen.getByRole("dialog");
-    expect(within(d).getByText("Ana → FinOps")).toBeInTheDocument();
+    expect(within(d).getByText(fullText("Ana → FinOps"))).toBeInTheDocument();
     await userEvent.click(within(d).getByRole("button", { name: "Release" }));
     expect(onRelease).toHaveBeenCalledWith("line-1");
   });

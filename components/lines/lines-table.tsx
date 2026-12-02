@@ -1,5 +1,6 @@
 "use client";
 import { Lock, LockOpen } from "lucide-react";
+import { Arrow, Arrowed } from "@/components/arrowed";
 import { BitsBar } from "@/components/bits-bar";
 import { StatusChip } from "@/components/status-chip";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +42,7 @@ export function LinesTable({ lines, jacks, owns, onOpen, onClose, onRelease }: L
             <tr key={l.id} data-testid="line-row" data-line={l.id}>
               <Td>
                 <button type="button" onClick={() => onOpen(l)} aria-label={`Open line panel: ${from} to ${to}`} className="text-left font-medium text-ink hover:text-teal">
-                  {from} → {to}
+                  {from}<Arrow />{to}
                 </button>
               </Td>
               <Td className="text-muted">{l.topics.join(", ")}</Td>
