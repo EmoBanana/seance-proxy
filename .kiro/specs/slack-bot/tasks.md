@@ -35,7 +35,7 @@ Every task, including every test task, is required (none is marked optional). Ta
   - `findSlackTargets(text, ctx)` wraps `findTargets` (`source: "slack"`), accepts every team `tags` and jack in `people.json`, excludes the caller, keeps first-mention order
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8_
 
-- [ ] 6. `bot/dedupe.ts`
+- [x] 6. `bot/dedupe.ts`
   - `claim(key)` is true once per key until the TTL passes; event and `channel:ts` keys
   - Unit tests: second claim is false; claim is true again after the TTL; different keys are independent
   - _Requirements: 2.6, 5.2, 5.3_
