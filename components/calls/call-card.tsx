@@ -1,4 +1,5 @@
 import { Flag, Globe, Hash } from "lucide-react";
+import { Arrow, Arrowed } from "@/components/arrowed";
 import { AnswerChip } from "@/components/answer-chip";
 import { DecisionChip } from "@/components/decision-chip";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,7 @@ export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProp
       <div className="flex items-center gap-2 text-xs text-muted">
         <SourceIcon aria-label={r.source === "slack" ? "Slack" : "Web"} role="img" className="h-3.5 w-3.5" />
         <span className="font-medium text-ink">
-          {from} → {r.to}
+          {from}<Arrow />{r.to}
         </span>
         <time className="ml-auto" dateTime={new Date(r.createdAt).toISOString()}>
           {clock(r.createdAt)}

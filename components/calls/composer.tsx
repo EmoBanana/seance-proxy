@@ -161,7 +161,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
         <ol className="flex flex-wrap items-start gap-2" aria-label="Try the attack">
           {ATTACK_CHIPS.map((c) => (
             <li key={c.id} className="flex flex-col gap-1">
-              {c.hint && <span className="max-w-60 text-xs text-amber">{c.hint}</span>}
+              {c.hint && <span className="max-w-xs text-xs text-amber">{c.hint}</span>}
               <button type="button" data-testid={c.id} disabled={busy} onClick={() => chip(c)} className="flex items-start gap-2 rounded-lg border border-line bg-raised px-3 py-2 text-left text-sm text-ink hover:border-teal disabled:opacity-50">
                 <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal text-xs font-bold text-bg">
                   {c.n}

@@ -47,3 +47,6 @@ export function result(over: Partial<CallResult> = {}): CallResult {
     ...over,
   } as CallResult;
 }
+
+/** A getByText matcher on an element's full text (the → is drawn by a child span, so own-text matching would miss it). */
+export const fullText = (s: string) => (_: string, el: Element | null): boolean => !!el && el.textContent === s && !Array.from(el.children).some((c) => c.textContent === s);

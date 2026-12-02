@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Arrow, Arrowed } from "@/components/arrowed";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -65,7 +66,7 @@ function RequestCard({ line, jacks, onApprove, onDecline }: { line: LineView; ja
   return (
     <Card data-testid="request-card" aria-label={`Request: ${from} to ${to}`} className="space-y-3">
       <p className="text-sm font-medium text-ink">
-        {from} → {to} · {line.topics.join(", ")} · {slash(line.allowedAnswers)} · {requested.budgetBits} bits a week
+        <Arrowed text={`${from} → ${to} · ${line.topics.join(", ")} · ${slash(line.allowedAnswers)} · ${requested.budgetBits} bits a week`} />
       </p>
       {line.reason && <p className="text-sm italic text-muted">“{line.reason}”</p>}
       <fieldset className="space-y-2">

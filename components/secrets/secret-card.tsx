@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Arrowed } from "@/components/arrowed";
 import { RevealedBar } from "@/components/revealed-bar";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -44,7 +45,7 @@ export function SecretCard({ secret, jacks, lineName, canReseal, onReseal }: Sec
             {secret.narrowedBy.map((n, i) => (
               <li key={`${n.at}-${i}`} data-testid="narrowed-by">
                 {nameOf(jacks, n.from)}
-                {n.lineId && lineName(n.lineId) ? ` on ${lineName(n.lineId)}` : ""} · {n.bits} bits · <time dateTime={new Date(n.at).toISOString()}>{clock(n.at)}</time>
+                {n.lineId && lineName(n.lineId) ? <> on <Arrowed text={lineName(n.lineId) as string} /></> : ""} · {n.bits} bits · <time dateTime={new Date(n.at).toISOString()}>{clock(n.at)}</time>
               </li>
             ))}
           </ul>

@@ -1,3 +1,4 @@
+import { Arrow, Arrowed } from "@/components/arrowed";
 import { DecisionChip } from "@/components/decision-chip";
 import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -42,7 +43,7 @@ export function AuditTable({ tickets, showEvidence, lineName }: { tickets: Ticke
             <Td>
               <DecisionChip result={{ decision: t.decision, status: "ANSWERED" } as never} />
             </Td>
-            <Td className="text-xs text-muted">{t.lineId ? (lineName(t.lineId) ?? t.lineId) : "—"}</Td>
+            <Td className="text-xs text-muted">{t.lineId ? <Arrowed text={lineName(t.lineId) ?? t.lineId} /> : "—"}</Td>
             <Td className="font-mono text-xs">{t.value ?? "—"}</Td>
             <Td className="text-xs">{t.bits}</Td>
             <Td className="text-xs">{t.agent ?? "—"}</Td>
