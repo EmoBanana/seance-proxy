@@ -212,7 +212,31 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     b.calls = [];
     renderApp(<CallsPage />, b);
     expect(await screen.findByText("The switchboard is quiet.")).toBeInTheDocument();
-    expect(screen.getByText("Tag an agent in Slack, or try it below without Slack.")).toBeInTheDocument();
+    const hint = screen.getByText(/^Tag an agent in Slack, or/);
+    expect(hint).toHaveTextContent("Tag an agent in Slack, or try it without Slack");
+    expect(hint.textContent).not.toMatch(/\b(below|above|left|right)\b/i);
+    expect(within(hint).getByRole("button", { name: "try it without Slack" }).className).toMatch(/min-h-8.*text-gilt.*underline/);
+  });
+
+  it("the hint button opens a closed drawer, keeps the choice and focuses the Question box", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event");
+    window.sessionStorage.clear();
+    const b = exchange("local", "admin");
+    b.state.status.slack.online = true;
+    b.calls = [];
+    window.localStorage.setItem("seance.viewer", "admin");
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    renderApp(<CallsPage />, b);
+    await screen.findByText("The switchboard is quiet.");
+    const drawer = screen.getByRole("button", { name: /Try it without Slack/ });
+    expect(drawer).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByRole("button", { name: "try it without Slack" }));
+    expect(drawer).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Question")).toHaveFocus();
+    expect(scroll).toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("seance.try-open")).toBe("1");
+    window.sessionStorage.clear();
   });
 
   it("the drawer is closed when Slack is online outside the sandbox", async () => {

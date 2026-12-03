@@ -17,15 +17,18 @@ export interface TryDrawerProps {
   slackOnline: boolean | undefined;
   feed: readonly CallResult[];
   onResults(results: CallResult[]): void;
+  /** Controlled open state. When omitted the drawer keeps its own, from sessionStorage and the mode. */
+  open?: boolean;
+  onOpenChange?(open: boolean): void;
 }
 
 /** "Try it without Slack": the ask box and the guided demo. Open on the hosted demo or when Slack is offline; the person's choice is kept for the session. */
-export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, onResults }: TryDrawerProps) {
+export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, onResults, open: openProp, onOpenChange }: TryDrawerProps) {
   const [choice, setChoice] = useState<boolean | undefined>(() => readTryOpen());
-  const open = choice ?? tryOpenDefault(mode, slackOnline);
+  const open = openProp ?? choice ?? tryOpenDefault(mode, slackOnline);
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-head`} className="walnut flex flex-col rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,.5)]">
+    <section id="try-drawer" aria-labelledby={`${id}-head`} className="walnut flex flex-col rounded-2xl shadow-[0_30px_60px_rgba(0,0,0,.5)]">
       <h2 id={`${id}-head`} className="m-0">
         <button
           type="button"
@@ -34,6 +37,7 @@ export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, 
           onClick={() => {
             setChoice(!open);
             writeTryOpen(!open);
+            onOpenChange?.(!open);
           }}
           className="flex min-h-10 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left"
         >

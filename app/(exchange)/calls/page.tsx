@@ -1,10 +1,12 @@
 "use client";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallCard } from "@/components/calls/call-card";
 import { TryDrawer } from "@/components/calls/try-drawer";
 import { LineMeters } from "@/components/calls/line-meters";
 import { PageHeader } from "@/components/page-header";
 import { friendly } from "@/lib/errors";
+import { readTryOpen, tryOpenDefault, writeTryOpen } from "@/lib/guided";
 import { mergeResults } from "@/lib/feed";
 import { useSeance } from "@/lib/seance-context";
 import type { CallResult } from "@/lib/types";
@@ -43,6 +45,19 @@ export default function CallsPage() {
     if (known.current) for (const r of results) known.current.add(r.id);
   });
 
+  // The drawer's open state lives here so the empty-feed hint can open it. The choice is kept in sessionStorage.
+  const [tryChoice, setTryChoice] = useState<boolean | undefined>(() => readTryOpen());
+  const tryOpen = tryChoice ?? tryOpenDefault(st?.mode, st?.status.slack.online);
+  const setTryOpen = useCallback((open: boolean) => {
+    setTryChoice(open);
+    writeTryOpen(open);
+  }, []);
+  const openDrawer = () => {
+    flushSync(() => setTryOpen(true));
+    document.getElementById("try-drawer")?.scrollIntoView?.({ block: "start" });
+    document.getElementById("question")?.focus({ preventScroll: true });
+  };
+
   const onResults = useCallback(
     (rs: CallResult[]) => {
       setLocal((cur) => mergeResults(cur, rs));
@@ -55,7 +70,7 @@ export default function CallsPage() {
   return (
     <>
       <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every call, from Slack or the web, comes back as a slip with one stamp." />
-      {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} />}
+      {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} open={tryOpen} onOpenChange={setTryOpen} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}
@@ -69,7 +84,18 @@ export default function CallsPage() {
           {results.length === 0 ? (
             <div className="flex flex-col gap-1">
               <p className="m-0 text-[13px] text-body">The switchboard is quiet.</p>
-              <p className="m-0 text-xs text-muted">Tag an agent in Slack, or try it below without Slack.</p>
+              <p className="m-0 text-xs text-muted">
+                {showComposer ? (
+                  <>
+                    Tag an agent in Slack, or{" "}
+                    <button type="button" onClick={openDrawer} className="inline-flex min-h-8 items-center rounded px-1 text-xs font-semibold text-gilt underline underline-offset-2">
+                      try it without Slack
+                    </button>
+                  </>
+                ) : (
+                  "Tag an agent in Slack."
+                )}
+              </p>
             </div>
           ) : (
             <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-3 p-0">
