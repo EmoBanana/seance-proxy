@@ -13,6 +13,7 @@ interface Entry {
 
 /** Every API endpoint. One catch-all route file dispatches through this table, so a serverless host builds a single function. */
 export const ROUTES: Entry[] = [
+  { method: "GET", pattern: "agents/:jack/questions", pick: (a) => a.agents.questions },
   { method: "GET", pattern: "audit", pick: (a) => a.admin.audit },
   { method: "POST", pattern: "calls/:id/approval", pick: (a) => a.calls.approval },
   { method: "GET", pattern: "calls/:id", pick: (a) => a.calls.get },

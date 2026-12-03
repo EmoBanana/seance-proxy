@@ -1,30 +1,33 @@
-import type { Mode } from "./types";
+import type { Jack, Mode } from "./types";
 
 export interface ViewerOption {
   id: string;
   label: string;
 }
 
-/** The "Viewing as" options from the feature text. Admin exists only in local mode. */
-export const VIEWERS: ViewerOption[] = [
-  { id: "admin", label: "Admin" },
-  { id: "@ana", label: "Ana" },
-  { id: "@ben", label: "Ben" },
-  { id: "@wenn", label: "Wenn" },
-  { id: "@finops", label: "FinOps" },
-  { id: "@secops", label: "SecOps" },
-];
-
 export const STORAGE_KEY = "seance.viewer";
 
-export const viewersFor = (mode: Mode | undefined): ViewerOption[] => (mode === "sandbox" ? VIEWERS.filter((v) => v.id !== "admin") : VIEWERS);
+/** The "Viewing as" options come from the jacks: people first (state order), then teams, then Admin in local mode only. */
+export function viewerOptions(jacks: readonly Jack[] | undefined, mode: Mode | undefined): ViewerOption[] {
+  const list = jacks ?? [];
+  const out: ViewerOption[] = [...list.filter((j) => j.kind === "person"), ...list.filter((j) => j.kind === "team")].map((j) => ({ id: j.id, label: j.name }));
+  if (mode === "local") out.push({ id: "admin", label: "Admin" });
+  return out;
+}
 
-export const viewerLabel = (id: string): string => VIEWERS.find((v) => v.id === id)?.label ?? id;
-
-/** A stored choice is only used when it is a known option and (in sandbox) not admin. */
-export function usableViewer(stored: string | null | undefined, mode: Mode | undefined): string | undefined {
+/**
+ * A stored choice is kept while it is a known jack (or admin in local mode). Until the jacks have loaded there is nothing
+ * to check it against, so it is kept as it is (except admin in sandbox, when the mode is known).
+ */
+export function usableViewer(stored: string | null | undefined, jacks: readonly Jack[] | undefined, mode: Mode | undefined): string | undefined {
   if (!stored) return undefined;
-  if (!VIEWERS.some((v) => v.id === stored)) return undefined;
-  if (mode === "sandbox" && stored === "admin") return undefined;
-  return stored;
+  if (stored === "admin") return mode === "sandbox" ? undefined : stored;
+  if (!jacks) return stored;
+  return jacks.some((j) => j.id === stored) ? stored : undefined;
+}
+
+/** The viewer to show when nothing usable is stored: the server's default if it is an option, else the first person. */
+export function defaultViewer(serverDefault: string | undefined, options: readonly ViewerOption[]): string | undefined {
+  if (serverDefault && options.some((o) => o.id === serverDefault)) return serverDefault;
+  return options[0]?.id;
 }

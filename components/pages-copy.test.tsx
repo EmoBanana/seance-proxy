@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The page pattern (eyebrow = "spooky name · plain name", one sentence of at most 16 words, one main panel, at most one side panel)
 // and the copy sweep (nothing names the stack or the environment) over every page, rendered against a fake API.
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AgentsPage from "@/app/(exchange)/agents/new/page";
@@ -148,6 +148,7 @@ describe("Settings", () => {
     expect(sections).toEqual(["The model", "Sealed subjects", "When the answer is no", "Demo controls"]);
     const advanced = screen.getByText("Advanced").closest("details")!;
     expect(advanced.open).toBe(false);
+    expect(within(advanced).getByRole("heading", { name: "Demo controls" })).toBeInTheDocument();
     expect(advanced).toHaveTextContent("Vaults");
     expect(advanced).toHaveTextContent("Slack mapping");
     expect(screen.getByText("Keys are never shown or entered here.")).toBeInTheDocument();
@@ -182,7 +183,8 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     window.localStorage.setItem("seance.viewer", "@finops");
     renderApp(<CallsPage />, b);
     await screen.findByText("Slips off the wire");
-    expect(screen.getByRole("heading", { name: "Place a call" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try it without Slack/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Every call, from Slack or the web, comes back as a slip with one stamp.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Line meters" })).toBeInTheDocument();
     expect(screen.queryByText(/Owner receipts|Each reply spends bits/)).not.toBeInTheDocument();
     for (const m of screen.getAllByRole("meter")) expect(m).toHaveAttribute("aria-valuemax");
@@ -190,6 +192,36 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     expect(screen.queryByText(/answered by/)).not.toBeInTheDocument();
     const slip = screen.getByTestId("call-card").closest("li")!;
     expect(slip.className).toMatch(/rotate-\[0\.5deg\]/);
+  });
+
+  it("Live calls is the live log: source tags on slips, the drawer first, Ask as from the data", async () => {
+    const b = exchange();
+    b.calls = [result({ id: "w", source: "web" }), result({ id: "sl", source: "slack", createdAt: 2 })];
+    window.localStorage.setItem("seance.viewer", "@ana");
+    renderApp(<CallsPage />, b);
+    await screen.findByText("Slips off the wire");
+    expect((await screen.findAllByTestId("source-tag")).map((t) => t.textContent).sort()).toEqual(["via Slack", "via the web"]);
+    const drawer = screen.getByRole("button", { name: /Try it without Slack/ });
+    expect(drawer.compareDocumentPosition(screen.getByText("Slips off the wire")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getByLabelText("Ask as")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Wenn", "Ana", "Ben"]);
+    expect(screen.getByLabelText("Ask as")).toHaveValue("@ana");
+  });
+
+  it("an empty feed says the switchboard is quiet and where to ask", async () => {
+    const b = exchange();
+    b.calls = [];
+    renderApp(<CallsPage />, b);
+    expect(await screen.findByText("The switchboard is quiet.")).toBeInTheDocument();
+    expect(screen.getByText("Tag an agent in Slack, or try it below without Slack.")).toBeInTheDocument();
+  });
+
+  it("the drawer is closed when Slack is online outside the sandbox", async () => {
+    const b = exchange("local", "admin");
+    b.state.status.slack.online = true;
+    window.localStorage.setItem("seance.viewer", "admin");
+    renderApp(<CallsPage />, b);
+    await screen.findByText("Slips off the wire");
+    expect(screen.getByRole("button", { name: /Try it without Slack/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("Secrets shows only the boxes: no files panel, no vault tabs for a single vault, three per row from 1280px, two below", async () => {

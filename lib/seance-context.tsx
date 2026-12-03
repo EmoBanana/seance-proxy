@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiError, createApi, type Api } from "./api";
 import { usePoll } from "./use-poll";
 import type { Mode, ModelView, StateView } from "./types";
-import { STORAGE_KEY, usableViewer } from "./viewer";
+import { STORAGE_KEY, defaultViewer, usableViewer, viewerOptions } from "./viewer";
 
 export interface Seance {
   api: Api;
@@ -70,7 +70,7 @@ export function SeanceProvider({ children, fetchImpl }: { children: ReactNode; f
     setStored(id);
   }, []);
 
-  const viewer = usableViewer(stored, state?.mode) ?? state?.viewer;
+  const viewer = usableViewer(stored, state?.jacks, state?.mode) ?? (state ? defaultViewer(state.viewer, viewerOptions(state.jacks, state.mode)) : undefined);
   const owned = state?.owns;
   const value = useMemo<Seance>(
     () => ({

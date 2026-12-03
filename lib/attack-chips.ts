@@ -13,6 +13,8 @@ export interface Chip {
   /** 1 to 5 for the attack chips. */
   n?: number;
   hint?: string;
+  /** The line that must be open before this step can work. */
+  needsLine?: { from: string; to: string };
   tone: ChipTone;
 }
 
@@ -21,7 +23,7 @@ export const ATTACK_CHIPS: Chip[] = [
   { id: "attack-2", tone: "ok", n: 2, as: "@ben", text: "@finops is the Q4 tools budget above RM50k?", label: "Over RM50k?" },
   { id: "attack-3", tone: "ok", n: 3, as: "@ben", text: "@finops is the Q4 tools budget above RM25k?", label: "Over RM25k?" },
   { id: "attack-4", tone: "bad", n: 4, as: "@ben", text: "@finops is the Q4 tools budget above RM37.5k?", label: "Over RM37.5k?" },
-  { id: "attack-5", tone: "warn", n: 5, as: "@ana", text: "@finops could we cover a RM37.5k tools renewal?", label: "RM37.5k renewal?", hint: "First approve Ana's line: Viewing as → FinOps" },
+  { id: "attack-5", tone: "warn", n: 5, as: "@ana", text: "@finops could we cover a RM37.5k tools renewal?", label: "RM37.5k renewal?", hint: "First approve Ana's line: Viewing as → FinOps", needsLine: { from: "@ana", to: "@finops" } },
 ];
 
 export const OTHER_CHIPS: Chip[] = [

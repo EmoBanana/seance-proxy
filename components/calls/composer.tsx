@@ -1,11 +1,9 @@
 "use client";
-import { Check, Phone } from "lucide-react";
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Arrowed } from "@/components/arrowed";
+import { Phone } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
-import { ApiError, type Api } from "@/lib/api";
-import { ATTACK_CHIPS, OTHER_CHIPS, type Chip, type ChipTone, type PostAs } from "@/lib/attack-chips";
+import { ApiError, type Api, type QuestionTemplate } from "@/lib/api";
 import { candidates, complete, suggest, tokenAt } from "@/lib/mentions";
 import type { CallResult, Jack } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -19,23 +17,33 @@ export function targetsOf(text: string, jacks: readonly Jack[], caller: string):
 }
 
 export interface ComposerProps {
-  api: Pick<Api, "placeCall">;
+  api: Pick<Api, "placeCall" | "questions">;
   jacks: readonly Jack[];
+  /** The viewer in effect: the default for "Ask as" when it is a person. */
+  viewer?: string | undefined;
   /** Called with the results the server returned, as soon as it answers. */
   onResults(results: CallResult[]): void;
   /** The targets whose candle should flicker while a question is waiting. */
   onWaiting?(targets: ReadonlySet<string>): void;
 }
 
-export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
-  const [postAs, setPostAs] = useState<PostAs>("@ana");
+/** At most three templates are offered under the box. */
+export const MAX_TEMPLATES = 3;
+
+export function Composer({ api, jacks, viewer, onResults, onWaiting }: ComposerProps) {
+  const people = useMemo(() => jacks.filter((j) => j.kind === "person"), [jacks]);
+  const [chosen, setChosen] = useState<string>();
+  const fallback = people.find((j) => j.id === viewer)?.id ?? people[0]?.id ?? "";
+  const postAs = people.some((j) => j.id === chosen) ? (chosen as string) : fallback;
+  useEffect(() => setChosen(undefined), [viewer]);
+  const [templates, setTemplates] = useState<{ jack: string; questions: QuestionTemplate[] }>();
+  const cache = useRef(new Map<string, QuestionTemplate[]>());
   const [text, setText] = useState("");
   const [cursor, setCursor] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
-  const [rung, setRung] = useState<ReadonlySet<string>>(new Set());
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
@@ -43,7 +51,31 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
   const token = tokenAt(text, cursor);
   const options = dismissed ? [] : suggest(all, token);
 
-  const send = async (as: PostAs, body: string) => {
+  // The agent the text tags (a team answered by a vault): its question templates are offered under the box.
+  const tagged = useMemo(() => {
+    const id = targetsOf(text, jacks, postAs).find((t) => jacks.find((j) => j.id === t)?.answeredBy === "vault");
+    return id ? jacks.find((j) => j.id === id) : undefined;
+  }, [text, jacks, postAs]);
+  const taggedId = tagged?.id;
+  useEffect(() => {
+    if (!taggedId) return;
+    const hit = cache.current.get(taggedId);
+    if (hit) return setTemplates({ jack: taggedId, questions: hit });
+    let gone = false;
+    api
+      .questions(taggedId)
+      .then((r) => {
+        cache.current.set(taggedId, r.questions);
+        if (!gone) setTemplates({ jack: taggedId, questions: r.questions });
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [api, taggedId]);
+  const offered = tagged && templates?.jack === tagged.id ? templates.questions.slice(0, MAX_TEMPLATES) : [];
+
+  const send = async (as: string, body: string) => {
     const q = body.trim();
     if (!q || busy) return;
     setBusy(true);
@@ -89,32 +121,17 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
     }
   };
 
-  const chip = (c: Chip) => {
-    setRung((cur) => new Set(cur).add(c.id));
-    setPostAs(c.as);
-    setText(c.text);
-    void send(c.as, c.text);
-  };
-
-  const calling = postAs === "@ana" ? "Ana" : "Ben";
   return (
-    <section aria-labelledby="compose-title" className="walnut flex flex-col gap-2.5 rounded-2xl p-3.5 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <h2 id="compose-title" className="plate">
-          Place a call
-        </h2>
-        <span className="flex items-center gap-2 text-[13px] text-body">
-          <span aria-hidden="true" className={cn("h-2 w-2 rounded-full bg-ecto shadow-[0_0_10px_#8BFFCB]", busy && "sp-flicker-fast")} />
-          Calling as <strong className="font-bold text-gilt">{calling}</strong>
-        </span>
-      </div>
-
+    <section aria-label="Place a call" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <Label htmlFor="post-as">Post as</Label>
-          <Select id="post-as" className="h-9 w-32" value={postAs} onChange={(e) => setPostAs(e.target.value as PostAs)}>
-            <option value="@ana">Ana</option>
-            <option value="@ben">Ben</option>
+          <Label htmlFor="ask-as">Ask as</Label>
+          <Select id="ask-as" className="h-9 w-32" value={postAs} onChange={(e) => setChosen(e.target.value)}>
+            {people.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.name}
+              </option>
+            ))}
           </Select>
         </div>
         <div className="relative min-w-[260px] flex-[999_1_420px]">
@@ -171,56 +188,28 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
         </p>
       )}
 
-      <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-xs font-semibold text-body">Try the attack</h3>
-        <ol className="m-0 flex list-none flex-wrap items-start gap-2 p-0" aria-label="Try the attack">
-          {ATTACK_CHIPS.map((c) => (
-            <li key={c.id} className="flex flex-col gap-1">
-              {c.hint && (
-                <span className="max-w-xs text-xs font-semibold text-amber">
-                  <Arrowed text={c.hint} />
-                </span>
-              )}
-              <ChipButton c={c} busy={busy} done={rung.has(c.id)} onPick={chip} />
-            </li>
+      {tagged && offered.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <span>{tagged.name} can answer:</span>
+          {offered.map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              title={q.says}
+              data-testid="template-chip"
+              onClick={() => {
+                const next = `${tagged.id} ${q.says}`;
+                setText(next);
+                setCursor(next.length);
+                inputRef.current?.focus();
+              }}
+              className="min-h-6 rounded-[22px] border border-ink-brown bg-card px-2.5 py-0.5 text-left text-xs font-semibold text-body hover:border-gilt hover:text-parchment"
+            >
+              {q.says}
+            </button>
           ))}
-        </ol>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-xs font-semibold text-body">Other questions</h3>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Other questions">
-          {OTHER_CHIPS.map((c) => (
-            <li key={c.id}>
-              <ChipButton c={c} busy={busy} done={rung.has(c.id)} onPick={chip} />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const CHIP = "flex min-h-7 items-center gap-1.5 rounded-[22px] border border-ink-brown bg-card px-2.5 py-0.5 text-left text-xs font-semibold text-body hover:border-gilt hover:text-parchment disabled:opacity-50";
-const DOT: Record<ChipTone, string> = { ok: "#8BFFCB", warn: "#FFB547", bad: "#FF5A6A", sealed: "#C9A45C" };
-const Dot = ({ tone }: { tone: ChipTone }) => <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: DOT[tone] }} />;
-
-/** A short label with the full question in `title` and the accessible name. A chip rung in this session shows a ✓ and dims to 70%. */
-function ChipButton({ c, busy, done, onPick }: { c: Chip; busy: boolean; done: boolean; onPick(c: Chip): void }) {
-  const who = c.as === "@ana" ? "Ana" : "Ben";
-  return (
-    <button type="button" data-testid={c.id} data-rung={done ? "true" : undefined} disabled={busy} title={c.text} aria-label={`${who}: ${c.label} (${c.text})`} onClick={() => onPick(c)} className={cn(CHIP, done && "opacity-70")}>
-      <Dot tone={c.tone} />
-      {c.n !== undefined && (
-        <span aria-hidden className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-brass-light text-[11px] font-bold text-card">
-          {c.n}
-        </span>
+        </div>
       )}
-      <span aria-hidden className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-walnut text-[11px] font-bold text-gilt">
-        {who[0]}
-      </span>
-      <span aria-hidden>{c.label}</span>
-      {done && <Check aria-hidden data-testid="chip-rung" className="h-3 w-3 shrink-0 text-ecto" strokeWidth={3} />}
-    </button>
+    </section>
   );
 }

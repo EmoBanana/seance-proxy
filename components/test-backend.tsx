@@ -19,6 +19,13 @@ export interface Backend {
   fetch: typeof fetch;
 }
 
+export const TEMPLATES = [
+  { id: "budget_left_at_least", topic: "budget", says: "Is there at least {amount} left in the {category} budget this quarter?" },
+  { id: "vendor_approved", topic: "vendor", says: "Is {vendor} an approved vendor?" },
+  { id: "third", topic: "t", says: "Third template?" },
+  { id: "fourth", topic: "t", says: "Fourth template?" },
+];
+
 const json = (data: unknown, status = 200): Response => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
 export function backend(over: Partial<StateView> = {}, extra: Partial<Pick<Backend, "calls" | "secrets" | "audit" | "settings" | "model">> = {}): Backend {
@@ -47,6 +54,8 @@ export function backend(over: Partial<StateView> = {}, extra: Partial<Pick<Backe
       b.bodies[`${method} ${path}`] = init?.body ? JSON.parse(String(init.body)) : undefined;
     }
     if (method === "GET") {
+      const q = /^\/api\/agents\/([^/]+)\/questions$/.exec(path);
+      if (q) return json({ jack: decodeURIComponent(q[1]!), questions: TEMPLATES });
       if (path === "/api/state") return json(b.state);
       if (path === "/api/model") return json(b.model);
       if (path === "/api/calls") return json({ now: 0, results: b.calls });
