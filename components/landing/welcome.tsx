@@ -60,7 +60,7 @@ export function Welcome() {
           <section aria-labelledby="hero-title" className={cn(WRAP, "flex flex-wrap items-center gap-10 pb-[72px] pt-12")}>
             <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
               <span className="font-engraved text-[17px] font-bold tracking-[0.18em] text-brass">In 1920, Edison said he was building a telephone to the dead</span>
-              <h1 id="hero-title" className="m-0 font-display text-[clamp(56px,9vw,128px)] font-normal leading-[0.95] text-parchment" style={{ textShadow: "0 0 40px rgba(139,255,203,.35)" }}>
+              <h1 id="hero-title" className="sp-breathe m-0 font-display text-[clamp(56px,9vw,128px)] font-normal leading-[0.95] text-parchment" style={{ textShadow: "0 0 40px rgba(139,255,203,.35)" }}>
                 Number, please?
               </h1>
               <p className="m-0 max-w-[620px] text-xl leading-relaxed text-body">Séance Proxy brings back the telephone exchange, this time for AI agents. Teams plug their vaults in as jacks. Owners patch whitelisted lines to the people who need answers. Every reply comes back with a stamp on it, and no file ever changes hands.</p>

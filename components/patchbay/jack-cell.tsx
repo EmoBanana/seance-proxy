@@ -22,7 +22,7 @@ export const JackCell = forwardRef<HTMLButtonElement, JackCellProps>(function Ja
     <button
       ref={ref}
       type="button"
-      data-testid={l ? "line-row" : "empty-jack"}
+      data-testid={l ? "bay-cell" : "empty-jack"}
       data-cell={cell.key}
       {...(l ? { "data-line": l.id, "data-status": l.status } : {})}
       aria-label={cellLabel(cell)}
@@ -34,14 +34,7 @@ export const JackCell = forwardRef<HTMLButtonElement, JackCellProps>(function Ja
       style={{ opacity: dim ? 0.25 : 1, boxShadow: selected ? "inset 0 0 0 2px #F4D58D" : undefined }}
       className={cn("grid min-h-[52px] w-full cursor-pointer place-items-center rounded-[10px] border-0 p-0 hover:bg-gilt/5", selected ? "bg-gilt/10" : "bg-transparent")}
     >
-      {l && (
-        <>
-          <span className="sr-only">{`${cell.fromName} → ${cell.toName}`}</span>
-          <span className="sr-only" data-testid="status-chip" data-status={l.status}>
-            {statusWord(l.status)}
-          </span>
-        </>
-      )}
+      {l && <span className="sr-only">{`${cell.fromName} → ${cell.toName}`}</span>}
       <span aria-hidden="true" className="socket relative block h-10 w-10">
         {look.size > 0 && (
           <span

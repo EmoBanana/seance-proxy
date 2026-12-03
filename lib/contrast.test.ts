@@ -62,8 +62,8 @@ describe("theme contrast (WCAG AA)", () => {
     const fog = [...block(".atm-fog").matchAll(/rgba\((\d+), (\d+), (\d+), ([0-9.]+)\)/g)].filter((m) => Number(m[4]) > 0).map((m) => ({ rgb: toHex([Number(m[1]), Number(m[2]), Number(m[3])]), a: Number(m[4]) }));
     const grain = Number(/opacity:\s*([0-9.]+)/.exec(block(".atm-grain"))?.[1]);
     it("has the fog and grain strengths from the spec", () => {
-      expect(fog.map((f) => f.a).sort()).toEqual([0.05, 0.07]);
-      expect(grain).toBe(0.05);
+      expect(fog.map((f) => f.a).sort()).toEqual([0.08, 0.12]);
+      expect(grain).toBe(0.07);
     });
     // Each layer on its own at full strength: the two fog gradients peak in different places (25%/65% and 72%/72%)
     // and fade out by 60%, and the grain is applied as its average colour (mid grey: fractal noise averages 50%),

@@ -34,7 +34,7 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Audit log"
+        eyebrow="The Ledger · audit log"
         title="Every word, written down"
         intro="Each entry carries the seal of the one before it."
         actions={

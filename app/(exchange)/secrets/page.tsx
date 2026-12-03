@@ -19,7 +19,7 @@ export default function SecretsPage() {
   const shown = (list ?? []).filter((x) => x.owner === vault);
   return (
     <>
-      <PageHeader eyebrow="Secrets" title="What the dead keep" intro="Each box shows what callers could have worked out, and the floor it never passes." />
+      <PageHeader eyebrow="The Vault · secrets" title="What the dead keep" intro="Each box shows what callers could have worked out, and the floor it never passes." />
       {!list ? (
         <p className="m-0 text-sm text-body">{secrets.error ? "The switchboard is unreachable." : "Checking the vault…"}</p>
       ) : list.length === 0 ? (

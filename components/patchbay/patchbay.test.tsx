@@ -20,6 +20,8 @@ async function open(b: Backend, who = b.state.viewer) {
   window.localStorage.setItem("seance.viewer", who);
   b.state.viewer = who;
   const r = renderApp(<LinesPage />, b);
+  await screen.findByRole("group", { name: "Board view" });
+  await userEvent.click(screen.getByRole("button", { name: "Grid" }));
   await screen.findByTestId("bay-grid");
   return r;
 }
@@ -36,9 +38,9 @@ afterEach(() => vi.restoreAllMocks());
 describe("Switchboard header", () => {
   it("has the eyebrow, the spooky title, one sentence and the two buttons", async () => {
     await open(backend());
-    expect(screen.getByText("Switchboard", { selector: ".eyebrow" })).toBeInTheDocument();
+    expect(screen.getByText("Switchboard · who rings whom", { selector: ".eyebrow" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Number, please?" })).toBeInTheDocument();
-    expect(screen.getByText("Each jack joins one caller to one agent. A lit jack is a whitelisted line.")).toBeInTheDocument();
+    expect(screen.getByText("Each cord is a whitelisted line: one caller, one agent, a few allowed replies.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plug in an agent" })).toHaveAttribute("href", "/agents/new");
     expect(screen.getByRole("button", { name: "Whitelist a caller" })).toBeInTheDocument();
   });
@@ -61,8 +63,8 @@ describe("Switchboard header", () => {
 describe("the grid from state", () => {
   it("draws the cabinet plate, the legend, nameplates for answering jacks and for callers with lines", async () => {
     await open(backend({ lines: [REQ, OPEN, POSSESSED] }));
-    expect(screen.getByRole("heading", { name: "The patch bay" })).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Legend" })).getAllByRole("listitem").map((l) => l.textContent?.replace("×", ""))).toEqual(["Live", "Waiting", "Possessed", "Dead"]);
+    expect(screen.getByRole("heading", { name: "The Midnight Exchange · Board No. 1" })).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Cord legend" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Live · 1", "Waiting · 1", "Possessed · 1", "Dead · 0"]);
     const cols = screen.getAllByTestId("bay-column");
     expect(cols.map((c) => c.textContent)).toEqual(["WennFamiliar", "FinOpsVault", "SecOpsVault", "DevOpsVault"]);
     expect(screen.getAllByTestId("bay-row").map((r) => r.textContent)).toEqual(["Ana2 lines · 1 live", "Ben1 line"]);
@@ -70,23 +72,24 @@ describe("the grid from state", () => {
     expect(screen.getAllByRole("button", { name: "+ Whitelist a caller" }).length).toBeGreaterThan(0);
   });
 
-  it("a cell with a line is a line-row with route text, status word and a full label; an empty one is an empty-jack", async () => {
+  it("a cell with a line is a bay-cell with route text and a full label, no status chip and no line-row; an empty one is an empty-jack", async () => {
     await open(backend({ lines: [REQ, OPEN] }));
-    const rows = screen.getAllByTestId("line-row");
+    const rows = screen.getAllByTestId("bay-cell");
     expect(rows).toHaveLength(2);
     const devops = rows.find((r) => r.dataset.line === "line-ana-devops")!;
     expect(devops).toHaveAttribute("aria-label", "Ana to DevOps, open, 21.67 of 24 bits left. Show the line.");
     expect(devops).toHaveTextContent("Ana → DevOps");
-    expect(within(devops).getByTestId("status-chip")).toHaveTextContent("Open");
-    expect(within(rows.find((r) => r.dataset.line === "line-ana-finops")!).getByTestId("status-chip")).toHaveTextContent("Pending approval");
+    expect(rows.find((r) => r.dataset.line === "line-ana-finops")).toHaveAttribute("aria-label", expect.stringContaining("pending approval"));
+    expect(within(screen.getByTestId("bay-grid")).queryByTestId("status-chip")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("bay-grid")).queryByTestId("line-row")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("empty-jack")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Patch Ana to SecOps" })).toBeInTheDocument();
   });
 
-  it("the words on a cell are hidden from sight but there for tests and readers", async () => {
+  it("the route on a cell is hidden from sight but there for readers", async () => {
     await open(backend({ lines: [OPEN] }));
-    const row = screen.getByTestId("line-row");
-    expect(within(row).getByTestId("status-chip")).toHaveClass("sr-only");
+    const row = screen.getByTestId("bay-cell");
+    expect(within(row).getByText("Ana → DevOps")).toHaveClass("sr-only");
   });
 
   it("each core follows its line's status", async () => {
@@ -102,7 +105,7 @@ describe("the grid from state", () => {
     expect(core("@ben|@secops")!.style.width).toBe("10px");
     expect(core("@ben|@devops")).toBeNull();
     expect(core("@ben|@wenn")).toBeNull();
-    expect(cell("@ben|@devops")).toHaveAttribute("data-testid", "line-row");
+    expect(cell("@ben|@devops")).toHaveAttribute("data-testid", "bay-cell");
   });
 
   it("lamps flicker only when something waits or a call rings", async () => {
@@ -300,6 +303,7 @@ describe("side panel: a request", () => {
     expect(panel().getByText("The line")).toBeInTheDocument();
     expect(panel().getByRole("heading", { level: 2 })).toHaveTextContent("Ana → FinOps");
     expect(selected()).toEqual(["@ana|@finops"]);
+    // the whitelist has the only line-row, and the Grid cell has no status chip of its own
     const row = await screen.findAllByTestId("line-row").then((rs) => rs.filter((r) => r.textContent?.includes("Ana → FinOps")));
     expect(row).toHaveLength(1);
     expect(within(row[0]!).getByTestId("status-chip")).toHaveTextContent("Open");
@@ -436,7 +440,7 @@ describe("side panel: an empty jack", () => {
     await userEvent.click(p.getByRole("button", { name: "Open the line" }));
     await waitFor(() => expect(be.log).toContain("POST /api/lines"));
     expect(be.bodies["POST /api/lines"]).toMatchObject({ from: "@ana", to: "@secops", topics: ["compliance"], allowedAnswers: ["YES", "NO"] });
-    await waitFor(() => expect(cell("@ana|@secops")).toHaveAttribute("data-testid", "line-row"));
+    await waitFor(() => expect(cell("@ana|@secops")).toHaveAttribute("data-testid", "bay-cell"));
     expect(panel().getByText("The line")).toBeInTheDocument();
   });
 

@@ -1,52 +1,77 @@
-import { KeyRound, LayoutGrid, Phone, ScrollText, Settings, Skull, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { NavBadges } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 interface Item {
   href: string;
+  /** The spooky name. */
   label: string;
-  icon: LucideIcon;
+  /** The plain name, lowercase, under it. */
+  hint: string;
   badge?: "waiting" | "possessed";
 }
-export const ITEMS: Item[] = [
-  { href: "/lines", label: "Switchboard", icon: LayoutGrid, badge: "waiting" },
-  { href: "/calls", label: "Live calls", icon: Phone },
-  { href: "/secrets", label: "Secrets", icon: KeyRound },
-  { href: "/quarantine", label: "Quarantine", icon: Skull, badge: "possessed" },
-  { href: "/audit", label: "Audit log", icon: ScrollText },
-  { href: "/settings", label: "Settings", icon: Settings },
+interface Group {
+  label: string;
+  items: Item[];
+}
+export const GROUPS: Group[] = [
+  {
+    label: "The exchange",
+    items: [
+      { href: "/lines", label: "Switchboard", hint: "who rings whom", badge: "waiting" },
+      { href: "/calls", label: "The Line", hint: "live calls" },
+    ],
+  },
+  {
+    label: "Below ground",
+    items: [
+      { href: "/secrets", label: "The Vault", hint: "secrets" },
+      { href: "/quarantine", label: "The Crypt", hint: "quarantine", badge: "possessed" },
+      { href: "/audit", label: "The Ledger", hint: "audit log" },
+    ],
+  },
+  { label: "Back office", items: [{ href: "/settings", label: "The Desk", hint: "settings" }] },
 ];
+export const ITEMS: Item[] = GROUPS.flatMap((g) => g.items);
 
 export const isActive = (href: string, pathname: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
 
 export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges }) {
   return (
-    <nav aria-label="The exchange" className="flex flex-col gap-1 max-[819px]:flex-row max-[819px]:overflow-x-auto max-[819px]:pb-1">
-      {ITEMS.map((item) => {
-        const active = isActive(item.href, pathname);
-        const n = item.badge ? (badges?.[item.badge] ?? 0) : 0;
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-12 items-center gap-3 rounded-[10px] px-3 py-1.5 no-underline max-[819px]:min-h-11 max-[819px]:shrink-0 max-[819px]:whitespace-nowrap",
-              active ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B] hover:text-gilt" : "text-body hover:bg-walnut hover:text-parchment",
-            )}
-          >
-            <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
-            <span className="flex-1 text-[15px] font-semibold">{item.label}</span>
-            {n > 0 && (
-              <span data-testid={`badge-${item.badge}`} className={cn("whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-bold text-soot", item.badge === "waiting" ? "bg-amber" : "bg-possessed")}>
-                {item.badge === "waiting" ? `${n} waiting` : n}
-              </span>
-            )}
-          </Link>
-        );
-      })}
+    <nav aria-label="The exchange" className="flex flex-col gap-3.5 max-[819px]:flex-row max-[819px]:gap-1 max-[819px]:overflow-x-auto max-[819px]:pb-1">
+      {GROUPS.map((g) => (
+        <div key={g.label} className="flex flex-col gap-0.5 max-[819px]:flex-row max-[819px]:gap-1">
+          <span data-testid="nav-group" className="px-2.5 pb-1 font-engraved text-xs font-bold tracking-[0.22em] text-faint max-[819px]:sr-only">
+            {g.label}
+          </span>
+          {g.items.map((item) => {
+            const active = isActive(item.href, pathname);
+            const n = item.badge ? (badges?.[item.badge] ?? 0) : 0;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[46px] items-center gap-2.5 rounded-[10px] px-2.5 py-[5px] no-underline max-[819px]:min-h-11 max-[819px]:shrink-0 max-[819px]:whitespace-nowrap",
+                  active ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B,0_0_22px_rgba(139,255,203,.12)] hover:text-gilt" : "text-parchment hover:bg-walnut hover:text-parchment",
+                )}
+              >
+                <span aria-hidden="true" data-testid="nav-lamp" className={cn("h-2 w-2 shrink-0 rounded-full", active ? "bg-ecto shadow-[0_0_10px_#8BFFCB]" : "bg-[#5A4635]")} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-engraved text-[17px] font-bold leading-[1.1] tracking-[0.04em]">{item.label}</span>{" "}
+                  <span className="text-xs leading-[1.3] text-muted max-[819px]:sr-only">{item.hint}</span>
+                </span>
+                {n > 0 && (
+                  <span data-testid={`badge-${item.badge}`} className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold text-soot", item.badge === "waiting" ? "bg-amber" : "bg-possessed")}>
+                    {n}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }

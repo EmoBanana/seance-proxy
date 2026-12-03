@@ -45,7 +45,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Settings" title="Behind the board" intro="Which spirit reads the questions, what is sealed, and where a refusal leads." />
+      <PageHeader eyebrow="The Desk · settings" title="Behind the board" intro="Which spirit reads the questions, what is sealed, and where a refusal leads." />
       {!cfg || !st ? (
         <p className="m-0 text-sm text-body">{settings.error ? "The switchboard is unreachable." : "Opening the control room…"}</p>
       ) : (

@@ -201,6 +201,34 @@ export function defaultSelection(bay: Bay, input: SelectionInput & { activity?: 
   return best?.key ?? all[0]?.key;
 }
 
+/** The agent a pair key points at. */
+export const agentOfKey = (key: string | undefined): string | undefined => key?.split("|")[1];
+
+/**
+ * The line a click on an agent's nameplate selects: a request waiting for the viewer, else a familiar approval, else the
+ * agent's most recently active line, else nothing.
+ */
+export function bestCellOf(agent: string, input: SelectionInput & { lines: readonly LineView[]; activity?: ReadonlyMap<string, number> }): string | undefined {
+  const r = decidable(input.requests, input.owns).find((x) => x.to === agent);
+  if (r) return cellKey(r.from, r.to);
+  const a = input.approvals.find((x) => x.to === agent);
+  if (a) return cellKey(a.from, a.to);
+  const activity = input.activity ?? new Map();
+  const mine = input.lines.filter((l) => l.to === agent);
+  const pool = mine.filter((l) => l.status !== "CLOSED");
+  const best = [...(pool.length ? pool : mine)].sort((x, y) => at(y, activity) - at(x, activity) || (x.id < y.id ? -1 : 1))[0];
+  return best ? cellKey(best.from, best.to) : undefined;
+}
+
+const ORDER: Record<LineView["status"], number> = { REQUESTED: 0, POSSESSED: 1, OPEN: 2, DEAD: 3, CLOSED: 4 };
+
+/** The whitelist of one agent: the pair's line for every caller that has one, waiting first, then possessed, open, dead, closed, then by name. */
+export function whitelistOf(agent: string, lines: readonly LineView[], nameFor: (id: string) => string, activity: ReadonlyMap<string, number> = new Map()): LineView[] {
+  const callers = [...new Set(lines.filter((l) => l.to === agent).map((l) => l.from))];
+  const picked = callers.map((c) => lineOfPair(lines.filter((l) => l.from === c && l.to === agent), activity)).filter((l): l is LineView => !!l);
+  return picked.sort((a, b) => ORDER[a.status] - ORDER[b.status] || nameFor(a.from).localeCompare(nameFor(b.from)));
+}
+
 // ---------------------------------------------------------------------------------------------------- side panel
 
 export type PanelMode = { mode: "request"; line: LineView } | { mode: "approval"; approvals: Approval[]; line?: LineView } | { mode: "line"; line: LineView } | { mode: "empty" };

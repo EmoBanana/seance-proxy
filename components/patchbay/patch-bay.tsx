@@ -19,14 +19,7 @@ const NAVIGATION = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "
 const GILT = "border-gilt";
 const EDGE = "border-brass-edge";
 
-const LEGEND = [
-  { label: "Live", dot: <span className="block h-3 w-3 rounded-full bg-ecto shadow-[0_0_8px_#8BFFCB]" /> },
-  { label: "Waiting", dot: <span className="block box-border h-3 w-3 rounded-full" style={{ border: "3px solid #FFB547" }} /> },
-  { label: "Possessed", dot: <span className="grid h-[13px] w-[13px] place-items-center rounded-full bg-possessed text-[10px] font-bold leading-none text-soot">×</span> },
-  { label: "Dead", dot: <span className="block h-[9px] w-[9px] rounded-full bg-dead" /> },
-];
-
-/** The walnut cabinet: a plate, a legend and the grid of brass jacks. Columns answer, rows ask, each cell is one line. */
+/** The grid of brass jacks inside the cabinet. Columns answer, rows ask, each cell is one line. */
 export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: PatchBayProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
   const [tab, setTab] = useState<string>();
@@ -64,23 +57,7 @@ export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: Patch
   const headTop = bay.groups ? 34 : 0;
 
   return (
-    <section aria-labelledby="bay-title" className="walnut flex min-w-0 flex-col gap-3.5 rounded-[20px] px-5 pb-5 pt-[18px] shadow-[inset_0_1px_0_rgba(244,213,141,.14),0_30px_60px_rgba(0,0,0,.5)]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5">
-        <h2 id="bay-title" className="plate">
-          The patch bay
-        </h2>
-        <ul aria-label="Legend" className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-body">
-          {LEGEND.map((l) => (
-            <li key={l.label} className="flex items-center gap-[7px]">
-              <span aria-hidden="true" className="inline-flex w-[13px] justify-center">
-                {l.dot}
-              </span>
-              {l.label}
-            </li>
-          ))}
-        </ul>
-      </div>
-
+    <div className="flex min-w-0 flex-col">
       <div className="max-h-[70vh] overflow-auto rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_14px_30px_rgba(0,0,0,.55)]">
         <div role="group" aria-label="The patch bay" data-testid="bay-grid" className="grid items-stretch gap-1.5 p-3.5" style={{ gridTemplateColumns: template, minWidth }}>
           {bay.groups && (
@@ -150,7 +127,7 @@ export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: Patch
         </div>
         {bay.columns.length === 0 && <p className="m-0 px-4 pb-4 text-sm text-body">Nobody answers to that name.</p>}
       </div>
-    </section>
+    </div>
   );
 }
 
