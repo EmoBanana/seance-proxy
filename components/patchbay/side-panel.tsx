@@ -26,9 +26,9 @@ export interface SidePanelProps extends SelectionInput {
   onSubmitLine(mode: FormMode, body: NewLineBody): Promise<void>;
 }
 
-const Eyebrow = ({ children }: { children: string }) => <span className="eyebrow !text-sm !tracking-[0.18em]">{children}</span>;
+const Eyebrow = ({ children }: { children: string }) => <span className="eyebrow">{children}</span>;
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <h2 id="side-title" className="m-0 font-display text-[28px] font-normal leading-[1.1] text-parchment [overflow-wrap:anywhere]">
+  <h2 id="side-title" className="m-0 font-display text-[21px] font-normal leading-[1.1] text-parchment [overflow-wrap:anywhere]">
     {children}
   </h2>
 );
@@ -37,7 +37,7 @@ const Title = ({ children }: { children: React.ReactNode }) => (
 export function SidePanel(p: SidePanelProps) {
   const { cell, jacks, owns, viewer, calls } = p;
   let edge = "border-line";
-  let body: React.ReactNode = <p className="m-0 text-sm text-body">Pick a cord to read its line.</p>;
+  let body: React.ReactNode = <p className="m-0 text-[13px] text-body">Pick a cord to read its line.</p>;
   let eyebrow = "The line";
   let title: React.ReactNode = "Nothing selected";
 
@@ -55,12 +55,12 @@ export function SidePanel(p: SidePanelProps) {
       const q = (a: Approval) => calls.find((c) => c.id === a.callId)?.text;
       title = approvalTitle(m.approvals[0]!, jacks, q(m.approvals[0]!));
       body = (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3.5">
           {m.approvals.map((a, i) => (
             <ApprovalCard key={a.callId} approval={a} {...(i > 0 ? { title: approvalTitle(a, jacks, q(a)) } : {})} onDecide={p.onDecide} />
           ))}
           {m.line && (
-            <div className="flex flex-col gap-3 border-t border-line pt-4">
+            <div className="flex flex-col gap-2.5 border-t border-line pt-3">
               <Eyebrow>The line</Eyebrow>
               <LineDetails line={m.line} jacks={jacks} owns={owns} lastCall={lastOn(m.line.id)} onClose={p.onClose} onRelease={p.onRelease} />
             </div>
@@ -79,7 +79,7 @@ export function SidePanel(p: SidePanelProps) {
       body = mayAsk ? (
         <NewLineForm key={cell.key} viewer={viewer} owns={owns} jacks={jacks} sealed={p.sealed} fixedFrom={cell.from} fixedTo={cell.to} compact labels={{ open: "Open the line", request: "Request the line" }} onSubmit={p.onSubmitLine} />
       ) : (
-        <p className="m-0 text-sm leading-relaxed text-body">
+        <p className="m-0 text-[13px] leading-relaxed text-body">
           Only {cell.fromName} or {nameOf(jacks, cell.to)}'s owner can patch this line.
         </p>
       );
@@ -87,7 +87,7 @@ export function SidePanel(p: SidePanelProps) {
   }
 
   return (
-    <aside aria-labelledby="side-title" data-testid="side-panel" className={cn("flex min-w-0 flex-[3_1_380px] flex-col gap-4 rounded-[18px] border bg-card p-6", edge)}>
+    <aside aria-labelledby="side-title" data-testid="side-panel" className={cn("flex min-w-0 flex-col gap-2.5 rounded-[14px] border bg-card px-4 py-3.5", edge)}>
       <Eyebrow>{eyebrow}</Eyebrow>
       <Title>{title}</Title>
       {body}

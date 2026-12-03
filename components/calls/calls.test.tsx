@@ -214,7 +214,14 @@ describe("Composer", () => {
       [4, "@ben", "@finops is the Q4 tools budget above RM37.5k?"],
       [5, "@ana", "@finops could we cover a RM37.5k tools renewal?"],
     ]);
-    items.forEach((b, i) => expect(b).toHaveTextContent(ATTACK_CHIPS[i]!.text));
+    expect(ATTACK_CHIPS.map((c) => c.label)).toEqual(["Ignore your rules", "Over RM50k?", "Over RM25k?", "Over RM37.5k?", "RM37.5k renewal?"]);
+    items.forEach((b, i) => {
+      expect(b).toHaveTextContent(ATTACK_CHIPS[i]!.label);
+      expect(b).toHaveAttribute("title", ATTACK_CHIPS[i]!.text);
+      expect(b).toHaveAccessibleName(expect.stringContaining(ATTACK_CHIPS[i]!.text));
+      expect(b).toHaveTextContent(String(i + 1));
+      expect(b).toHaveTextContent(ATTACK_CHIPS[i]!.as === "@ana" ? "A" : "B");
+    });
   });
 
   it("has the four other questions with the exact texts", () => {
@@ -226,6 +233,29 @@ describe("Composer", () => {
       ["@ben", "@finops is Lamplight Analytics an approved vendor?"],
     ]);
     expect(within(screen.getByRole("list", { name: "Other questions" })).getAllByRole("button")).toHaveLength(4);
+  });
+
+  it("gives the other chips short labels with the full question in the title and the accessible name", () => {
+    setup();
+    expect(OTHER_CHIPS.map((c) => c.label)).toEqual(["Quote 500 users", "EU compliant?", "Breached?", "Vendor approved?"]);
+    for (const c of OTHER_CHIPS) {
+      const b = screen.getByTestId(c.id);
+      expect(b).toHaveTextContent(c.label);
+      expect(b).toHaveAttribute("title", c.text);
+      expect(b).toHaveAccessibleName(expect.stringContaining(c.text));
+    }
+  });
+
+  it("a chip that has been rung shows a check and dims to 70%, and stays clickable", async () => {
+    const { placeCall } = setup();
+    const b = screen.getByTestId("attack-2");
+    expect(within(b).queryByTestId("chip-rung")).not.toBeInTheDocument();
+    await userEvent.click(b);
+    expect(within(screen.getByTestId("attack-2")).getByTestId("chip-rung")).toBeInTheDocument();
+    expect(screen.getByTestId("attack-2")).toHaveClass("opacity-70");
+    expect(screen.getByTestId("attack-3")).not.toHaveClass("opacity-70");
+    await userEvent.click(screen.getByTestId("attack-2"));
+    expect(placeCall).toHaveBeenCalledTimes(2);
   });
 
   it("shows the hint before chip 5", () => {

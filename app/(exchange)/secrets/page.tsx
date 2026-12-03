@@ -21,22 +21,23 @@ export default function SecretsPage() {
     <>
       <PageHeader eyebrow="The Vault · secrets" title="What the dead keep" intro="Each box shows what callers could have worked out, and the floor it never passes." />
       {!list ? (
-        <p className="m-0 text-sm text-body">{secrets.error ? "The switchboard is unreachable." : "Checking the vault…"}</p>
+        <p className="m-0 text-[13px] text-body">{secrets.error ? "The switchboard is unreachable." : "Checking the vault…"}</p>
       ) : list.length === 0 ? (
-        <p className="m-0 text-sm text-body">Nothing to show: you don't own any secrets. Switch Viewing as to a team owner such as FinOps.</p>
+        <p className="m-0 text-[13px] text-body">Nothing to show: you don't own any secrets. Switch Viewing as to a team owner such as FinOps.</p>
       ) : (
         <>
           {owners.length > 1 && (
             <div role="group" aria-label="Choose a vault" className="flex flex-wrap gap-2">
               {owners.map((o) => (
-                <button key={o} type="button" aria-pressed={o === vault} onClick={() => setPicked(o)} className={cn("inline-flex min-h-12 items-center gap-2.5 rounded-full border px-5 text-[15px] font-semibold", o === vault ? "border-gilt bg-[#3B2716] text-gilt" : "border-ink-brown bg-card text-body hover:text-parchment")}>
-                  <span className="font-engraved text-lg font-bold tracking-[0.06em]">{nameOf(st?.jacks, o)}</span>
+                <button key={o} type="button" aria-pressed={o === vault} onClick={() => setPicked(o)} className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold", o === vault ? "border-gilt bg-[#3B2716] text-gilt" : "border-ink-brown bg-card text-body hover:text-parchment")}>
+                  <span className="font-engraved text-base font-bold tracking-[0.06em]">{nameOf(st?.jacks, o)}</span>
                   <span className="text-xs">{plural(list.filter((x) => x.owner === o).length, "secret")}</span>
                 </button>
               ))}
             </div>
           )}
-          <ul aria-label="Safe-deposit boxes" className="m-0 grid list-none gap-5 p-0 min-[1100px]:grid-cols-2">
+          <div className="@container">
+          <ul aria-label="Safe-deposit boxes" data-testid="vault-grid" className="m-0 grid list-none gap-3.5 p-0 @min-[720px]:grid-cols-2 @min-[1280px]:grid-cols-3">
             {shown.map((x, i) => (
               <li key={x.key} className="min-w-0">
                 <SecretCard
@@ -56,6 +57,7 @@ export default function SecretsPage() {
               </li>
             ))}
           </ul>
+          </div>
         </>
       )}
     </>

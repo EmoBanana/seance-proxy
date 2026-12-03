@@ -259,8 +259,10 @@ describe("Secrets, Quarantine and Audit as the Midnight Exchange", () => {
     const { rerender } = render(<SecretCard secret={tools} jacks={JACKS} canReseal={false} onReseal={async () => {}} />);
     expect(screen.getByText("Box 01 · FinOps")).toBeInTheDocument();
     expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "true");
-    expect(screen.getByText("Floor").nextSibling).toHaveTextContent("never tighter than RM20,000");
-    expect(screen.getByText("Known window").nextSibling).toHaveTextContent("RM25,001–50,000");
+    expect(screen.queryByText("Floor")).not.toBeInTheDocument();
+    expect(screen.queryByText("Known window")).not.toBeInTheDocument();
+    expect(screen.getByTestId("revealed-text")).toHaveTextContent("Anyone could know: RM25,001–50,000 · floor RM20,000");
+    expect(screen.getAllByTestId("narrowed-by")[0]).toHaveClass("min-h-6");
     rerender(<SecretCard secret={{ ...tools, narrowedBy: [] }} jacks={JACKS} canReseal={false} onReseal={async () => {}} />);
     expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "false");
   });

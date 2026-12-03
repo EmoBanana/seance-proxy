@@ -31,7 +31,7 @@ describe("line status as the patch bay sees it", () => {
   });
 });
 
-import { barycentreOrder, bezierPoint, callerDim, cordPath, cordStyle, hotAgent, layoutBoard, orderCallers, panelsOf, placeTags, slotX } from "./board";
+import { barycentreOrder, bezierPoint, boxSizes, PX, W, callerDim, cordPath, cordStyle, hotAgent, layoutBoard, orderCallers, panelsOf, placeTags, slotX } from "./board";
 import { bestCellOf, whitelistOf } from "./patchbay";
 import { line } from "../components/test-fixtures";
 import type { Jack, LineView } from "./types";
@@ -100,5 +100,36 @@ describe("the cord board geometry", () => {
   it("the whitelist orders waiting, possessed, open, dead, closed, then name", () => {
     const ls = [L("1", "a", "t", "CLOSED"), L("2", "b", "t", "OPEN"), L("3", "c", "t", "REQUESTED"), L("4", "d", "t", "POSSESSED"), L("5", "e", "t", "DEAD")];
     expect(whitelistOf("@t", ls, (id) => id).map((l) => l.id)).toEqual(["3", "4", "2", "5", "1"]);
+  });
+});
+
+describe("tag boxes follow the rendered size (spec 9)", () => {
+  it("converts the pixel boxes to viewBox units with u = 1100 / faceWidth", () => {
+    const b = boxSizes(550); // u = 2
+    expect(b.nameplate).toEqual({ w: PX.nameplate.w * 2, h: PX.nameplate.h * 2 });
+    expect(b.socket).toEqual({ w: 72, h: 72 });
+    expect(b.tag).toEqual({ w: 224, h: 52 });
+    const wide = boxSizes(1100); // u = 1
+    expect(wide.nameplate).toEqual({ w: 118, h: 36 });
+    expect(wide.tag).toEqual({ w: 112, h: 26 });
+    expect(PX.nameplate).toEqual({ w: 118, h: 36 });
+    expect(PX.socket).toEqual({ w: 36, h: 36 });
+    expect(PX.tag).toEqual({ w: 112, h: 26 });
+    expect(W).toBe(1100);
+  });
+  it("falls back to the fixed boxes while the face has no width", () => {
+    expect(boxSizes(undefined).tag).toEqual({ w: 120, h: 34 });
+    expect(boxSizes(0).nameplate).toEqual({ w: 150, h: 46 });
+  });
+  it("puts obstacles and tags in those units, so a narrower face blocks more of the board", () => {
+    const agents = [vault("a"), vault("b")];
+    const lines = [L("1", "x", "a")];
+    const narrow = layoutBoard(agents, lines, new Map(), boxSizes(620));
+    const wide = layoutBoard(agents, lines, new Map(), boxSizes(1100));
+    expect(narrow.obstacles[0]!.w).toBeCloseTo(118 * (1100 / 620));
+    expect(wide.obstacles[0]!.w).toBeCloseTo(118);
+    const one = wide.cords.map((c) => ({ id: c.line.id, fx: c.fx, tx: c.tx }));
+    const t = placeTags(one, wide.obstacles, boxSizes(1100).tag);
+    expect(t.size).toBe(1);
   });
 });

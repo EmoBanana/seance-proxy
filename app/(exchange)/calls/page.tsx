@@ -61,15 +61,15 @@ export default function CallsPage() {
           {notice}
         </p>
       )}
-      <div className="flex flex-wrap items-start gap-7">
-        <section aria-labelledby="feed-title" className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <h2 id="feed-title" className="m-0 font-display text-[28px] font-normal text-parchment">
+      <div className="flex flex-wrap items-start gap-3.5">
+        <section aria-labelledby="feed-title" className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
+          <h2 id="feed-title" className="m-0 font-display text-[21px] font-normal text-parchment">
             Slips off the wire
           </h2>
           {results.length === 0 ? (
-            <p className="m-0 text-sm text-body">The switchboard is quiet.</p>
+            <p className="m-0 text-[13px] text-body">The switchboard is quiet.</p>
           ) : (
-            <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-4 p-0">
+            <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-3 p-0">
               {results.map((r) => (
                 <li key={r.id} className={`odd:-rotate-[0.5deg] even:rotate-[0.5deg] ${fresh.has(r.id) ? "sp-materialize" : ""}`}>
                   <CallCard

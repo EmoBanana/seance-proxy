@@ -24,11 +24,11 @@ export default function QuarantinePage() {
           {notice}
         </p>
       )}
-      <section aria-label="Possessed lines" className="flex min-w-0 flex-col items-center gap-12">
+      <section aria-label="Possessed lines" className="flex min-w-0 flex-col items-center gap-6">
         {!st ? (
-          <p className="m-0 text-sm text-body">Connecting the switchboard…</p>
+          <p className="m-0 text-[13px] text-body">Connecting the switchboard…</p>
         ) : possessed.length === 0 ? (
-          <p className="m-0 self-start text-lg text-body">The crypt is empty. Every line is behaving.</p>
+          <p className="m-0 self-start text-sm text-body">The crypt is empty. Every line is behaving.</p>
         ) : (
           possessed.map((l) => (
             <QuarantineCard

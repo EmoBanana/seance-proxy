@@ -36,29 +36,29 @@ export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProp
   const SourceIcon = r.source === "slack" ? Hash : Globe;
   const time = clock(r.createdAt).slice(0, 5);
   return (
-    <article data-testid="call-card" data-id={r.id} data-decision={r.decision} data-status={r.status} {...(!sealed && r.value !== undefined ? { "data-value": r.value } : {})} className="slip flex flex-col gap-3 rounded-[4px] px-[22px] py-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-dashed border-faint pb-2.5">
-        <span className="flex items-center gap-2 font-engraved text-sm font-bold tracking-[0.18em] text-ink-brown">
+    <article data-testid="call-card" data-id={r.id} data-decision={r.decision} data-status={r.status} {...(!sealed && r.value !== undefined ? { "data-value": r.value } : {})} className="slip flex flex-col gap-2.5 rounded-[4px] px-[18px] py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-dashed border-faint pb-2">
+        <span className="flex items-center gap-2 font-engraved text-[13px] font-bold tracking-[0.18em] text-ink-brown">
           <SourceIcon aria-label={r.source === "slack" ? "Slack" : "Web"} role="img" className="h-3.5 w-3.5" />
           Telegram ·{" "}
           <time dateTime={new Date(r.createdAt).toISOString()}>{time}</time>
         </span>
-        <span className="font-engraved text-base font-bold tracking-[0.08em] text-ink">
+        <span className="font-engraved text-sm font-bold tracking-[0.08em] text-ink">
           {from}
           <Arrow />
           {r.to}
         </span>
       </div>
-      <p className="m-0 line-clamp-2 font-typewriter text-lg leading-normal before:content-['“'] after:content-['”']" data-testid="call-question">
+      <p className="m-0 line-clamp-2 font-typewriter text-[15px] leading-normal before:content-['“'] after:content-['”']" data-testid="call-question">
         {r.text}
       </p>
-      <div className="flex flex-wrap items-center gap-x-[18px] gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <DecisionChip result={r} />
         {sealed ? null : (
           <>
             {r.value !== undefined && <AnswerChip value={r.value} />}
             {SHOWS_BITS.has(r.decision) && (
-              <span className="text-sm font-semibold text-[#3B2716]" data-testid="call-bits">
+              <span className="text-[13px] font-semibold text-[#3B2716]" data-testid="call-bits">
                 {receipt(r)}
               </span>
             )}
@@ -76,7 +76,7 @@ export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProp
       {!sealed && r.reasons && r.reasons.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Reasons">
           {r.reasons.map((x) => (
-            <li key={x} className="flex items-center gap-2 text-sm text-[#3B2716]">
+            <li key={x} className="flex items-center gap-2 text-[13px] text-[#3B2716]">
               <ReasonBadge code={x} paper />
               {REASON_HELP[x]}
             </li>

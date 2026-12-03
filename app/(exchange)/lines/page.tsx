@@ -133,16 +133,16 @@ function Switchboard() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="flex min-w-0 flex-col gap-2.5">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-1">
           <span className="eyebrow">Switchboard · who rings whom</span>
           <h1 className="page-title sp-breathe">Number, please?</h1>
-          <p className="m-0 text-base leading-relaxed text-body">Each cord is a whitelisted line: one caller, one agent, a few allowed replies.</p>
+          <p className="m-0 text-sm leading-relaxed text-body">Each cord is a whitelisted line: one caller, one agent, a few allowed replies.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button asChild variant="primary">
             <Link href="/agents/new">
-              <Plus aria-hidden className="h-4 w-4" strokeWidth={2.4} />
+              <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={2.4} />
               Plug in an agent
             </Link>
           </Button>
@@ -160,11 +160,12 @@ function Switchboard() {
       )}
 
       {!st ? (
-        <p className="m-0 text-sm text-body">Connecting the switchboard…</p>
+        <p className="m-0 text-[13px] text-body">Connecting the switchboard…</p>
       ) : (
-        <>
+        <div data-testid="switchboard-split" className="@container">
+        <div className="flex flex-wrap items-start gap-3.5">
           <Cabinet
-            title={hasTabs ? `Panel · ${panel?.name ?? ""}` : "The Midnight Exchange · Board No. 1"}
+            title={hasTabs ? `Panel · ${panel?.name ?? ""}` : "Board No. 1"}
             counts={counts}
             view={view}
             onView={setView}
@@ -191,7 +192,7 @@ function Switchboard() {
                   onList={() => setView("grid")}
                 />
               ) : (
-                <p className="m-0 text-sm text-body">No agent is plugged in yet.</p>
+                <p className="m-0 text-[13px] text-body">No agent is plugged in yet.</p>
               )
             ) : (
               <>
@@ -200,7 +201,7 @@ function Switchboard() {
               </>
             )}
           </Cabinet>
-          <div className="flex flex-wrap items-start gap-[22px]">
+          <div data-testid="switchboard-rail" className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-3 @min-[974px]:max-w-[360px]">
           <SidePanel
             cell={cell}
             requests={requests}
@@ -241,7 +242,8 @@ function Switchboard() {
           />
           <Whitelist agent={jacks.find((j) => j.id === focus)} rows={whitelist} jacks={jacks} selectedKey={selected} onSelect={selectKey} onWhitelist={() => patch(focus)} />
           </div>
-        </>
+        </div>
+        </div>
       )}
       {st && (
         <NewLineSheet

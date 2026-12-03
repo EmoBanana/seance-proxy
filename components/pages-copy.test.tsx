@@ -51,7 +51,7 @@ function exchange(mode: "sandbox" | "local" = "sandbox", viewer = "@finops"): Ba
 }
 
 const PAGES: { eyebrow: string; title: string; Page: ComponentType; ready: RegExp | string }[] = [
-  { eyebrow: "Switchboard · who rings whom", title: "Number, please?", Page: LinesPage, ready: "The Midnight Exchange · Board No. 1" },
+  { eyebrow: "Switchboard · who rings whom", title: "Number, please?", Page: LinesPage, ready: "Board No. 1" },
   { eyebrow: "The Line · live calls", title: "Who's on the line?", Page: CallsPage, ready: "Slips off the wire" },
   { eyebrow: "The Vault · secrets", title: "What the dead keep", Page: SecretsPage, ready: "Tools budget left (Q4)" },
   { eyebrow: "The Crypt · quarantine", title: "Lines that asked too much", Page: QuarantinePage, ready: "Here lies the line" },
@@ -193,13 +193,13 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     expect(slip.className).toMatch(/rotate-\[0\.5deg\]/);
   });
 
-  it("Secrets shows only the boxes: no files panel, no vault tabs for a single vault, two per row from 1100px", async () => {
+  it("Secrets shows only the boxes: no files panel, no vault tabs for a single vault, three per row from 1280px, two below", async () => {
     renderApp(<SecretsPage />, exchange());
     await screen.findByText("Tools budget left (Q4)");
     expect(screen.queryByText(/Files in this vault|Change what this vault may open|Reseal when/)).not.toBeInTheDocument();
     expect(screen.queryByTestId("vault-files")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Choose a vault" })).not.toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "Safe-deposit boxes" }).className).toContain("min-[1100px]:grid-cols-2");
+    expect(screen.getByRole("list", { name: "Safe-deposit boxes" }).className).toContain("@min-[1280px]:grid-cols-3");
     expect(screen.getByTestId("narrowed-by")).toHaveTextContent(/^Ben · 1\.58 bits · \d\d:\d\d$/);
   });
 
@@ -226,12 +226,12 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     expect(await screen.findByText("The crypt is empty. Every line is behaving.")).toBeInTheDocument();
   });
 
-  it("Audit log: a 96px seal in the header row, then filters and Export as CSV on one line, then the ledger table", async () => {
+  it("Audit log: a 72px seal in the header row, then filters and Export as CSV on one line, then the ledger table", async () => {
     renderApp(<AuditPage />, exchange());
     await screen.findByText("Chain verified");
     const head = screen.getByRole("heading", { level: 1 }).closest("header")!;
     expect(head).toContainElement(screen.getByTestId("chain-badge"));
-    expect(screen.getByTestId("chain-badge").closest("div.h-24.w-24")).not.toBeNull();
+    expect(screen.getByTestId("chain-badge").closest("div[class*='h-[72px]']")).not.toBeNull();
     const filters = screen.getByRole("group", { name: "Show entries" });
     expect(filters.parentElement).toContainElement(screen.getByRole("button", { name: "Export as CSV" }));
     expect(screen.getByRole("table", { name: "Tickets" })).toBeInTheDocument();

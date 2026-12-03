@@ -11,7 +11,7 @@ export interface PanelTab {
 }
 
 export interface CabinetProps {
-  /** "The Midnight Exchange · Board No. 1" or "Panel · Engineering". */
+  /** "Board No. 1" or "Panel · Engineering". */
   title: string;
   counts: Record<Visual, number>;
   view: BoardView;
@@ -33,16 +33,16 @@ const LEGEND: { v: Visual; label: string; path: ReactNode }[] = [
 /** The walnut cabinet: the plate, the cord legend with counts, the Cords | Grid toggle, and the view itself. */
 export function Cabinet({ title, counts, view, onView, tabs, activePanel, onPanel, children }: CabinetProps) {
   return (
-    <section aria-labelledby="board-title" className="walnut flex min-w-0 flex-col gap-3.5 rounded-[20px] px-5 pb-5 pt-4 shadow-[inset_0_1px_0_rgba(244,213,141,.14),0_40px_80px_rgba(0,0,0,.55),0_0_90px_rgba(139,255,203,.05)]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5">
+    <section aria-labelledby="board-title" className="walnut flex min-w-0 flex-[999_1_640px] flex-col gap-2.5 rounded-2xl px-3.5 pb-3.5 pt-3 shadow-[inset_0_1px_0_rgba(244,213,141,.14),0_40px_80px_rgba(0,0,0,.55),0_0_90px_rgba(139,255,203,.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <h2 id="board-title" className="plate">
           {title}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2">
-          <ul aria-label="Cord legend" className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-body">
+        <div className="flex flex-wrap items-center gap-x-[18px] gap-y-1.5">
+          <ul aria-label="Cord legend" className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-body">
             {LEGEND.map((l) => (
               <li key={l.v} data-legend={l.v} className="flex items-center gap-[7px]">
-                <svg aria-hidden="true" width="34" height="12" viewBox="0 0 34 12">
+                <svg aria-hidden="true" width="24" height="12" viewBox="0 0 34 12" preserveAspectRatio="none">
                   {l.path}
                 </svg>
                 {l.label} · {counts[l.v]}
@@ -51,7 +51,7 @@ export function Cabinet({ title, counts, view, onView, tabs, activePanel, onPane
           </ul>
           <div role="group" aria-label="Board view" className="inline-flex rounded-full border border-line-strong bg-nav p-[3px]">
             {(["cords", "grid"] as const).map((v) => (
-              <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)} className={cn("min-h-11 rounded-full px-4 text-[13px] font-semibold", view === v ? "bg-[#3B2716] text-gilt" : "text-body hover:text-parchment")}>
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)} className={cn("min-h-7 rounded-full px-3 text-xs font-semibold", view === v ? "bg-[#3B2716] text-gilt" : "text-body hover:text-parchment")}>
                 {v === "cords" ? "Cords" : "Grid"}
               </button>
             ))}
@@ -63,8 +63,8 @@ export function Cabinet({ title, counts, view, onView, tabs, activePanel, onPane
           {tabs.map(({ panel, lamp }) => {
             const on = panel.key === activePanel;
             return (
-              <button key={panel.key} type="button" role="tab" aria-selected={on} onClick={() => onPanel?.(panel.key)} className={cn("inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold", on ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B]" : "text-parchment hover:bg-walnut")}>
-                <span className="font-engraved text-[17px] font-bold tracking-[0.04em]">{panel.name}</span>
+              <button key={panel.key} type="button" role="tab" aria-selected={on} onClick={() => onPanel?.(panel.key)} className={cn("inline-flex min-h-8 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold", on ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B]" : "text-parchment hover:bg-walnut")}>
+                <span className="font-engraved text-[15px] font-bold tracking-[0.04em]">{panel.name}</span>
                 <span className="text-xs text-muted">{panel.agents.length} jacks</span>
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: COLOR[lamp], boxShadow: `0 0 8px ${COLOR[lamp]}` }} />
               </button>

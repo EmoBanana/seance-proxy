@@ -1,9 +1,9 @@
 "use client";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Arrowed } from "@/components/arrowed";
-import { COLOR, H, ROW_Y, W, WORD, callerDim, cordStyle, lampOf, layoutBoard, placeTags, worstOf, type CordPlan, type Visual } from "@/lib/board";
+import { COLOR, H, ROW_Y, W, WORD, boxSizes, callerDim, cordStyle, lampOf, layoutBoard, placeTags, worstOf, type CordPlan, type Visual } from "@/lib/board";
 import { nameOf } from "@/lib/format";
 import type { Approval, Jack, LineView } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(2)}%`;
 const at = (x: number, y: number) => ({ left: pct(x, W), top: pct(y, H) });
 const CENTRED = "absolute -translate-x-1/2 -translate-y-1/2";
-const PLATE = "flex items-center gap-[9px] rounded-md border bg-card px-3 py-1.5 shadow-[inset_0_1px_0_rgba(244,213,141,.16),0_4px_10px_rgba(0,0,0,.5)] whitespace-nowrap";
-const DASHED = "flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md border border-dashed border-brass bg-card/85 px-3 text-[13px] font-semibold text-gilt no-underline hover:bg-walnut hover:text-gilt";
+const PLATE = "flex min-h-[34px] items-center gap-[7px] rounded-md border bg-card px-[9px] py-[3px] shadow-[inset_0_1px_0_rgba(244,213,141,.16),0_4px_10px_rgba(0,0,0,.5)] whitespace-nowrap";
+const DASHED = "flex min-h-[30px] items-center gap-[5px] whitespace-nowrap rounded-md border border-dashed border-brass bg-card/85 px-[9px] text-xs font-semibold text-gilt no-underline hover:bg-walnut hover:text-gilt";
 const LAMP: Record<"live" | "waiting" | "possessed", string> = { live: COLOR.live, waiting: COLOR.waiting, possessed: COLOR.possessed };
 
 export interface BoardProps {
@@ -42,25 +42,47 @@ export function callerSub(lines: readonly LineView[]): string {
   return parts.join(" · ") || "no lines";
 }
 
+/** The rendered width of the board face, re-measured on resize (undefined until the first measure, e.g. in tests without layout). */
+export function useFaceWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const w = el.getBoundingClientRect().width;
+      setWidth(w > 0 ? Math.round(w) : undefined);
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, width };
+}
+
 export function Board({ agents, jacks, lines, approvals, ringing, activity, selectedId, onSelect, focus, onFocus, onWhitelist, onList }: BoardProps) {
-  const layout = useMemo(() => layoutBoard(agents, lines, activity), [agents, lines, activity]);
+  const { ref: faceRef, width: faceWidth } = useFaceWidth();
+  const sizes = useMemo(() => boxSizes(faceWidth), [faceWidth]);
+  const layout = useMemo(() => layoutBoard(agents, lines, activity, sizes), [agents, lines, activity, sizes]);
   const focusId = focus;
   // dimmed cords first, the focused agent's on top
   const drawn = useMemo(() => [...layout.cords].sort((a, b) => Number(a.line.to === focusId) - Number(b.line.to === focusId)), [layout.cords, focusId]);
   const tagged = useMemo(() => layout.cords.filter((c) => c.line.to === focusId), [layout.cords, focusId]);
-  const tags = useMemo(() => placeTags(tagged.map((c) => ({ id: c.line.id, fx: c.fx, tx: c.tx })), layout.obstacles), [tagged, layout.obstacles]);
+  const tags = useMemo(() => placeTags(tagged.map((c) => ({ id: c.line.id, fx: c.fx, tx: c.tx })), layout.obstacles, sizes.tag), [tagged, layout.obstacles, sizes.tag]);
 
   return (
     <div className="overflow-x-auto rounded-[14px]">
-        <div data-testid="board-face" className="relative aspect-[1100/460] min-w-[880px] rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_18px_40px_rgba(0,0,0,.6),inset_0_0_120px_rgba(0,0,0,.5)]">
+        <div ref={faceRef} data-testid="board-face" className="relative aspect-[1100/460] min-w-[620px] rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_18px_40px_rgba(0,0,0,.6),inset_0_0_120px_rgba(0,0,0,.5)]">
           <Defs />
           <Screws />
           <svg aria-hidden="true" width="150" height="150" viewBox="0 0 150 150" className="pointer-events-none absolute left-0 top-0 fill-none" stroke="rgba(237,227,204,.2)" strokeWidth="1"><path d={WEB} /></svg>
           <svg aria-hidden="true" width="120" height="120" viewBox="0 0 150 150" className="pointer-events-none absolute right-0 top-0 -scale-x-100 fill-none" stroke="rgba(237,227,204,.2)" strokeWidth="1.2"><path d={WEB} /></svg>
-          <span className="absolute left-[3.5%] top-[3.2%] font-engraved text-[13px] font-bold tracking-[0.22em] text-muted">Agents · they answer</span>
-          <span className="absolute bottom-[3.2%] left-[3.5%] font-engraved text-[13px] font-bold tracking-[0.22em] text-muted">Callers · they ask</span>
-          <span className="absolute bottom-[3.2%] right-[3.5%] font-engraved text-[13px] font-bold tracking-[0.22em] text-faint">Spirit telephone · est. 1920</span>
-          <span aria-hidden="true" style={at(905, 229)} className="sp-flicker-slow absolute -translate-x-1/2 -translate-y-1/2 -rotate-[5deg] whitespace-nowrap text-center font-typewriter text-[13px] leading-normal text-ecto/60 [text-shadow:0_0_12px_rgba(139,255,203,.5)]">
+          <span className="absolute left-[3.5%] top-[3.2%] font-engraved text-[11px] font-bold tracking-[0.22em] text-muted">Agents · they answer</span>
+          <span className="absolute bottom-[3.2%] left-[3.5%] font-engraved text-[11px] font-bold tracking-[0.22em] text-muted">Callers · they ask</span>
+          <span className="absolute bottom-[3.2%] right-[3.5%] font-engraved text-[11px] font-bold tracking-[0.22em] text-faint">Spirit telephone · est. 1920</span>
+          <span aria-hidden="true" style={at(905, 229)} className="sp-flicker-slow absolute -translate-x-1/2 -translate-y-1/2 -rotate-[5deg] whitespace-nowrap text-center font-typewriter text-[11px] leading-normal text-ecto/60 [text-shadow:0_0_12px_rgba(139,255,203,.5)]">
             No operator on duty.<br />The board runs itself.
           </span>
 
@@ -89,15 +111,15 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
                   aria-label={`${a.name}, ${agentSub(a)}, ${mine} ${mine === 1 ? "line" : "lines"}. Focus its cords.`}
                   onClick={() => onFocus(a.id)}
                   style={{ ...at(x, ROW_Y.agentName), opacity: on ? 1 : 0.75 }}
-                  className={cn(CENTRED, PLATE, "min-h-11 cursor-pointer text-left", on ? "border-ecto shadow-[0_0_0_1px_#8BFFCB,0_0_22px_rgba(139,255,203,.35)]" : "border-brass-edge")}
+                  className={cn(CENTRED, PLATE, "cursor-pointer text-left", on ? "border-ecto shadow-[0_0_0_1px_#8BFFCB,0_0_22px_rgba(139,255,203,.35)]" : "border-brass-edge")}
                 >
-                  <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", ringing.has(a.id) ? "sp-flicker-fast" : "sp-flicker")} style={{ background: LAMP[lamp], boxShadow: `0 0 12px ${LAMP[lamp]}` }} />
+                  <span aria-hidden="true" className={cn("rounded-full", ringing.has(a.id) ? "sp-flicker-fast" : "sp-flicker", "h-2 w-2")} style={{ background: LAMP[lamp], boxShadow: `0 0 12px ${LAMP[lamp]}` }} />
                   <span className="flex flex-col gap-px">
-                    <span className="font-engraved text-lg font-bold leading-[1.1] tracking-[0.06em] text-gilt">{a.name}</span>
-                    <span className="text-[11px] text-muted">{agentSub(a)}</span>
+                    <span className="font-engraved text-[15px] font-bold leading-[1.1] tracking-[0.06em] text-gilt">{a.name}</span>
+                    <span className="text-[10.5px] text-muted">{agentSub(a)}</span>
                   </span>
                 </button>
-                <span aria-hidden="true" className={cn(CENTRED, "socket h-[46px] w-[46px]")} style={{ ...at(x, ROW_Y.agentSocket), opacity: on ? 1 : 0.75 }} />
+                <span aria-hidden="true" className={cn(CENTRED, "socket h-9 w-9")} style={{ ...at(x, ROW_Y.agentSocket), opacity: on ? 1 : 0.75 }} />
               </div>
             );
           })}
@@ -105,7 +127,7 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
             <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={2.6} />
             Plug in
           </Link>
-          <span aria-hidden="true" className={cn(CENTRED, "box-border h-11 w-11 rounded-full border-2 border-dashed border-brass-edge bg-[#0C0806]")} style={at(layout.spareAgentX, ROW_Y.agentSocket)} />
+          <span aria-hidden="true" className={cn(CENTRED, "box-border h-[34px] w-[34px] rounded-full border-2 border-dashed border-brass-edge bg-[#0C0806]")} style={at(layout.spareAgentX, ROW_Y.agentSocket)} />
 
           {tagged.map((c) => {
             const p = tags.get(c.line.id);
@@ -123,9 +145,9 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
                 aria-label={`${from} to ${to} line, ${WORD[c.visual]}. Show its line.`}
                 onClick={() => onSelect(c.line)}
                 style={{ ...at(p.x, p.y), transform: `translate(-50%, -50%) rotate(${p.rot}deg)` }}
-                className="absolute z-10 flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-1"
+                className="absolute z-10 flex min-h-[26px] cursor-pointer items-center border-0 bg-transparent p-0"
               >
-                <span className="flex items-center gap-2 whitespace-nowrap rounded-[4px_14px_14px_4px] bg-parchment py-1.5 pl-[9px] pr-3 font-typewriter text-[13px] text-ink" style={{ boxShadow: on ? `0 0 0 3px ${COLOR[c.visual]}, 0 0 24px ${COLOR[c.visual]}` : "0 6px 14px rgba(0,0,0,.55)" }}>
+                <span className="flex items-center gap-2 whitespace-nowrap rounded-[4px_14px_14px_4px] bg-parchment py-1 pl-[7px] pr-[9px] font-typewriter text-xs text-ink" style={{ boxShadow: on ? `0 0 0 3px ${COLOR[c.visual]}, 0 0 24px ${COLOR[c.visual]}` : "0 6px 14px rgba(0,0,0,.55)" }}>
                   <span aria-hidden="true" className="h-[9px] w-[9px] rounded-full bg-soot" style={{ boxShadow: `inset 0 0 0 2px ${COLOR[c.visual]}` }} />
                   <Arrowed text={`${from} → ${to}`} />
                 </span>
@@ -139,12 +161,12 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
             const o = callerDim(focusId, c.lines);
             return (
               <div key={c.jack} data-testid="caller" data-caller={c.jack}>
-                <span aria-hidden="true" className={cn(CENTRED, "socket h-[46px] w-[46px]")} style={{ ...at(c.x, ROW_Y.callerSocket), opacity: o }} />
+                <span aria-hidden="true" className={cn(CENTRED, "socket h-9 w-9")} style={{ ...at(c.x, ROW_Y.callerSocket), opacity: o }} />
                 <span className={cn(CENTRED, PLATE, "border-brass-edge")} style={{ ...at(c.x, ROW_Y.callerName), opacity: o }}>
-                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: LAMP[lamp], boxShadow: `0 0 12px ${LAMP[lamp]}` }} />
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: LAMP[lamp], boxShadow: `0 0 12px ${LAMP[lamp]}` }} />
                   <span className="flex flex-col gap-px">
-                    <span className="font-engraved text-lg font-bold leading-[1.1] tracking-[0.06em] text-gilt">{j?.name ?? c.jack}</span>
-                    <span className="text-[11px] text-muted">{callerSub(c.lines)}</span>
+                    <span className="font-engraved text-[15px] font-bold leading-[1.1] tracking-[0.06em] text-gilt">{j?.name ?? c.jack}</span>
+                    <span className="text-[10.5px] text-muted">{callerSub(c.lines)}</span>
                   </span>
                 </span>
               </div>
@@ -152,17 +174,17 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
           })}
           {layout.overflow && (
             <div>
-              <span aria-hidden="true" className={cn(CENTRED, "socket h-[46px] w-[46px]")} style={at(layout.overflow.x, ROW_Y.callerSocket)} />
-              <button type="button" onClick={onList} aria-label={`${layout.overflow.jacks.length} more callers. Open the list.`} className={cn(CENTRED, PLATE, "min-h-11 cursor-pointer border-brass text-left")} style={at(layout.overflow.x, ROW_Y.callerName)}>
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-brass shadow-[0_0_12px_#C9A45C]" />
+              <span aria-hidden="true" className={cn(CENTRED, "socket h-9 w-9")} style={at(layout.overflow.x, ROW_Y.callerSocket)} />
+              <button type="button" onClick={onList} aria-label={`${layout.overflow.jacks.length} more callers. Open the list.`} className={cn(CENTRED, PLATE, "cursor-pointer border-brass text-left")} style={at(layout.overflow.x, ROW_Y.callerName)}>
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brass shadow-[0_0_12px_#C9A45C]" />
                 <span className="flex flex-col gap-px">
-                  <span className="font-engraved text-lg font-bold leading-[1.1] tracking-[0.06em] text-gilt">+{layout.overflow.jacks.length} more</span>
-                  <span className="text-[11px] text-muted">Open the list</span>
+                  <span className="font-engraved text-[15px] font-bold leading-[1.1] tracking-[0.06em] text-gilt">+{layout.overflow.jacks.length} more</span>
+                  <span className="text-[10.5px] text-muted">Open the list</span>
                 </span>
               </button>
             </div>
           )}
-          <span aria-hidden="true" className={cn(CENTRED, "box-border h-11 w-11 rounded-full border-2 border-dashed border-brass-edge bg-[#0C0806]")} style={at(layout.whitelistX, ROW_Y.callerSocket)} />
+          <span aria-hidden="true" className={cn(CENTRED, "box-border h-[34px] w-[34px] rounded-full border-2 border-dashed border-brass-edge bg-[#0C0806]")} style={at(layout.whitelistX, ROW_Y.callerSocket)} />
           <button type="button" onClick={onWhitelist} className={cn(CENTRED, DASHED)} style={at(layout.whitelistX, ROW_Y.callerName)}>
             <Plus aria-hidden className="h-3.5 w-3.5" strokeWidth={2.6} />
             Whitelist

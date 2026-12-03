@@ -28,13 +28,13 @@ const METER = { OPEN: "#8BFFCB", REQUESTED: "#FFB547", POSSESSED: "#FF5A6A", DEA
 export function Whitelist({ agent, rows, jacks, selectedKey, onSelect, onWhitelist }: WhitelistProps) {
   const name = agent?.name ?? "the agent";
   return (
-    <section aria-labelledby="whitelist-title" className="flex min-w-0 flex-[2_1_300px] flex-col gap-3.5 rounded-[18px] border border-line bg-card p-6">
-      <span className="eyebrow !text-sm !tracking-[0.18em]">Whitelist</span>
-      <h2 id="whitelist-title" className="m-0 font-engraved text-[22px] font-bold tracking-[0.06em] text-gilt [overflow-wrap:anywhere]">
+    <section aria-labelledby="whitelist-title" className="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-line bg-card px-4 py-3.5">
+      <span className="eyebrow">Whitelist</span>
+      <h2 id="whitelist-title" className="m-0 font-engraved text-base font-bold tracking-[0.06em] text-gilt [overflow-wrap:anywhere]">
         Who may ring {name}
       </h2>
-      {rows.length === 0 && <p className="m-0 text-sm text-body">No one may ring {name} yet.</p>}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {rows.length === 0 && <p className="m-0 text-[13px] text-body">No one may ring {name} yet.</p>}
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {rows.map((l) => {
           const key = cellKey(l.from, l.to);
           const on = key === selectedKey;
@@ -50,25 +50,23 @@ export function Whitelist({ agent, rows, jacks, selectedKey, onSelect, onWhiteli
                 aria-pressed={on}
                 onClick={() => onSelect(key)}
                 style={{ boxShadow: on ? "inset 0 0 0 2px #F4D58D" : undefined }}
-                className={cn("flex min-h-[52px] w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-line px-3 py-2 text-left hover:bg-walnut", on ? "bg-walnut" : "bg-[#1F140D]")}
+                className={cn("relative flex min-h-[38px] w-full cursor-pointer items-center gap-2 rounded-[9px] border border-line px-2.5 pb-2 pt-[5px] text-left hover:bg-walnut", on ? "bg-walnut" : "bg-[#1F140D]")}
               >
-                <BayLamp lamp={lampOf(l)} className="!h-2.5 !w-2.5" />
-                <span className="min-w-0 flex-1 basis-24 text-[15px] font-semibold text-parchment">
+                <BayLamp lamp={lampOf(l)} className="!h-2.5 !w-2.5 shrink-0" />
+                <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[13px] font-semibold text-parchment">
                   <Arrowed text={`${nameOf(jacks, l.from)} → ${nameOf(jacks, l.to)}`} />
                 </span>
-                <StatusChip status={l.status} />
-                <span className="flex w-[92px] flex-col gap-[3px] text-right text-[11px] text-muted">
-                  <span>{text}</span>
-                  <span role="meter" aria-label={`Bits left on ${nameOf(jacks, l.from)} to ${nameOf(jacks, l.to)}`} aria-valuemin={0} aria-valuemax={l.budgetMillibits} aria-valuenow={Math.min(l.bitsLeftMillibits, l.budgetMillibits)} aria-valuetext={`${text} bits`} className="block h-[5px] overflow-hidden rounded-[3px] bg-[#3B2716]">
-                    <span className="block h-full rounded-[3px]" style={{ width: `${pct}%`, background: METER[l.status] }} />
-                  </span>
+                <StatusChip status={l.status} className="!px-[7px] !py-0 !text-[11px] min-h-5" />
+                <span className="whitespace-nowrap text-[11px] text-muted">{text}</span>
+                <span role="meter" aria-label={`Bits left on ${nameOf(jacks, l.from)} to ${nameOf(jacks, l.to)}`} aria-valuemin={0} aria-valuemax={l.budgetMillibits} aria-valuenow={Math.min(l.bitsLeftMillibits, l.budgetMillibits)} aria-valuetext={`${text} bits`} className="absolute inset-x-2.5 bottom-1 block h-0.5 overflow-hidden rounded-sm bg-[#3B2716]">
+                  <span className="block h-full" style={{ width: `${pct}%`, background: METER[l.status] }} />
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <button type="button" onClick={onWhitelist} className="flex min-h-[46px] items-center justify-center rounded-[10px] border border-dashed border-brass-edge text-sm font-semibold text-gilt hover:bg-walnut">
+      <button type="button" onClick={onWhitelist} className="flex min-h-[34px] items-center justify-center rounded-[9px] border border-dashed border-brass-edge text-[13px] font-semibold text-gilt hover:bg-walnut">
         + Whitelist a caller
       </button>
     </section>

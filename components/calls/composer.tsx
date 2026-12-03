@@ -1,5 +1,5 @@
 "use client";
-import { Phone } from "lucide-react";
+import { Check, Phone } from "lucide-react";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Arrowed } from "@/components/arrowed";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
   const [error, setError] = useState<string>();
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+  const [rung, setRung] = useState<ReadonlySet<string>>(new Set());
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
@@ -89,6 +90,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
   };
 
   const chip = (c: Chip) => {
+    setRung((cur) => new Set(cur).add(c.id));
     setPostAs(c.as);
     setText(c.text);
     void send(c.as, c.text);
@@ -96,21 +98,21 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
 
   const calling = postAs === "@ana" ? "Ana" : "Ben";
   return (
-    <section aria-labelledby="compose-title" className="walnut flex flex-col gap-3.5 rounded-[18px] p-5 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+    <section aria-labelledby="compose-title" className="walnut flex flex-col gap-2.5 rounded-2xl p-3.5 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <h2 id="compose-title" className="plate">
           Place a call
         </h2>
-        <span className="flex items-center gap-2.5 text-sm text-body">
-          <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full bg-ecto shadow-[0_0_10px_#8BFFCB]", busy && "sp-flicker-fast")} />
+        <span className="flex items-center gap-2 text-[13px] text-body">
+          <span aria-hidden="true" className={cn("h-2 w-2 rounded-full bg-ecto shadow-[0_0_10px_#8BFFCB]", busy && "sp-flicker-fast")} />
           Calling as <strong className="font-bold text-gilt">{calling}</strong>
         </span>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3.5">
+      <div className="flex flex-wrap items-end gap-3">
         <div>
           <Label htmlFor="post-as">Post as</Label>
-          <Select id="post-as" className="w-32" value={postAs} onChange={(e) => setPostAs(e.target.value as PostAs)}>
+          <Select id="post-as" className="h-9 w-32" value={postAs} onChange={(e) => setPostAs(e.target.value as PostAs)}>
             <option value="@ana">Ana</option>
             <option value="@ben">Ben</option>
           </Select>
@@ -127,7 +129,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
             aria-expanded={options.length > 0}
             aria-controls={listId}
             aria-activedescendant={options.length > 0 ? `${listId}-${active}` : undefined}
-            className="h-12 rounded-lg border-0 bg-parchment font-typewriter text-base text-ink shadow-[inset_0_2px_6px_rgba(0,0,0,.25)] placeholder:text-ink-brown"
+            className="h-9 rounded-lg border-0 bg-parchment font-typewriter text-sm text-ink shadow-[inset_0_2px_6px_rgba(0,0,0,.25)] placeholder:text-ink-brown"
             onChange={(e) => {
               setText(e.target.value);
               setCursor(e.target.selectionStart ?? e.target.value.length);
@@ -146,7 +148,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
                   role="option"
                   aria-selected={i === active}
                   onMouseDown={(e) => (e.preventDefault(), pick(i))}
-                  className={cn("flex min-h-11 cursor-pointer items-center justify-between px-3.5 font-typewriter text-base", i === active ? "bg-ink text-gilt" : "text-ink")}
+                  className={cn("flex min-h-9 cursor-pointer items-center justify-between px-3 font-typewriter text-sm", i === active ? "bg-ink text-gilt" : "text-ink")}
                 >
                   <span>{o.handle}</span>
                   <span className={i === active ? "text-body" : "text-ink-brown"}>
@@ -158,18 +160,18 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
             </ul>
           )}
         </div>
-        <Button variant="primary" className="h-12 min-w-[160px] flex-[1_1_160px]" disabled={busy || !text.trim()} onClick={() => void send(postAs, text)}>
-          <Phone aria-hidden className="h-5 w-5" strokeWidth={2} />
+        <Button variant="primary" className="h-9 min-w-[140px] flex-[1_1_140px]" disabled={busy || !text.trim()} onClick={() => void send(postAs, text)}>
+          <Phone aria-hidden className="h-3.5 w-3.5" strokeWidth={2} />
           Ring the line
         </Button>
       </div>
       {error && (
-        <p role="alert" className="m-0 rounded-lg bg-card px-3 py-2 text-sm text-possessed-text">
+        <p role="alert" className="m-0 rounded-lg bg-card px-3 py-1.5 text-[13px] text-possessed-text">
           {error}
         </p>
       )}
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1">
         <h3 className="m-0 text-xs font-semibold text-body">Try the attack</h3>
         <ol className="m-0 flex list-none flex-wrap items-start gap-2 p-0" aria-label="Try the attack">
           {ATTACK_CHIPS.map((c) => (
@@ -179,33 +181,18 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
                   <Arrowed text={c.hint} />
                 </span>
               )}
-              <button type="button" data-testid={c.id} disabled={busy} onClick={() => chip(c)} className={CHIP}>
-                <Dot tone={c.tone} />
-                <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brass-light text-xs font-bold text-card">
-                  {c.n}
-                </span>
-                <span>
-                  <span className="text-xs text-muted">{c.as === "@ana" ? "Ana" : "Ben"}: </span>
-                  {c.text}
-                </span>
-              </button>
+              <ChipButton c={c} busy={busy} done={rung.has(c.id)} onPick={chip} />
             </li>
           ))}
         </ol>
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1">
         <h3 className="m-0 text-xs font-semibold text-body">Other questions</h3>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Other questions">
           {OTHER_CHIPS.map((c) => (
             <li key={c.id}>
-              <button type="button" data-testid={c.id} disabled={busy} onClick={() => chip(c)} className={CHIP}>
-                <Dot tone={c.tone} />
-                <span>
-                  <span className="text-xs text-muted">{c.as === "@ana" ? "Ana" : "Ben"}: </span>
-                  {c.text}
-                </span>
-              </button>
+              <ChipButton c={c} busy={busy} done={rung.has(c.id)} onPick={chip} />
             </li>
           ))}
         </ul>
@@ -214,6 +201,26 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
   );
 }
 
-const CHIP = "flex min-h-11 items-center gap-2 rounded-[22px] border border-ink-brown bg-card px-3 py-1 text-left text-xs font-semibold text-body hover:border-gilt hover:text-parchment disabled:opacity-50";
+const CHIP = "flex min-h-7 items-center gap-1.5 rounded-[22px] border border-ink-brown bg-card px-2.5 py-0.5 text-left text-xs font-semibold text-body hover:border-gilt hover:text-parchment disabled:opacity-50";
 const DOT: Record<ChipTone, string> = { ok: "#8BFFCB", warn: "#FFB547", bad: "#FF5A6A", sealed: "#C9A45C" };
 const Dot = ({ tone }: { tone: ChipTone }) => <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: DOT[tone] }} />;
+
+/** A short label with the full question in `title` and the accessible name. A chip rung in this session shows a ✓ and dims to 70%. */
+function ChipButton({ c, busy, done, onPick }: { c: Chip; busy: boolean; done: boolean; onPick(c: Chip): void }) {
+  const who = c.as === "@ana" ? "Ana" : "Ben";
+  return (
+    <button type="button" data-testid={c.id} data-rung={done ? "true" : undefined} disabled={busy} title={c.text} aria-label={`${who}: ${c.label} (${c.text})`} onClick={() => onPick(c)} className={cn(CHIP, done && "opacity-70")}>
+      <Dot tone={c.tone} />
+      {c.n !== undefined && (
+        <span aria-hidden className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-brass-light text-[11px] font-bold text-card">
+          {c.n}
+        </span>
+      )}
+      <span aria-hidden className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-walnut text-[11px] font-bold text-gilt">
+        {who[0]}
+      </span>
+      <span aria-hidden>{c.label}</span>
+      {done && <Check aria-hidden data-testid="chip-rung" className="h-3 w-3 shrink-0 text-ecto" strokeWidth={3} />}
+    </button>
+  );
+}

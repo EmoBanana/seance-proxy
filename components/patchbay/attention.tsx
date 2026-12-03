@@ -14,7 +14,7 @@ export function attentionOf(requests: readonly LineView[], owns: readonly string
 /** The amber pill above the bay. Clicking it selects the first waiting cell. */
 export function Attention({ count, first, onPick }: { count: number; first: string; onPick(): void }) {
   return (
-    <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center gap-2.5 self-start rounded-full border border-[#8A5A1A] bg-[#221405] px-[18px] text-sm text-parchment hover:border-amber">
+    <button type="button" onClick={onPick} className="inline-flex min-h-8 items-center gap-2 self-start rounded-full border border-[#8A5A1A] bg-[#221405] px-3.5 text-[13px] text-parchment hover:border-amber">
       <span aria-hidden="true" className="sp-flicker h-2.5 w-2.5 rounded-full bg-amber shadow-[0_0_12px_#FFB547]" />
       <strong className="font-bold text-amber">{count} waiting for you</strong>
       <span>{first}</span>
