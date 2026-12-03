@@ -19,11 +19,14 @@ export function Step({ n, title, children, id }: { n: number; title: string; chi
   );
 }
 
-export const Field = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
-  <label className={cn("flex min-w-[200px] flex-[1_1_200px] flex-col gap-1 text-xs font-semibold text-body", className)}>
-    {label}
-    {children}
-  </label>
+export const Field = ({ label, children, className, error }: { label: string; children: ReactNode; className?: string; error?: string | undefined }) => (
+  <div className={cn("flex min-w-[200px] flex-[1_1_200px] flex-col gap-1", className)}>
+    <label className="flex flex-col gap-1 text-xs font-semibold text-body">
+      {label}
+      {children}
+    </label>
+    {error && <p className="m-0 text-xs font-normal text-possessed-text">{error}</p>}
+  </div>
 );
 
 export const FIELD = "h-9 w-full rounded-lg border border-ink-brown bg-soot px-3 text-sm text-parchment placeholder:text-faint";

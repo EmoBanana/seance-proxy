@@ -161,17 +161,38 @@ export function repliesOf(questions: readonly Template[]): string[] {
   return [...out];
 }
 
+export type FieldKey = "handle" | "owner" | "name";
 export interface Issues {
   /** Per secret key: what is wrong with its floor. */
   floors: Record<string, string>;
+  /** Per field on the nameplate step: what is wrong, in plain words. */
+  fields: Partial<Record<FieldKey, string>>;
   general: string[];
 }
 
+export const FIELD_MESSAGE: Record<FieldKey, string> = {
+  handle: "Start with @, then letters, digits, - or _ (like @finops).",
+  owner: "Pick an owner like @finops.",
+  name: "Give the jack a name.",
+};
+const HANDLE = /^@[A-Za-z0-9_-]+$/;
+
+/** Plain words for one schema message, by where it points. Raw schema text never reaches the page. */
+const plainPolicyIssue = (raw: string): { field?: FieldKey; text?: string } => {
+  const path = raw.split(":")[0] ?? "";
+  if (path === "owner") return { field: "owner" };
+  if (path.startsWith("secrets")) return { text: "A secret needs a file, a column, a range and a floor." };
+  if (path.startsWith("questions")) return { text: "A question needs its words, a topic and its replies." };
+  if (path.startsWith("modelReads") || path.startsWith("codeOnly")) return { text: "Check the file names: plain names only, no folders." };
+  return { text: "Something in the vault needs another look." };
+};
+
 /** Floor rules and the schema, in words. An empty result means the files can be committed. */
 export function validateState(s: BuilderState): Issues {
-  const issues: Issues = { floors: {}, general: [] };
-  if (!/^@[A-Za-z0-9_-]+$/.test(s.handle)) issues.general.push("The jack handle needs an @ and letters, digits, - or _.");
-  if (!s.name.trim()) issues.general.push("Give the jack a name.");
+  const issues: Issues = { floors: {}, fields: {}, general: [] };
+  if (!HANDLE.test(s.handle)) issues.fields.handle = FIELD_MESSAGE.handle;
+  if (!s.name.trim()) issues.fields.name = FIELD_MESSAGE.name;
+  if (s.type === "vault" && !HANDLE.test(s.owner)) issues.fields.owner = FIELD_MESSAGE.owner;
   for (const x of s.secrets) {
     const range = x.hi - x.lo + 1;
     if (!Number.isInteger(x.floor) || x.floor <= 0) issues.floors[x.key] = "The floor must be greater than 0.";
@@ -184,9 +205,25 @@ export function validateState(s: BuilderState): Issues {
   }
   if (s.type === "vault") {
     const v = validatePolicy(buildPolicy(s));
-    if (!v.ok) issues.general.push(...v.issues.filter((i) => !/need hi - lo \+ 1 >= floor > 0/.test(i)));
+    if (!v.ok) {
+      for (const raw of v.issues.filter((i) => !/need hi - lo \+ 1 >= floor > 0/.test(i))) {
+        const { field, text } = plainPolicyIssue(raw);
+        if (field) issues.fields[field] ??= FIELD_MESSAGE[field];
+        else if (text && !issues.general.includes(text)) issues.general.push(text);
+      }
+    }
   }
   return issues;
 }
 
-export const isClean = (i: Issues): boolean => i.general.length === 0 && Object.keys(i.floors).length === 0;
+/** The issues to show now: a field's only once it was touched or the person pressed Next or Download. */
+export function shownIssues(i: Issues, touched: ReadonlySet<string>, submitted: boolean): { fields: Issues["fields"]; floors: Issues["floors"]; general: string[] } {
+  const show = (k: string) => submitted || touched.has(k);
+  const fields: Issues["fields"] = {};
+  for (const k of Object.keys(i.fields) as FieldKey[]) if (show(k)) fields[k] = i.fields[k]!;
+  const floors: Issues["floors"] = {};
+  for (const k of Object.keys(i.floors)) if (show(`floor:${k}`)) floors[k] = i.floors[k]!;
+  return { fields, floors, general: submitted ? i.general : [] };
+}
+
+export const isClean = (i: Issues): boolean => i.general.length === 0 && Object.keys(i.floors).length === 0 && Object.keys(i.fields).length === 0;

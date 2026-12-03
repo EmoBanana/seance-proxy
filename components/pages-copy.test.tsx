@@ -131,11 +131,10 @@ describe("no copy names the stack or the environment", () => {
     window.localStorage.setItem("seance.viewer", "@finops");
     renderApp(<SettingsPage />, b);
     await screen.findByText("Demo controls");
-    await waitFor(() => expect(screen.getByTestId("provider")).toHaveTextContent("gemini"));
-    expect(screen.getByTestId("model-names")).toHaveAttribute("data-provider-id");
+    await waitFor(() => expect(screen.getByTestId("provider")).toHaveTextContent("Hosted model"));
+    expect(screen.getByTestId("provider")).toHaveTextContent("Hosted model · gemma-4-26b-a4b-it · ready");
+    expect(screen.getByTestId("provider")).toHaveAttribute("data-provider-id");
     expect(screen.getByTestId("provider")).toHaveClass("text-xs", "text-muted");
-    const ids = Array.from(document.querySelectorAll("[data-provider-id]")).map((n) => n.textContent ?? "");
-    expect(ids.some((t) => /gemini/i.test(t))).toBe(true);
   });
 });
 
