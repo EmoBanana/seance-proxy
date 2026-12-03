@@ -11,7 +11,7 @@ export function Wordmark({ compact }: { compact?: boolean }) {
         <path d="M20 14 C 15 9, 23 6, 19 2" stroke="#8BFFCB" />
         <path d="M9 31 L 15 25 M31 31 L 25 25" />
       </svg>
-      <span className="whitespace-nowrap font-display text-2xl leading-none text-brass-light">Séance Proxy</span>
+      <span className="whitespace-nowrap font-display text-2xl leading-none max-[819px]:text-xl text-brass-light">Séance Proxy</span>
     </Link>
   );
 }

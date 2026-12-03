@@ -36,7 +36,7 @@ flowchart TD
 - **Look** (`cellLook`): OPEN `{ size 16, fill ecto, glow }`, REQUESTED `{ size 17, ring amber 3px, flicker }`, POSSESSED `{ size 18, red, mark ×, glow }`, DEAD `{ size 10, slate }`, CLOSED and empty `{ size 0 }`. At scale (more than 6 columns or rows) sockets shrink to 28 px and the cores to 12, 13, 14 and 10 px as in the Scale mockup.
 - **Lamps**: a column or row lamp is the worst status of its lines: possessed, then waiting (a requested line, or a familiar approval waiting for the viewer on that column), then live; no lines gives a muted lamp. A column whose jack is the target of a pending call (`state.pendingCalls`) gets `ringing`, which flickers fast.
 - **Default selection**: the first request the viewer may decide (`decidable`), else the first familiar approval (the cell of its `from` and `to`, an empty cell when the pair has no line), else the line with the latest activity (`activity` from `/api/calls` `updatedAt`, else `approvedAt`), else the first cell. The user's own choice overrides it until it disappears from the grid.
-- **Filters**: `matchesFilter(filter, status)`: All matches everything, Live matches OPEN, Waiting REQUESTED, Possessed POSSESSED; empty cells never match a non-All filter (dimmed). `matchesSearch(q, jack)` is a case-insensitive substring match on name, id and tags, for jacks and callers; a row or column that does not match is removed, and a row that has a matching column is kept only if it has any cell in a kept column.
+- **Filters**: `matchesFilter(filter, line)`: All matches everything, Live matches OPEN, Waiting REQUESTED, Possessed POSSESSED; empty cells never match a non-All filter (dimmed). `matchesSearch(q, jack)` is a case-insensitive substring match on name, id and tags. `searchBay` keeps the columns and rows that match; when only one side matches anything the other side is kept whole (typing a team keeps every caller); when neither matches nothing is left ("Nobody answers to that name.").
 - **Roving**: `moveFocus(pos, key, rows, cols, skip)` moves one cell with the arrow keys, Home and End to the ends of the row, and skips self cells. Wrapping is off.
 - **Cost line**: "21.67 of 24 bits left · each reply spends 2.32" from `trimBits(bitsLeft)`, `trimBits(budgetBits)` and `costBits(allowedAnswers.length)`.
 
@@ -58,6 +58,9 @@ flowchart TD
 - Audit log: `ChainBadge` becomes 96 px with the check button beside it on the same row as the title; filters and CSV on one line.
 
 ## Decisions on points the spec leaves open
+
+- **"At most one sentence"**: the Switchboard sentence is given verbatim by the spec and holds two short sentences (15 words). The page-pattern test therefore checks one line of at most 16 words, not the punctuation.
+- **Mobile menu**: under 820 px the side menu is one compact band (wordmark and Plug in an agent, a scrolling row of links, Viewing as) so the patch bay starts near the top of a 390 px screen.
 
 - **Viewer row for non-people**: only a viewer of kind `person` gets an own row. Teams answer, they do not ask.
 - **Closed lines**: they keep a `line-row` with the word Closed and an empty socket, so the status words in the spec stay reachable; the panel shows the line with no actions.

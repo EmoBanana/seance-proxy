@@ -20,10 +20,10 @@ const GILT = "border-gilt";
 const EDGE = "border-brass-edge";
 
 const LEGEND = [
-  { label: "Live", dot: <span className="h-3 w-3 rounded-full bg-ecto shadow-[0_0_8px_#8BFFCB]" /> },
-  { label: "Waiting", dot: <span className="box-border h-3 w-3 rounded-full border-[3px] border-amber" /> },
+  { label: "Live", dot: <span className="block h-3 w-3 rounded-full bg-ecto shadow-[0_0_8px_#8BFFCB]" /> },
+  { label: "Waiting", dot: <span className="block box-border h-3 w-3 rounded-full" style={{ border: "3px solid #FFB547" }} /> },
   { label: "Possessed", dot: <span className="grid h-[13px] w-[13px] place-items-center rounded-full bg-possessed text-[10px] font-bold leading-none text-soot">×</span> },
-  { label: "Dead", dot: <span className="h-[9px] w-[9px] rounded-full bg-dead" /> },
+  { label: "Dead", dot: <span className="block h-[9px] w-[9px] rounded-full bg-dead" /> },
 ];
 
 /** The walnut cabinet: a plate, a legend and the grid of brass jacks. Columns answer, rows ask, each cell is one line. */
@@ -57,7 +57,7 @@ export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: Patch
   };
 
   const rowW = dense ? 132 : 150;
-  const colMin = dense ? 72 : 88;
+  const colMin = 88;
   const plusW = dense ? 92 : 112;
   const template = `${rowW}px repeat(${cols}, minmax(${colMin}px, 1fr)) ${plusW}px`;
   const minWidth = rowW + cols * colMin + plusW + (cols + 1) * 6 + 28;
@@ -102,7 +102,7 @@ export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: Patch
             <span key={c.id} data-testid="bay-column" data-jack={c.id} className={cn("sticky z-[4] flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border bg-card px-1.5 py-2 text-center", c.id === selCol ? GILT : EDGE)} style={{ top: headTop }}>
               <span className="flex max-w-full items-center gap-1.5">
                 <BayLamp lamp={c.lamp} ringing={c.ringing} />
-                <span className="min-w-0 break-words font-engraved text-base font-bold leading-tight tracking-[0.04em] text-gilt">{c.name}</span>
+                <span className={cn("min-w-0 font-engraved font-bold leading-tight text-gilt", dense ? "text-xs tracking-normal" : "text-base tracking-[0.04em]")}>{c.name}</span>
               </span>
               <span className="text-[11px] text-muted">{c.kind}</span>
             </span>
