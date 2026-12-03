@@ -23,12 +23,12 @@ function useSave(fn: () => Promise<void>) {
 const Msg = ({ error, saved }: { error: string | undefined; saved: boolean }) => (
   <>
     {error && (
-      <p role="alert" className="mt-1 text-sm text-red">
+      <p role="alert" className="mt-1 text-sm text-possessed-text">
         {error}
       </p>
     )}
     {saved && (
-      <p role="status" className="mt-1 text-sm text-teal">
+      <p role="status" className="mt-1 text-sm text-ecto">
         Saved.
       </p>
     )}
@@ -54,7 +54,7 @@ export function AccessLinkSection({ value, source, editable, onSave }: { value: 
           </Button>
         </div>
       ) : (
-        <p id="access-link" className="break-all font-mono text-sm text-ink" data-testid="access-link">
+        <p id="access-link" className="break-all font-mono text-sm text-parchment" data-testid="access-link">
           {value ?? "Not set"}
         </p>
       )}
@@ -148,12 +148,12 @@ export function DemoControls({ onReset, onAdvance }: { onReset(token: string): P
         </Button>
       </div>
       {msg && (
-        <p role="status" className="text-sm text-teal">
+        <p role="status" className="text-sm text-ecto">
           {msg}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red">
+        <p role="alert" className="text-sm text-possessed-text">
           {error}
         </p>
       )}

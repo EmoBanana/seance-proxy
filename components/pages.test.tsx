@@ -11,7 +11,8 @@ import { AccessLinkSection, DemoControls, SlackMapSection } from "./settings/loc
 import { ModelSection } from "./settings/model-section";
 import { SEALED_NOTE, SealedSection } from "./settings/sealed-section";
 import { VaultList, vaultLine } from "./settings/vault-status";
-import { JACKS, fullText, line } from "./test-fixtures";
+import { JACKS, fullText, line, result } from "./test-fixtures";
+import { ModelDial, dialPosition } from "./settings/model-dial";
 
 const tools: SecretView = {
   key: "finops.q4.tools.remaining_rm",
@@ -90,7 +91,7 @@ describe("QuarantineCard", () => {
   it("Release calls back with the line id, and only owners get the button", async () => {
     const onRelease = vi.fn();
     const { unmount } = render(<QuarantineCard line={l} jacks={JACKS} reasons={reasons} canRelease onRelease={onRelease} />);
-    await userEvent.click(screen.getByRole("button", { name: "Release Ben to FinOps" }));
+    await userEvent.click(screen.getByRole("button", { name: "Release the line Ben to FinOps" }));
     expect(onRelease).toHaveBeenCalledWith("line-ben-finops");
     unmount();
     render(<QuarantineCard line={l} jacks={JACKS} reasons={reasons} canRelease={false} onRelease={onRelease} />);
@@ -110,7 +111,10 @@ describe("AuditTable", () => {
     expect(within(row).getByText(fullText("Ben → FinOps"))).toBeInTheDocument();
     expect(within(row).getByText("NO")).toBeInTheDocument();
     expect(within(row).getByText("code")).toBeInTheDocument();
-    expect(within(row).getByText("abcdef01")).toHaveAttribute("title", "abcdef0123456789".repeat(4));
+    // the seal reads "abcd…6789 ← genesis" and carries the whole hash in its tooltip
+    expect(within(row).getByText("abcd…6789")).toBeInTheDocument();
+    expect(within(row).getByText("← genesis")).toBeInTheDocument();
+    expect(within(row).getByText("abcd…6789").closest("td")).toHaveAttribute("title", "abcdef0123456789".repeat(4));
   });
 
   it("owners get an Evidence column with file, locator and a short hash, never contents", () => {
@@ -246,5 +250,74 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     await userEvent.click(screen.getByRole("button", { name: "Save mapping" }));
     expect(onSave).toHaveBeenCalledWith({ U0AAA: "@ana", U0BBB: "@ben" });
+  });
+});
+
+describe("Secrets, Quarantine and Audit as the Midnight Exchange", () => {
+  it("a secret is a safe-deposit box: Box 01 · FinOps, a keyhole that glows once anyone narrowed it", () => {
+    const { rerender } = render(<SecretCard secret={tools} jacks={JACKS} lineName={() => undefined} canReseal={false} onReseal={async () => {}} />);
+    expect(screen.getByText("Box 01 · FinOps")).toBeInTheDocument();
+    expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "true");
+    expect(screen.getByText("Floor").nextSibling).toHaveTextContent("never tighter than RM20,000");
+    expect(screen.getByText("Known window").nextSibling).toHaveTextContent("RM25,001–50,000");
+    rerender(<SecretCard secret={{ ...tools, narrowedBy: [] }} jacks={JACKS} lineName={() => undefined} canReseal={false} onReseal={async () => {}} />);
+    expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "false");
+  });
+
+  it("a possessed line is a tombstone with the route, when it died, the narrowing questions and the release button", () => {
+    const l = line({ id: "line-ben-finops", from: "@ben", status: "POSSESSED", topics: ["budget"], possession: { at: Date.UTC(2026, 11, 2, 10, 19), reasons: ["FLOOR"] } as never });
+    const q = [
+      { ...result({ id: "q1", lineId: "line-ben-finops", text: "At least RM 30,000 left in tools?", value: "YES", createdAt: Date.UTC(2026, 11, 2, 10, 12) }) },
+      { ...result({ id: "q2", lineId: "line-ben-finops", text: "At least RM 40,000 left in tools?", decision: "POSSESSED", value: undefined, createdAt: Date.UTC(2026, 11, 2, 10, 19) }) },
+    ];
+    render(<QuarantineCard line={l} jacks={JACKS} reasons={[{ code: "FLOOR", text: "any answer would pin the tools budget tighter than RM20,000" }]} questions={q} canRelease onRelease={() => {}} now={Date.UTC(2026, 11, 2, 12, 0)} />);
+    expect(screen.getByText("Here lies the line")).toBeInTheDocument();
+    expect(screen.getByText(/^Possessed today at \d\d:\d\d$/)).toBeInTheDocument();
+    expect(screen.getAllByTestId("narrowing-question")).toHaveLength(2);
+    expect(screen.getByText("Answered YES.")).toBeInTheDocument();
+    expect(screen.getByText("Refused before code looked. The line hung up.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Release the line Ben to FinOps" })).toBeInTheDocument();
+    expect(screen.getByTestId("quarantine-card").querySelector("[data-reason='FLOOR']")).toHaveTextContent("FLOOR");
+  });
+
+  it("the chain seal shows the count and offers to check again", async () => {
+    const onRecheck = vi.fn();
+    render(<ChainBadge verified total={9} onRecheck={onRecheck} />);
+    expect(screen.getByTestId("chain-badge")).toHaveTextContent(/^Chain verified$/);
+    expect(screen.getByText("9 of 9 seals match")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Check the chain again" }));
+    expect(onRecheck).toHaveBeenCalled();
+  });
+
+  it("a broken chain turns the seal red", () => {
+    render(<ChainBadge verified={false} />);
+    expect(screen.getByTestId("chain-badge")).toHaveTextContent("Chain broken");
+    expect(screen.getByText("A seal does not match")).toBeInTheDocument();
+  });
+
+  it("the ledger is a real table with a stamp per row and each seal pointing at the one before", () => {
+    const rows = [{ seq: 1, at: 1, type: "DELIVERED", decision: "DELIVERED", chargedMillibits: 0, bits: "1.00", hash: "a".repeat(64) }, { seq: 2, at: 2, type: "SEALED", decision: "SEALED", chargedMillibits: 0, bits: "0.00", hash: "b".repeat(64) }] as TicketRow[];
+    render(<AuditTable tickets={[...rows].reverse()} all={rows} showEvidence={false} lineName={() => undefined} />);
+    expect(screen.getByRole("table", { name: "Tickets" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("decision-chip").map((c) => c.textContent)).toEqual(["Sealed", "Answered"]);
+    expect(screen.getByText("← aaaa…aaaa")).toBeInTheDocument();
+    expect(screen.getByText("← genesis")).toBeInTheDocument();
+  });
+});
+
+describe("Settings: the dial", () => {
+  it("points at the provider in use, and at rules when no model answers", () => {
+    expect(dialPosition(undefined).key).toBe("rules");
+    expect(dialPosition({ provider: "ollama", model: "gemma", status: "ok" }).angle).toBe(-60);
+    expect(dialPosition({ provider: "gemini", model: "gemma", status: "ok" }).angle).toBe(0);
+    expect(dialPosition({ provider: "gemini", model: "gemma", status: "ok", quotaExhausted: true }).key).toBe("rules");
+    expect(dialPosition({ provider: "rules", model: "rules", status: "rules" }).angle).toBe(60);
+  });
+  it("names the three positions and marks the active one", () => {
+    render(<ModelDial model={{ provider: "gemini", model: "gemma", status: "ok" }} />);
+    const items = within(screen.getByRole("list", { name: "Model providers" })).getAllByRole("listitem");
+    expect(items.map((i) => i.querySelector("span")?.textContent)).toEqual(["Local · Ollama", "Hosted · Gemini", "No model · rules"]);
+    expect(items.map((i) => i.getAttribute("data-active"))).toEqual(["false", "true", "false"]);
+    expect(screen.getByRole("img", { name: "Dial pointing at Hosted · Gemini" })).toBeInTheDocument();
   });
 });

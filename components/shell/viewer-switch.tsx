@@ -7,9 +7,9 @@ import { viewersFor } from "@/lib/viewer";
 export function ViewerSwitch({ mode, viewer, onChange }: { mode: Mode | undefined; viewer: string | undefined; onChange(id: string): void }) {
   const options = viewersFor(mode);
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
-      <span>Viewing as</span>
-      <Select aria-label="Viewing as" className="h-9 w-32" value={viewer ?? ""} onChange={(e) => onChange(e.target.value)} disabled={!viewer}>
+    <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+      Viewing as
+      <Select aria-label="Viewing as" className="text-sm font-medium normal-case tracking-normal" value={viewer ?? ""} onChange={(e) => onChange(e.target.value)} disabled={!viewer}>
         {!viewer && <option value="">…</option>}
         {options.map((o) => (
           <option key={o.id} value={o.id}>

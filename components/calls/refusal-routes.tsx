@@ -14,7 +14,7 @@ export function RefusalRoutes({ routes, answerable }: { routes: CallResult["rout
     <div className="mt-3 space-y-2" data-testid="refusal-routes">
       {answerable && answerable.length > 0 && (
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">This line can answer</p>
+          <p className="font-engraved text-[13px] font-bold uppercase tracking-[0.14em] text-ink-brown">This line can answer</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink" aria-label="What this line can answer">
             {answerable.map((a) => (
               <li key={a}>{a}</li>
@@ -25,12 +25,12 @@ export function RefusalRoutes({ routes, answerable }: { routes: CallResult["rout
       {(requestLine || access) && (
         <div className="flex flex-wrap gap-2">
           {requestLine && (
-            <Button asChild variant="secondary" size="sm">
+            <Button asChild variant="paper" size="sm">
               <Link href={requestLine}>Request a line</Link>
             </Button>
           )}
           {access && (
-            <Button asChild variant="secondary" size="sm">
+            <Button asChild variant="paper" size="sm">
               <a href={access} target="_blank" rel="noopener noreferrer">
                 Request access
               </a>
@@ -38,7 +38,7 @@ export function RefusalRoutes({ routes, answerable }: { routes: CallResult["rout
           )}
         </div>
       )}
-      {hint && <p className="text-sm text-muted">{hint}</p>}
+      {hint && <p className="m-0 text-sm text-[#3B2716]">{hint}</p>}
     </div>
   );
 }

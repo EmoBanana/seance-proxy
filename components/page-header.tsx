@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+/** Eyebrow (plain name first), the breathing h1 in Limelight, and an intro. */
+export function PageHeader({ eyebrow, title, intro, actions, red }: { eyebrow: string; title: string; intro?: string; actions?: ReactNode; red?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <header className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
+      <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-4">
+        <span className="eyebrow">{eyebrow}</span>
+        <h1 className={cn("page-title", red ? "sp-breathe-red" : "sp-breathe")}>{title}</h1>
+        {intro && <p className="m-0 max-w-[700px] text-lg leading-relaxed text-body">{intro}</p>}
       </div>
       {actions}
-    </div>
+    </header>
   );
 }

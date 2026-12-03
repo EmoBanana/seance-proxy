@@ -56,12 +56,12 @@ export function ModelSection({ model, quotaLeftToday, onTest }: { model: ModelVi
         </Button>
       </div>
       {out && (
-        <p className="text-sm text-teal" data-testid="model-test-result">
+        <p className="text-sm text-ecto" data-testid="model-test-result">
           {out}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red">
+        <p role="alert" className="text-sm text-possessed-text">
           {error}
         </p>
       )}

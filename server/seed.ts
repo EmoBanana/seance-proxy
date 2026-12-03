@@ -13,6 +13,7 @@ const personSchema = z.object({
   answeredBy: z.enum(["vault", "familiar", "none"]),
   vault: z.string().optional(),
   tags: z.array(z.string()).optional(),
+  panel: z.string().min(1).max(40).optional(),
   slackUserId: z.string().optional(),
 });
 

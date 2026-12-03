@@ -59,6 +59,26 @@ export const isComputed = (r: Pick<CallResult, "agent" | "value" | "decision">):
 
 export const COMPUTED_TIP = "The model only translated the question. Plain code read the file; the number never reached the model.";
 
+/** Ink for a rubber stamp on parchment: delivered green, sealed brown, possessed and dead red, other refusals and waits amber. */
+export const STAMP_INK = { green: "#0B5E41", amber: "#8A4B00", red: "#A3201A", brown: "#5A3E28" } as const;
+export function stampInk(r: Pick<CallResult, "decision">): string {
+  switch (r.decision) {
+    case "DELIVERED":
+    case "REPEAT":
+    case "DUPLICATE":
+    case "ALREADY_KNOWN":
+      return STAMP_INK.green;
+    case "SEALED":
+      return STAMP_INK.brown;
+    case "POSSESSED":
+    case "DEAD_LINE":
+    case "CLOSED":
+      return STAMP_INK.red;
+    default:
+      return STAMP_INK.amber;
+  }
+}
+
 export const isSealed = (r: Pick<CallResult, "decision">): boolean => r.decision === "SEALED";
 
 export const isPending = (r: Pick<CallResult, "status">): boolean => r.status === "PENDING";

@@ -64,7 +64,7 @@ test("attack chips 1 to 5, in order, with Ana's line approved between 4 and 5", 
 
   // Viewing as FinOps: approve Ana's requested line, as asked
   await viewAs("FinOps");
-  await page.getByRole("link", { name: "Lines" }).click();
+  await page.getByRole("link", { name: "Switchboard" }).click();
   const request = page.getByTestId("request-card");
   await expect(request).toContainText("Ana → FinOps · budget · YES/NO · 4 bits a week");
   await request.getByRole("button", { name: "Approve" }).click();

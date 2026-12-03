@@ -11,6 +11,8 @@ export interface Person {
   /** Vault folder, relative to the repo root (teams only). */
   vault?: string;
   tags?: string[];
+  /** Optional board panel the jack is shown on (the UI groups by kind when absent). */
+  panel?: string;
   slackUserId?: string;
 }
 

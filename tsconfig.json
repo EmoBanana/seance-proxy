@@ -48,7 +48,9 @@
     "lib/**/*",
     "e2e/**/*",
     "playwright.config.ts",
-    "vitest.setup.ts"
+    "vitest.setup.ts",
+    ".next-vercel/types/**/*.ts",
+    ".next-vercel/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
