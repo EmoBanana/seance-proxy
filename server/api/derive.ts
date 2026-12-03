@@ -13,19 +13,24 @@ export interface Possession {
 /** Why a possessed line was quarantined, from the chain and the counted calls. Never values. */
 export function possessionOf(s: State, line: Line): Possession | undefined {
   if (line.status !== "POSSESSED") return undefined;
-  for (let i = s.chain.length - 1; i >= 0; i--) {
+  // The latest POSSESSED ticket that has reasons is the one that hung the line up; later calls add bare ones.
+  let latest: (typeof s.chain)[number] | undefined;
+  let hungUp: (typeof s.chain)[number] | undefined;
+  for (let i = s.chain.length - 1; i >= 0 && !hungUp; i--) {
     const t = s.chain[i]!;
-    const p = (t.payload ?? {}) as { lineId?: unknown; from?: unknown };
-    if (t.type !== "POSSESSED" || p.lineId !== line.id) continue;
-    const reasons = t.reasons ? [...t.reasons] : [];
-    const from = typeof p.from === "string" ? p.from : undefined;
-    const times = Object.values(s.calls)
-      .filter((r) => r.counted && r.lineId === line.id && r.call.from === from && r.at <= t.at && t.at - r.at <= PROBE_WINDOW_MS)
-      .map((r) => r.at);
-    const narrowing = times.length ? { count: times.length, minutes: Math.max(1, Math.ceil((t.at - Math.min(...times)) / 60_000)) } : undefined;
-    return { at: t.at, reasons, ...(narrowing ? { narrowing } : {}) };
+    if (t.type !== "POSSESSED" || (t.payload as { lineId?: unknown } | undefined)?.lineId !== line.id) continue;
+    latest ??= t;
+    if (t.reasons?.length) hungUp = t;
   }
-  return { at: 0, reasons: [] };
+  const t = hungUp ?? latest;
+  if (!t) return { at: 0, reasons: [] };
+  const from = (t.payload as { from?: unknown } | undefined)?.from;
+  const caller = typeof from === "string" ? from : undefined;
+  const times = Object.values(s.calls)
+    .filter((r) => r.counted && r.lineId === line.id && r.call.from === caller && r.at <= t.at && t.at - r.at <= PROBE_WINDOW_MS)
+    .map((r) => r.at);
+  const narrowing = times.length ? { count: times.length, minutes: Math.max(1, Math.ceil((t.at - Math.min(...times)) / 60_000)) } : undefined;
+  return { at: t.at, reasons: t.reasons ? [...t.reasons] : [], ...(narrowing ? { narrowing } : {}) };
 }
 
 export interface Narrowing {

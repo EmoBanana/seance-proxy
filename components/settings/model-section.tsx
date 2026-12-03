@@ -2,7 +2,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { dialPosition } from "./model-dial";
 import type { ModelView } from "@/lib/types";
+
+/** One plain line for the model status. Rules when no model answers or today's quota is used up. */
+export function modelLine(m: ModelView): string {
+  if (dialPosition(m).key === "rules") return "Answers come from rules";
+  return `${m.provider === "ollama" ? "Local model" : "Hosted model"} · ${m.model} · ${m.status === "down" ? "offline" : "ready"}`;
+}
 
 /** The admin token is kept in component state only: never stored, never put in the URL. */
 export function ModelSection({ model, quotaLeftToday, onTest }: { model: ModelView | undefined; quotaLeftToday?: number; onTest(token: string): Promise<{ reply: string; latencyMs: number; model: string }> }) {
@@ -26,33 +33,16 @@ export function ModelSection({ model, quotaLeftToday, onTest }: { model: ModelVi
   return (
     <div className="space-y-2">
       {model ? (
-        <dl className="m-0 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
-          <div className="flex gap-1">
-            <dt>Provider</dt>
-            <dd data-testid="provider" data-provider-id className="m-0 text-xs text-muted">
-              {model.provider}
-            </dd>
-          </div>
-          <div className="flex gap-1">
-            <dt>Model</dt>
-            <dd data-testid="model-names" data-provider-id className="m-0 text-xs text-muted">
-              {model.model}
-              {model.fallbackModel ? `, fallback ${model.fallbackModel}` : ""}
-            </dd>
-          </div>
-          <div className="flex gap-1">
-            <dt>Status</dt>
-            <dd className="m-0">{model.status}</dd>
-          </div>
+        <>
+          <p data-testid="provider" data-provider-id className="m-0 text-xs text-muted">
+            {modelLine(model)}
+          </p>
           {quotaLeftToday !== undefined && (
-            <div className="flex gap-1">
-              <dt>Quota left today</dt>
-              <dd data-testid="quota-left" className="m-0">
-                {quotaLeftToday}
-              </dd>
-            </div>
+            <p className="m-0 text-xs text-muted">
+              Quota left today: <span data-testid="quota-left">{quotaLeftToday}</span>
+            </p>
           )}
-        </dl>
+        </>
       ) : (
         <p className="text-xs text-muted">Checking the model…</p>
       )}

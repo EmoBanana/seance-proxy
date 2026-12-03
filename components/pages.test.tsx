@@ -209,14 +209,29 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
   it("model section: provider, names and quota in sandbox; Test model needs the token and shows reply and latency", async () => {
     const onTest = vi.fn(async () => ({ reply: "OK", latencyMs: 412, model: "gemma-4" }));
     render(<ModelSection model={{ provider: "gemini", model: "gemma-4", fallbackModel: "gemini-3.5-flash-lite", status: "ok", quotaLeftToday: 397 }} quotaLeftToday={397} onTest={onTest} />);
-    expect(screen.getByTestId("provider")).toHaveTextContent("gemini");
-    expect(screen.getByTestId("model-names")).toHaveTextContent("gemma-4, fallback gemini-3.5-flash-lite");
+    expect(screen.getByTestId("provider")).toHaveTextContent("Hosted model · gemma-4 · ready");
     expect(screen.getByTestId("quota-left")).toHaveTextContent("397");
     expect(screen.getByRole("button", { name: "Test model" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Admin token"), "tok");
     await userEvent.click(screen.getByRole("button", { name: "Test model" }));
     expect(onTest).toHaveBeenCalledWith("tok");
     expect(await screen.findByTestId("model-test-result")).toHaveTextContent("OK · 412 ms · gemma-4");
+  });
+  it("model status is one plain line: rules, or kind, model and state", () => {
+    const line = (m: Parameters<typeof ModelSection>[0]["model"]) => {
+      const { unmount } = render(<ModelSection model={m} onTest={vi.fn()} />);
+      const el = screen.getByTestId("provider");
+      expect(el).toHaveAttribute("data-provider-id");
+      expect(el).toHaveClass("text-xs", "text-muted");
+      const t = el.textContent;
+      unmount();
+      return t;
+    };
+    expect(line({ provider: "rules", model: "rules", status: "rules" })).toBe("Answers come from rules");
+    expect(line({ provider: "gemini", model: "gemma-4", status: "ok", quotaExhausted: true })).toBe("Answers come from rules");
+    expect(line({ provider: "ollama", model: "gemma4:e4b", status: "ok" })).toBe("Local model · gemma4:e4b · ready");
+    expect(line({ provider: "gemini", model: "gemma-4", status: "down" })).toBe("Hosted model · gemma-4 · offline");
+    expect(screen.queryByText("Provider")).toBeNull();
   });
   it("the admin token is never written to browser storage", async () => {
     const set = vi.spyOn(Storage.prototype, "setItem");

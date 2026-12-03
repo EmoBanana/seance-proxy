@@ -2,7 +2,7 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, Plus, X } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { SAMPLE_KEYS, SAMPLE_LABEL, SEALED_SAMPLE, asHandle, bare, buildLines, buildPeopleEntry, buildPolicy, buildSealedEntry, emptyState, fromPolicy, fromSample, isClean, repliesOf, slug, validateState, type Access, type BuilderState, type SampleKey } from "@/lib/builder";
+import { SAMPLE_KEYS, SAMPLE_LABEL, SEALED_SAMPLE, asHandle, bare, buildLines, buildPeopleEntry, buildPolicy, buildSealedEntry, emptyState, fromPolicy, fromSample, isClean, repliesOf, shownIssues, slug, validateState, type Access, type BuilderState, type SampleKey } from "@/lib/builder";
 import { useSeance } from "@/lib/seance-context";
 import { usePoll } from "@/lib/use-poll";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,8 @@ export function Builder() {
   const seance = useSeance();
   const [s, setS] = useState<BuilderState>(emptyState());
   const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [submitted, setSubmitted] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string }>();
   const [fileName, setFileName] = useState("");
   const [sealText, setSealText] = useState("");
@@ -33,12 +35,15 @@ export function Builder() {
   const vault = s.type === "vault";
   const issues = validateState(s);
   const clean = isClean(issues);
+  const shown = shownIssues(issues, touched, submitted);
+  const touch = (k: string) => setTouched((t) => (t.has(k) ? t : new Set(t).add(k)));
+  const next = () => (setSubmitted(true), setStep(step + 1));
   const houseCount = settings.data?.sealed.everyone.length;
 
   const setHandle = (raw: string) =>
     setS((cur) => {
-      const handle = raw.trim() === "" ? "@" : asHandle(raw);
-      return { ...cur, handle, owner: cur.owner === cur.handle || cur.owner === "@" ? handle : cur.owner, folder: cur.folder === `vaults/${bare(cur.handle)}` || cur.folder === "vaults/" ? `vaults/${bare(handle)}` : cur.folder };
+      const handle = raw.trim();
+      return { ...cur, handle, owner: cur.owner === cur.handle || cur.owner === "@" || cur.owner === "" ? handle : cur.owner, folder: cur.folder === `vaults/${bare(cur.handle)}` || cur.folder === "vaults/" ? `vaults/${bare(handle)}` : cur.folder };
     });
   const sample = (k: SampleKey) => {
     setS(fromSample(k, SEALED_SAMPLE));
@@ -79,6 +84,7 @@ export function Builder() {
   const replies = repliesOf(s.questions);
   const count = (a: Access) => s.files.filter((f) => f.access === a).length;
   const lines = buildLines(s);
+  const preview = [...Object.values(shown.fields), ...Object.values(shown.floors), ...shown.general];
 
   return (
     <>
@@ -146,17 +152,17 @@ export function Builder() {
           {step === 1 && (
           <Step n={2} title="Engrave the nameplate">
             <div className="flex flex-wrap gap-3">
-              <Field label="Name on the board">
-                <input className={FIELD} value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="FinOps" />
+              <Field label="Name on the board" error={shown.fields.name}>
+                <input className={cn(FIELD, shown.fields.name && "border-possessed")} value={s.name} aria-invalid={shown.fields.name ? true : undefined} onChange={(e) => set({ name: e.target.value })} onBlur={() => touch("name")} placeholder="FinOps" />
               </Field>
-              <Field label="Jack handle">
-                <input className={TYPED} value={s.handle} onChange={(e) => setHandle(e.target.value)} placeholder="@finops" />
+              <Field label="Jack handle" error={shown.fields.handle}>
+                <input className={cn(TYPED, shown.fields.handle && "border-possessed")} value={s.handle} aria-invalid={shown.fields.handle ? true : undefined} onChange={(e) => setHandle(e.target.value)} onBlur={() => touch("handle")} placeholder="@finops" />
               </Field>
               <Field label="Also rings for (Slack tags)">
                 <input className={TYPED} value={s.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="@finance" />
               </Field>
-              <Field label="Owner who approves lines">
-                <input className={TYPED} value={s.owner} onChange={(e) => set({ owner: e.target.value.trim() === "" ? "@" : asHandle(e.target.value) })} placeholder="@finops" />
+              <Field label="Owner who approves lines" error={shown.fields.owner}>
+                <input className={cn(TYPED, shown.fields.owner && "border-possessed")} value={s.owner} aria-invalid={shown.fields.owner ? true : undefined} onChange={(e) => set({ owner: e.target.value.trim() })} onBlur={() => touch("owner")} placeholder="@finops" />
               </Field>
               {vault && (
                 <Field label="Vault folder" className="flex-[2_1_300px]">
@@ -225,7 +231,7 @@ export function Builder() {
                   {s.secrets.map((x, i) => {
                     const range = Math.max(1, x.hi - x.lo + 1);
                     const share = Math.max(0, Math.min(100, (x.floor / range) * 100));
-                    const err = issues.floors[x.key];
+                    const err = shown.floors[x.key];
                     return (
                       <li key={x.key} className="flex flex-col gap-2.5 rounded-xl border border-line bg-row px-3.5 py-3">
                         <div className="flex flex-wrap gap-3">
@@ -258,7 +264,7 @@ export function Builder() {
                             <input className={TYPED} inputMode="numeric" value={x.hi} onChange={(e) => setSecret(i, { hi: Number.parseInt(e.target.value, 10) || 0 })} />
                           </Field>
                           <Field label={`Floor for ${x.label}`} className="min-w-[140px] flex-[1_1_140px]">
-                            <input className={cn(TYPED, "text-gilt", err && "border-possessed")} inputMode="numeric" aria-invalid={err ? true : undefined} aria-describedby={err ? `floor-err-${i}` : undefined} value={x.floor} onChange={(e) => setSecret(i, { floor: Number.parseInt(e.target.value, 10) || 0 })} />
+                            <input className={cn(TYPED, "text-gilt", err && "border-possessed")} inputMode="numeric" aria-invalid={err ? true : undefined} aria-describedby={err ? `floor-err-${i}` : undefined} value={x.floor} onChange={(e) => setSecret(i, { floor: Number.parseInt(e.target.value, 10) || 0 })} onBlur={() => touch(`floor:${x.key}`)} />
                           </Field>
                           <Button variant="ghost" size="sm" aria-label={`Remove ${x.label}`} onClick={() => set({ secrets: s.secrets.filter((_, j) => j !== i) })}>
                             Remove
@@ -450,7 +456,7 @@ export function Builder() {
               Back
             </Button>
             {step < STEPS.length - 1 && (
-              <Button variant="primary" onClick={() => setStep(step + 1)}>
+              <Button variant="primary" onClick={next}>
                 Next
                 <ChevronRight aria-hidden className="h-3.5 w-3.5" />
               </Button>
@@ -488,14 +494,15 @@ export function Builder() {
               </div>
             ))}
           </dl>
-          {!clean && (
+          {preview.length > 0 && (
             <ul role="alert" aria-label="Things to fix" className="m-0 flex list-none flex-col gap-1.5 rounded-[10px] border border-possessed bg-red-soft p-3 text-[13px] leading-snug text-[#FFD9DD]">
-              {[...Object.values(issues.floors), ...issues.general].map((t) => (
+              {preview.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
           )}
           <div className="flex flex-col gap-2">
+            {!clean && <p className="m-0 text-xs text-muted">Fix the marked fields to download.</p>}
             <Button variant="primary" className="min-h-9" disabled={!vault || !clean} onClick={download}>
               <Download aria-hidden className="h-3.5 w-3.5" />
               Download vault-policy.json
