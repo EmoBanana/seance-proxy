@@ -27,50 +27,70 @@ describe("ViewerSwitch", () => {
 });
 
 describe("Nav", () => {
-  it("has six plain links and nothing else: no hints and no group labels", () => {
+  const PAIRS = [
+    ["Switchboard", "who rings whom", "/lines"],
+    ["The Line", "live calls", "/calls"],
+    ["The Vault", "secrets", "/secrets"],
+    ["The Crypt", "quarantine", "/quarantine"],
+    ["The Ledger", "audit log", "/audit"],
+    ["The Desk", "settings", "/settings"],
+  ] as const;
+  it("groups the pages under The exchange, Below ground and Back office, each link with a spooky label and a plain hint", () => {
     render(<Nav pathname="/secrets" />);
-    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Switchboard", "Live calls", "Secrets", "Quarantine", "Audit log", "Settings"]);
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/lines", "/calls", "/secrets", "/quarantine", "/audit", "/settings"]);
-    for (const name of ["Switchboard", "Live calls", "Secrets", "Quarantine", "Audit log", "Settings"]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
-    expect(screen.queryByText(/The exchange|Below ground|Back office|who may ring whom|the crypt|the ledger/)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("nav-group").map((g) => g.textContent)).toEqual(["The exchange", "Below ground", "Back office"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(PAIRS.map((p) => p[2]));
+    for (const [label, hint] of PAIRS) expect(screen.getByRole("link", { name: `${label} ${hint}` })).toBeInTheDocument();
   });
-  it("gives every link a lucide icon", () => {
+  it("keeps the plain names in every accessible name, so links are found by Switchboard, Live calls, Secrets, Quarantine and Audit log", () => {
     render(<Nav pathname="/" />);
-    for (const l of screen.getAllByRole("link")) expect(l.querySelector("svg.lucide")).not.toBeNull();
+    for (const n of ["Switchboard", "Live calls", "Secrets", "Quarantine", "Audit log", "Settings"]) expect(screen.getAllByRole("link", { name: new RegExp(n, "i") })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "The Crypt quarantine" })).toBeInTheDocument();
   });
-  it("marks only the current page with aria-current", () => {
+  it("has an 8px lamp instead of an icon: ecto with a glow when active, brown otherwise", () => {
+    render(<Nav pathname="/calls" />);
+    for (const l of screen.getAllByRole("link")) expect(l.querySelector("svg")).toBeNull();
+    const lamps = screen.getAllByTestId("nav-lamp");
+    expect(lamps).toHaveLength(6);
+    expect(lamps[1]).toHaveClass("bg-ecto", "h-2", "w-2");
+    expect(lamps[0]).toHaveClass("bg-[#5A4635]");
+  });
+  it("marks only the current page with aria-current, with the active look", () => {
     render(<Nav pathname="/secrets" />);
-    expect(screen.getByRole("link", { name: "Secrets" })).toHaveAttribute("aria-current", "page");
+    const on = screen.getByRole("link", { name: /secrets/i });
+    expect(on).toHaveAttribute("aria-current", "page");
+    expect(on.className).toContain("bg-[#2B1B12]");
+    expect(on.className).toContain("shadow-[inset_0_0_0_1px_#6B4A2B");
     expect(screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
   it("Switchboard is current on /lines and below it, and nothing is current on the landing page", () => {
     const { rerender } = render(<Nav pathname="/lines" />);
-    expect(screen.getByRole("link", { name: "Switchboard" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /switchboard/i })).toHaveAttribute("aria-current", "page");
     rerender(<Nav pathname="/" />);
     expect(screen.getAllByRole("link").some((l) => l.hasAttribute("aria-current"))).toBe(false);
   });
-  it("shows an amber 'n waiting' badge on the Switchboard and a red count on Quarantine, only when there is something", () => {
+  it("shows round count pills, the number only: amber for waiting, red for possessed, only when there is something", () => {
     const { rerender } = render(<Nav pathname="/lines" badges={{ waiting: 2, possessed: 1 }} />);
-    expect(screen.getByTestId("badge-waiting")).toHaveTextContent("2 waiting");
-    expect(screen.getByRole("link", { name: /^Switchboard.*2 waiting/ })).toBeInTheDocument();
-    expect(screen.getByTestId("badge-possessed")).toHaveTextContent("1");
-    expect(screen.getByRole("link", { name: /^Quarantine.*1$/ })).toBeInTheDocument();
+    expect(screen.getByTestId("badge-waiting")).toHaveTextContent(/^2$/);
+    expect(screen.getByTestId("badge-waiting")).toHaveClass("rounded-full", "bg-amber");
+    expect(screen.getByTestId("badge-possessed")).toHaveTextContent(/^1$/);
+    expect(screen.getByTestId("badge-possessed")).toHaveClass("rounded-full", "bg-possessed");
     rerender(<Nav pathname="/lines" badges={{ waiting: 0, possessed: 0 }} />);
     expect(screen.queryByTestId("badge-waiting")).not.toBeInTheDocument();
     expect(screen.queryByTestId("badge-possessed")).not.toBeInTheDocument();
   });
-  it("keeps every link at least 48px high", () => {
+  it("hides group labels and hints from sight under 820px but keeps them in the accessible names", () => {
     render(<Nav pathname="/lines" />);
-    for (const l of screen.getAllByRole("link")) expect(l.className).toContain("min-h-12");
+    for (const g of screen.getAllByTestId("nav-group")) expect(g).toHaveClass("max-[819px]:sr-only");
+    expect(screen.getByText("live calls")).toHaveClass("max-[819px]:sr-only");
   });
 });
 
 describe("SideMenu", () => {
   const s = { mode: "sandbox" as const, viewer: "@ana", setViewer: () => {}, state: { requests: [], approvals: [], owns: ["@ana"], lines: [], status: { slack: { online: false }, familiar: {} } } as never };
-  it("has the wordmark without a tagline, Plug in an agent, six links and, at the bottom, only the viewer switch", () => {
+  it("has the wordmark with its tagline, Plug in an agent, six links and, at the bottom, only the viewer switch", () => {
     const { container } = render(<SideMenu s={s} pathname="/calls" />);
     expect(screen.getByRole("link", { name: /Séance Proxy/ })).toHaveAttribute("href", "/");
-    expect(screen.queryByText("The Midnight Exchange")).not.toBeInTheDocument();
+    expect(screen.getByText("The Midnight Exchange")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plug in an agent" })).toHaveAttribute("href", "/agents/new");
     expect(within(screen.getByRole("navigation", { name: "The exchange" })).getAllByRole("link")).toHaveLength(6);
     expect(screen.getByRole("combobox", { name: "Viewing as" })).toHaveValue("@ana");
@@ -81,6 +101,12 @@ describe("SideMenu", () => {
     for (const id of ["model-chip", "slack-chip", "familiar-chip", "mode-badge", "sandbox-banner"]) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Exchange status" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Sandbox|Local|Spirit model|Slack|Familiar/)).not.toBeInTheDocument();
+  });
+  it("is 216px wide with the spec's padding, and the Plug in an agent button is 44px high", () => {
+    const { container } = render(<SideMenu s={s} pathname="/calls" />);
+    expect(container.firstElementChild?.className).toContain("px-3.5");
+    expect(screen.getByRole("link", { name: "Plug in an agent" }).className).toContain("min-h-11");
+    expect(readFileSync(path.resolve(__dirname, "shell.tsx"), "utf8")).toContain("min-[820px]:w-[216px]");
   });
   it("marks Plug in an agent as current on /agents/new", () => {
     render(<SideMenu s={s} pathname="/agents/new" />);
@@ -96,15 +122,16 @@ describe("Atmosphere", () => {
     expect(a).toHaveClass("pointer-events-none", "fixed", "inset-0", "z-40");
     expect(a.querySelector("a, button, input, [tabindex]")).toBeNull();
   });
-  it("is a vignette, a fog band and static grain: no orbs, no jitter", () => {
+  it("is a vignette, a fog band, jittering grain and four rising orbs", () => {
     render(<Atmosphere />);
     const a = screen.getByTestId("atmosphere");
     expect(a.querySelector(".atm-vignette")).not.toBeNull();
     expect(a.querySelector(".atm-fog")).not.toBeNull();
     expect(a.querySelector("feTurbulence")).toHaveAttribute("baseFrequency", "0.85");
-    expect(a.querySelector(".atm-orb")).toBeNull();
-    expect(css).not.toMatch(/sp-orb|sp-grain|sp-breathe/);
-    expect(/\.atm-grain\s*\{[^}]*animation/.test(css)).toBe(false);
-    expect(/\.atm-fog\s*\{[^}]*sp-fog 30s/.test(css)).toBe(true);
+    expect(a.querySelectorAll(".atm-orb")).toHaveLength(4);
+    for (const k of ["sp-orb", "sp-grain", "sp-breathe", "sp-breathe-red", "sp-haunt", "sp-current"]) expect(css).toContain(`@keyframes ${k}`);
+    expect(css).toMatch(/\.atm-grain\s*\{[^}]*sp-grain 1\.4s steps\(4\) infinite/);
+    expect(css).toMatch(/\.atm-fog\s*\{[^}]*blur\(22px\)/);
+    expect(css).toMatch(/\.atm-vignette\s*\{[^}]*rgba\(0, 0, 0, 0\.6\)/);
   });
 });

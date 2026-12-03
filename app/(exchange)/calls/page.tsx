@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallCard } from "@/components/calls/call-card";
 import { Composer } from "@/components/calls/composer";
+import { LineMeters } from "@/components/calls/line-meters";
 import { PageHeader } from "@/components/page-header";
 import { friendly } from "@/lib/errors";
 import { mergeResults } from "@/lib/feed";
@@ -53,43 +54,46 @@ export default function CallsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Live calls" title="Who's on the line?" intro="Every question rings through and comes back as a slip with one stamp." />
+      <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every question rings through and comes back as a slip with one stamp." />
       {st && showComposer && <Composer api={s.api} jacks={st.jacks} onResults={onResults} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}
         </p>
       )}
-      <section aria-labelledby="feed-title" className="flex min-w-0 flex-col gap-4">
-        <h2 id="feed-title" className="m-0 font-display text-[28px] font-normal text-parchment">
-          Slips off the wire
-        </h2>
-        {results.length === 0 ? (
-          <p className="m-0 text-sm text-body">The switchboard is quiet.</p>
-        ) : (
-          <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-4 p-0">
-            {results.map((r) => (
-              <li key={r.id} className={`odd:-rotate-[0.3deg] even:rotate-[0.3deg] ${fresh.has(r.id) ? "sp-materialize" : ""}`}>
-                <CallCard
-                  result={r}
-                  jacks={st?.jacks}
-                  canDecide={approvals.has(r.id)}
-                  onDecide={async (id, approve) => {
-                    setNotice(undefined);
-                    try {
-                      await s.api.approval(id, approve);
-                      feed.refresh();
-                      s.refresh();
-                    } catch (e) {
-                      setNotice(friendly(e).message);
-                    }
-                  }}
-                />
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      <div className="flex flex-wrap items-start gap-7">
+        <section aria-labelledby="feed-title" className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <h2 id="feed-title" className="m-0 font-display text-[28px] font-normal text-parchment">
+            Slips off the wire
+          </h2>
+          {results.length === 0 ? (
+            <p className="m-0 text-sm text-body">The switchboard is quiet.</p>
+          ) : (
+            <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-4 p-0">
+              {results.map((r) => (
+                <li key={r.id} className={`odd:-rotate-[0.5deg] even:rotate-[0.5deg] ${fresh.has(r.id) ? "sp-materialize" : ""}`}>
+                  <CallCard
+                    result={r}
+                    jacks={st?.jacks}
+                    canDecide={approvals.has(r.id)}
+                    onDecide={async (id, approve) => {
+                      setNotice(undefined);
+                      try {
+                        await s.api.approval(id, approve);
+                        feed.refresh();
+                        s.refresh();
+                      } catch (e) {
+                        setNotice(friendly(e).message);
+                      }
+                    }}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <LineMeters lines={st?.lines ?? []} jacks={st?.jacks} />
+      </div>
     </>
   );
 }

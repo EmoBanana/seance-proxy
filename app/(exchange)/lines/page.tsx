@@ -8,10 +8,15 @@ import { Attention, attentionOf } from "@/components/patchbay/attention";
 import { BayFilters } from "@/components/patchbay/filters";
 import { PatchBay } from "@/components/patchbay/patch-bay";
 import { SidePanel } from "@/components/patchbay/side-panel";
+import { Board } from "@/components/switchboard/board";
+import { Cabinet, type BoardView, type PanelTab } from "@/components/switchboard/cabinet";
+import { Whitelist } from "@/components/switchboard/whitelist";
 import { Button } from "@/components/ui/button";
+import { hotAgent, isAgent, lampOf, panelOfAgent, panelsOf, visualOf, type Visual } from "@/lib/board";
 import { friendly } from "@/lib/errors";
+import { nameOf } from "@/lib/format";
 import type { Terms } from "@/lib/new-line";
-import { buildBay, cellKey, defaultSelection, searchBay, waitingFor, type Filter } from "@/lib/patchbay";
+import { agentOfKey, bestCellOf, buildBay, cellKey, defaultSelection, searchBay, waitingFor, whitelistOf, type Filter } from "@/lib/patchbay";
 import { useSeance } from "@/lib/seance-context";
 import { usePoll } from "@/lib/use-poll";
 
@@ -32,7 +37,10 @@ function Switchboard() {
   const [sheet, setSheet] = useState(false);
   const [initialTo, setInitialTo] = useState<string | undefined>();
   const [notice, setNotice] = useState<string>();
-  const [picked, setPicked] = useState<string>();
+  // undefined: nobody picked yet (the default shows); null: the user picked an agent that has no line
+  const [picked, setPicked] = useState<string | null>();
+  const [focusPick, setFocusPick] = useState<string>();
+  const [view, setView] = useState<BoardView>("cords");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const settings = usePoll((sig) => s.api.settings(sig), { key: `settings:${s.viewer ?? ""}`, everyMs: 30_000, enabled: !!st });
@@ -65,12 +73,48 @@ function Switchboard() {
   const fallback = defaultSelection(full, { ...input, activity });
   const all = full.cells.flat();
   // The user's pick wins while it is still on the grid; until the first calls have arrived the default may still move.
-  const selected = picked && all.some((c) => c?.key === picked) ? picked : fallback;
+  const selected = picked === null ? undefined : picked && all.some((c) => c?.key === picked) ? picked : fallback;
   const loaded = !!st && (feed.data !== undefined || feed.error !== undefined);
   useEffect(() => {
     if (loaded && picked === undefined && fallback) setPicked(fallback);
   }, [loaded, picked, fallback]);
   const cell = all.find((c) => c?.key === selected) ?? undefined;
+
+  // Focus is always one agent: the one the user chose, else the agent of the selection, else the one most in need, else the first.
+  const agents = useMemo(() => jacks.filter(isAgent), [jacks]);
+  const agentIds = agents.map((a) => a.id).join("|");
+  const focus = useMemo(() => {
+    const ok = (id: string | undefined): id is string => !!id && agents.some((a) => a.id === id);
+    const fromSel = agentOfKey(selected);
+    return [focusPick, fromSel].find(ok) ?? hotAgent(agents, lines) ?? agents[0]?.id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPick, selected, agentIds, lines]);
+  const { panels, tabs: hasTabs } = useMemo(() => panelsOf(agents), [agents]);
+  const panel = (focus ? panelOfAgent(panels, focus) : undefined) ?? panels[0];
+  const tabs: PanelTab[] = panels.map((p) => ({ panel: p, lamp: hasTabs ? lampOfAgents(p.agents.map((a) => a.id), lines, approvals) : "live" }));
+  const ringing = useMemo(() => new Set((st?.pendingCalls ?? []).map((c) => c.to)), [st?.pendingCalls]);
+
+  /** Selecting a line anywhere moves the focus to its agent. */
+  const selectKey = (key: string | undefined) => {
+    setPicked(key ?? null);
+    const to = agentOfKey(key);
+    if (to) setFocusPick(to);
+  };
+  const focusAgent = (id: string) => {
+    setFocusPick(id);
+    setPicked(bestCellOf(id, { ...input, lines, activity }) ?? null);
+  };
+  const countsOf = (ls: readonly { status: string; to: string }[]) => {
+    const n: Record<Visual, number> = { live: 0, waiting: 0, possessed: 0, dead: 0 };
+    for (const l of ls) {
+      const v = visualOf(l.status as never);
+      if (v) n[v] += 1;
+    }
+    return n;
+  };
+  const panelIds = new Set(panel?.agents.map((a) => a.id));
+  const counts = countsOf(view === "cords" ? lines.filter((l) => panelIds.has(l.to)) : lines);
+  const whitelist = focus ? whitelistOf(focus, lines, (id) => nameOf(jacks, id), activity) : [];
   const attention = st ? attentionOf(requests, owns, approvals, jacks) : null;
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -91,9 +135,9 @@ function Switchboard() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex min-w-0 flex-col gap-2.5">
-          <span className="eyebrow">Switchboard</span>
-          <h1 className="page-title">Number, please?</h1>
-          <p className="m-0 text-base leading-relaxed text-body">Each jack joins one caller to one agent. A lit jack is a whitelisted line.</p>
+          <span className="eyebrow">Switchboard · who rings whom</span>
+          <h1 className="page-title sp-breathe">Number, please?</h1>
+          <p className="m-0 text-base leading-relaxed text-body">Each cord is a whitelisted line: one caller, one agent, a few allowed replies.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button asChild variant="primary">
@@ -108,7 +152,7 @@ function Switchboard() {
         </div>
       </header>
 
-      {attention && <Attention count={attention.count} first={attention.first} onPick={() => setPicked(waitingFor(input))} />}
+      {attention && <Attention count={attention.count} first={attention.first} onPick={() => selectKey(waitingFor(input))} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}
@@ -118,11 +162,45 @@ function Switchboard() {
       {!st ? (
         <p className="m-0 text-sm text-body">Connecting the switchboard…</p>
       ) : (
-        <div className="flex flex-wrap items-start gap-[22px]">
-          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3.5">
-            {full.crowded && <BayFilters query={query} onQuery={setQuery} filter={filter} onFilter={setFilter} />}
-            <PatchBay bay={bay} selected={selected} filter={filter} onSelect={setPicked} onWhitelist={() => patch()} />
-          </div>
+        <>
+          <Cabinet
+            title={hasTabs ? `Panel · ${panel?.name ?? ""}` : "The Midnight Exchange · Board No. 1"}
+            counts={counts}
+            view={view}
+            onView={setView}
+            {...(hasTabs ? { tabs, activePanel: panel?.key, onPanel: (k: string) => {
+              const p = panels.find((x) => x.key === k);
+              const id = p ? hotAgent(p.agents, lines) : undefined;
+              if (id) focusAgent(id);
+            } } : {})}
+          >
+            {view === "cords" ? (
+              focus && panel ? (
+                <Board
+                  agents={panel.agents}
+                  jacks={jacks}
+                  lines={lines}
+                  approvals={approvals}
+                  ringing={ringing}
+                  activity={activity}
+                  selectedId={cell?.line?.id}
+                  onSelect={(l) => selectKey(cellKey(l.from, l.to))}
+                  focus={focus}
+                  onFocus={focusAgent}
+                  onWhitelist={() => patch(focus)}
+                  onList={() => setView("grid")}
+                />
+              ) : (
+                <p className="m-0 text-sm text-body">No agent is plugged in yet.</p>
+              )
+            ) : (
+              <>
+                {full.crowded && <BayFilters query={query} onQuery={setQuery} filter={filter} onFilter={setFilter} />}
+                <PatchBay bay={bay} selected={selected} filter={filter} onSelect={selectKey} onWhitelist={() => patch()} />
+              </>
+            )}
+          </Cabinet>
+          <div className="flex flex-wrap items-start gap-[22px]">
           <SidePanel
             cell={cell}
             requests={requests}
@@ -138,7 +216,7 @@ function Switchboard() {
               } catch (e) {
                 throw friendly(e);
               }
-              if (cell) setPicked(cellKey(cell.from, cell.to));
+              if (cell) selectKey(cellKey(cell.from, cell.to));
               s.refresh();
             }}
             onDecline={async (id) => {
@@ -161,7 +239,9 @@ function Switchboard() {
               s.refresh();
             }}
           />
-        </div>
+          <Whitelist agent={jacks.find((j) => j.id === focus)} rows={whitelist} jacks={jacks} selectedKey={selected} onSelect={selectKey} onWhitelist={() => patch(focus)} />
+          </div>
+        </>
       )}
       {st && (
         <NewLineSheet
@@ -186,4 +266,9 @@ function Switchboard() {
       )}
     </>
   );
+}
+
+function lampOfAgents(ids: readonly string[], lines: readonly import("@/lib/types").LineView[], approvals: readonly import("@/lib/types").Approval[]): "live" | "waiting" | "possessed" {
+  const ls = ids.map((id) => lampOf(id, lines, approvals));
+  return ls.includes("possessed") ? "possessed" : ls.includes("waiting") ? "waiting" : "live";
 }

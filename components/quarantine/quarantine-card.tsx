@@ -38,7 +38,7 @@ export function QuarantineCard({ line, jacks, reasons, jurorNote, questions = []
   const asked = questions.filter((q) => q.decision === "DELIVERED" || q.decision === "POSSESSED" || q.decision === "REFUSED_FLOOR").sort((a, b) => a.createdAt - b.createdAt);
   return (
     <article data-testid="quarantine-card" data-line={line.id} aria-label={`Possessed line: ${from} to ${to}`} className="flex w-full max-w-[620px] flex-col items-stretch">
-      <div className="flex flex-col items-center gap-[18px] rounded-[300px_300px_14px_14px] border border-stone-edge bg-stone px-9 pb-8 pt-14 text-center shadow-[inset_0_2px_0_rgba(255,255,255,.06),inset_0_-30px_60px_rgba(0,0,0,.35),0_0_70px_rgba(255,90,106,.12)]">
+      <div className="sp-haunt flex flex-col items-center gap-[18px] rounded-[300px_300px_14px_14px] border border-stone-edge bg-stone px-9 pb-8 pt-14 text-center shadow-[inset_0_2px_0_rgba(255,255,255,.06),inset_0_-30px_60px_rgba(0,0,0,.35),0_0_70px_rgba(255,90,106,.12)]">
         <svg aria-hidden="true" width="44" height="56" viewBox="0 0 44 56" fill="none" stroke="#9AA0AB" strokeWidth="2.4" strokeLinecap="round"><path d="M22 4 V52 M8 18 H36" /></svg>
         <span className="font-engraved text-base font-bold tracking-[0.32em] text-stone-text">Here lies the line</span>
         <h2 className="m-0 font-display text-[46px] font-normal leading-[1.05] text-stone-ink">

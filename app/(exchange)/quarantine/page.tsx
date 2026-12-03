@@ -18,7 +18,7 @@ export default function QuarantinePage() {
   const possessed = useMemo(() => (st?.lines ?? []).filter((l) => l.status === "POSSESSED"), [st?.lines]);
   return (
     <>
-      <PageHeader eyebrow="Quarantine" title="Lines that asked too much" intro="A suspicious line hangs up and rests here until its owner decides." />
+      <PageHeader red eyebrow="The Crypt · quarantine" title="Lines that asked too much" intro="A suspicious line hangs up and rests here until its owner decides." />
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}

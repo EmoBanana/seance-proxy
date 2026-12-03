@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The page pattern (eyebrow = plain page name, one sentence of at most 16 words, one main panel, at most one side panel)
+// The page pattern (eyebrow = "spooky name · plain name", one sentence of at most 16 words, one main panel, at most one side panel)
 // and the copy sweep (nothing names the stack or the environment) over every page, rendered against a fake API.
 import { screen, waitFor } from "@testing-library/react";
 import type { ComponentType } from "react";
@@ -51,12 +51,12 @@ function exchange(mode: "sandbox" | "local" = "sandbox", viewer = "@finops"): Ba
 }
 
 const PAGES: { eyebrow: string; title: string; Page: ComponentType; ready: RegExp | string }[] = [
-  { eyebrow: "Switchboard", title: "Number, please?", Page: LinesPage, ready: "The patch bay" },
-  { eyebrow: "Live calls", title: "Who's on the line?", Page: CallsPage, ready: "Slips off the wire" },
-  { eyebrow: "Secrets", title: "What the dead keep", Page: SecretsPage, ready: "Tools budget left (Q4)" },
-  { eyebrow: "Quarantine", title: "Lines that asked too much", Page: QuarantinePage, ready: "Here lies the line" },
-  { eyebrow: "Audit log", title: "Every word, written down", Page: AuditPage, ready: "Chain verified" },
-  { eyebrow: "Settings", title: "Behind the board", Page: SettingsPage, ready: "Demo controls" },
+  { eyebrow: "Switchboard · who rings whom", title: "Number, please?", Page: LinesPage, ready: "The Midnight Exchange · Board No. 1" },
+  { eyebrow: "The Line · live calls", title: "Who's on the line?", Page: CallsPage, ready: "Slips off the wire" },
+  { eyebrow: "The Vault · secrets", title: "What the dead keep", Page: SecretsPage, ready: "Tools budget left (Q4)" },
+  { eyebrow: "The Crypt · quarantine", title: "Lines that asked too much", Page: QuarantinePage, ready: "Here lies the line" },
+  { eyebrow: "The Ledger · audit log", title: "Every word, written down", Page: AuditPage, ready: "Chain verified" },
+  { eyebrow: "The Desk · settings", title: "Behind the board", Page: SettingsPage, ready: "Demo controls" },
   { eyebrow: "Plug in an agent", title: "Wire a new jack", Page: AgentsPage, ready: "What answers this jack?" },
 ];
 
@@ -75,7 +75,7 @@ const words = (t: string): number => t.trim().split(/\s+/).filter(Boolean).lengt
 beforeEach(() => window.localStorage.clear());
 
 describe("the page pattern", () => {
-  it.each(PAGES)("$eyebrow: plain-name eyebrow, spooky h1, at most one line of 16 words", async ({ eyebrow, title, Page, ready }) => {
+  it.each(PAGES)("$eyebrow: spooky and plain eyebrow, spooky h1, at most one line of 16 words", async ({ eyebrow, title, Page, ready }) => {
     const b = exchange();
     window.localStorage.setItem("seance.viewer", "@finops");
     renderApp(<Page />, b);
@@ -88,8 +88,9 @@ describe("the page pattern", () => {
     for (const p of sentences) {
       expect(words(p.textContent ?? "")).toBeLessThanOrEqual(16);
     }
-    // the eyebrow is the only plain name in the header: no "Plain · Spooky" pairs
-    expect(head.querySelector(".eyebrow")!.textContent).not.toContain("·");
+    // "<spooky name> · <plain name>" everywhere except the builder
+    expect(head.querySelector(".eyebrow")!.textContent!.includes(" · ")).toBe(eyebrow !== "Plug in an agent");
+    expect(readable()).not.toMatch(/How to read the board|How a line gets possessed|Owner receipts/);
   });
 
   it("every page has exactly one h1 and no explainer plates between the header and the panel", async () => {
@@ -177,18 +178,19 @@ describe("Settings", () => {
 });
 
 describe("Live calls, Secrets, Quarantine and Audit log", () => {
-  it("Live calls is one column: the composer, then the feed, with no line meters and no owner receipts", async () => {
+  it("Live calls has the composer, the feed beside the Line meters, no intro paragraph and no owner receipts", async () => {
     const b = exchange();
     window.localStorage.setItem("seance.viewer", "@finops");
     renderApp(<CallsPage />, b);
     await screen.findByText("Slips off the wire");
     expect(screen.getByRole("heading", { name: "Place a call" })).toBeInTheDocument();
-    expect(screen.queryByText(/Line meters|Owner receipts/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Line meters" })).toBeInTheDocument();
+    expect(screen.queryByText(/Owner receipts|Each reply spends bits/)).not.toBeInTheDocument();
+    for (const m of screen.getAllByRole("meter")) expect(m).toHaveAttribute("aria-valuemax");
     expect((await screen.findAllByTestId("call-card"))).toHaveLength(1);
     expect(screen.queryByText(/answered by/)).not.toBeInTheDocument();
     const slip = screen.getByTestId("call-card").closest("li")!;
-    expect(slip.className).toMatch(/rotate-\[0\.3deg\]/);
-    expect(slip.className).not.toMatch(/rotate-\[0\.5deg\]/);
+    expect(slip.className).toMatch(/rotate-\[0\.5deg\]/);
   });
 
   it("Secrets shows only the boxes: no files panel, no vault tabs for a single vault, two per row from 1100px", async () => {

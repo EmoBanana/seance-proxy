@@ -37,7 +37,7 @@ const Title = ({ children }: { children: React.ReactNode }) => (
 export function SidePanel(p: SidePanelProps) {
   const { cell, jacks, owns, viewer, calls } = p;
   let edge = "border-line";
-  let body: React.ReactNode = <p className="m-0 text-sm text-body">Pick a jack to read its line.</p>;
+  let body: React.ReactNode = <p className="m-0 text-sm text-body">Pick a cord to read its line.</p>;
   let eyebrow = "The line";
   let title: React.ReactNode = "Nothing selected";
 
@@ -87,7 +87,7 @@ export function SidePanel(p: SidePanelProps) {
   }
 
   return (
-    <aside aria-labelledby="side-title" data-testid="side-panel" className={cn("flex min-w-0 flex-[1_1_330px] flex-col gap-4 rounded-[18px] border bg-card p-6 min-[900px]:sticky min-[900px]:top-6", edge)}>
+    <aside aria-labelledby="side-title" data-testid="side-panel" className={cn("flex min-w-0 flex-[3_1_380px] flex-col gap-4 rounded-[18px] border bg-card p-6", edge)}>
       <Eyebrow>{eyebrow}</Eyebrow>
       <Title>{title}</Title>
       {body}

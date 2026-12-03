@@ -104,30 +104,42 @@ textarea::placeholder {
 
 /* ---------- animations: plain classes, all switched off by one reduced-motion block below ---------- */
 @keyframes sp-flow { to { stroke-dashoffset: -38; } }
+@keyframes sp-current { to { stroke-dashoffset: -64; } }
 @keyframes sp-flicker { 0%, 100% { opacity: 1; } 44% { opacity: 1; } 46% { opacity: 0.4; } 49% { opacity: 1; } 74% { opacity: 0.75; } }
 @keyframes sp-flicker-fast { 0%, 100% { opacity: 1; } 20% { opacity: 0.3; } 40% { opacity: 1; } 60% { opacity: 0.45; } 80% { opacity: 1; } }
-@keyframes sp-fog { 0% { transform: translateX(-6%); } 100% { transform: translateX(6%); } }
+@keyframes sp-fog { 0% { transform: translateX(-8%); } 100% { transform: translateX(8%); } }
+@keyframes sp-grain { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(3%, 3%); } }
+@keyframes sp-orb { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 0.85; } 100% { transform: translateY(-85vh); opacity: 0; } }
+@keyframes sp-breathe { 0%, 100% { text-shadow: 0 0 26px rgba(139, 255, 203, 0.28); } 50% { text-shadow: 0 0 46px rgba(139, 255, 203, 0.55), 4px -3px 0 rgba(139, 255, 203, 0.16); } }
+@keyframes sp-breathe-red { 0%, 100% { text-shadow: 0 0 26px rgba(255, 90, 106, 0.3); } 50% { text-shadow: 0 0 46px rgba(255, 90, 106, 0.55), 4px -3px 0 rgba(255, 90, 106, 0.18); } }
 @keyframes sp-materialize { 0% { opacity: 0; filter: blur(8px); transform: translateY(-12px) scale(1.02); } 60% { opacity: 0.85; filter: blur(1px); } 100% { opacity: 1; filter: blur(0); } }
 @keyframes sp-ring { 0%, 84%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-5deg); } 88% { transform: rotate(5deg); } 90% { transform: rotate(-4deg); } 92% { transform: rotate(4deg); } 94% { transform: rotate(-2deg); } 96% { transform: rotate(2deg); } }
 @keyframes sp-rise { 0% { opacity: 0.25; transform: translateY(8px); } 50% { opacity: 0.95; } 100% { opacity: 0.25; transform: translateY(-8px); } }
+@keyframes sp-stir { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes sp-haunt { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes sp-flame { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 30% { transform: scale(0.9, 1.1) rotate(-4deg); } 60% { transform: scale(1.06, 0.94) rotate(3deg); } }
 @keyframes sp-spin { to { transform: rotate(360deg); } }
 
 .sp-flicker { animation: sp-flicker 4.5s infinite; }
 .sp-flicker-slow { animation: sp-flicker 6s infinite; }
 .sp-flicker-fast { animation: sp-flicker-fast 0.7s infinite; }
+.sp-breathe { animation: sp-breathe 7s ease-in-out infinite; text-shadow: 0 0 28px rgba(139, 255, 203, 0.3); }
+.sp-breathe-red { animation: sp-breathe-red 6s ease-in-out infinite; text-shadow: 0 0 28px rgba(255, 90, 106, 0.3); }
 .sp-materialize { animation: sp-materialize 0.9s ease-out; }
+.sp-stir { animation: sp-stir 3.5s ease-in-out infinite; }
+.sp-haunt { animation: sp-haunt 7s ease-in-out infinite; }
 .sp-spin { animation: sp-spin 0.9s linear 1; }
 
 /* ---------- atmosphere: vignette, fog, grain, orbs. Alphas are checked by lib/contrast.test.ts ---------- */
-.atm-vignette { position: absolute; inset: 0; box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.55); }
+.atm-vignette { position: absolute; inset: 0; box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.6); }
 .atm-fog {
-  position: absolute; left: -20%; right: -20%; bottom: -130px; height: 300px;
-  background: radial-gradient(ellipse at 30% 70%, rgba(139, 255, 203, 0.07), rgba(139, 255, 203, 0) 60%), radial-gradient(ellipse at 70% 75%, rgba(237, 227, 204, 0.05), rgba(237, 227, 204, 0) 60%);
-  filter: blur(26px);
-  animation: sp-fog 30s ease-in-out infinite alternate;
+  position: absolute; left: -20%; right: -20%; bottom: -90px; height: 320px;
+  background: radial-gradient(ellipse at 25% 65%, rgba(139, 255, 203, 0.12), rgba(139, 255, 203, 0) 62%), radial-gradient(ellipse at 72% 72%, rgba(237, 227, 204, 0.08), rgba(237, 227, 204, 0) 60%);
+  filter: blur(22px);
+  animation: sp-fog 26s ease-in-out infinite alternate;
 }
-.atm-grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.05; }
+.atm-grain { position: absolute; left: -10%; top: -10%; width: 120%; height: 120%; opacity: 0.07; animation: sp-grain 1.4s steps(4) infinite; }
+.atm-orb { position: absolute; bottom: 0; border-radius: 50%; opacity: 0; animation: sp-orb 20s linear infinite; }
 
 /* ---------- components ---------- */
 @layer components {
@@ -143,7 +155,7 @@ textarea::placeholder {
     font-family: var(--font-engraved); font-weight: 700; letter-spacing: 0.06em; color: var(--color-gilt);
   }
   .page-title {
-    margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 5vw, 58px); line-height: 1.02; color: var(--color-parchment); text-shadow: 0 0 28px rgba(139, 255, 203, 0.28);
+    margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.02; color: var(--color-parchment);
   }
   .plate {
     display: inline-block; margin: 0; padding: 6px 14px; border-radius: 6px; background: var(--color-card); border: 1px solid var(--color-brass-edge);

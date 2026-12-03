@@ -30,3 +30,75 @@ describe("line status as the patch bay sees it", () => {
     expect(costBits(1)).toBe(1);
   });
 });
+
+import { barycentreOrder, bezierPoint, callerDim, cordPath, cordStyle, hotAgent, layoutBoard, orderCallers, panelsOf, placeTags, slotX } from "./board";
+import { bestCellOf, whitelistOf } from "./patchbay";
+import { line } from "../components/test-fixtures";
+import type { Jack, LineView } from "./types";
+
+const vault = (id: string): Jack => ({ id: `@${id}`, name: id, kind: "team", answeredBy: "vault", tags: [`@${id}`] });
+const L = (id: string, from: string, to: string, status: LineView["status"] = "OPEN", over: Partial<LineView> = {}): LineView => line({ id, from: `@${from}`, to: `@${to}`, status, ...over });
+
+describe("the cord board geometry", () => {
+  it("spreads slots from 100 to 1000 and draws a cord as one cubic", () => {
+    expect([0, 1, 2].map((k) => slotX(k, 3))).toEqual([100, 550, 1000]);
+    expect(cordPath(300, 700)).toBe("M 300 330 C 300 229, 700 229, 700 128");
+  });
+  it("orders callers by the mean x of the agents they ring, ties by latest activity", () => {
+    const agents = [vault("a"), vault("b"), vault("c")];
+    const lines = [L("1", "zed", "a"), L("2", "amy", "c"), L("3", "bob", "b"), L("4", "cat", "b")];
+    const act = new Map([["3", 1], ["4", 9]]);
+    const l = layoutBoard(agents, lines, act);
+    expect(l.callers.map((c) => c.jack)).toEqual(["@zed", "@cat", "@bob", "@amy"]);
+    expect(barycentreOrder(["@amy", "@zed"], lines, l.agentX)).toEqual(["@zed", "@amy"]);
+  });
+  it("gives five callers a slot and folds the rest into +N more", () => {
+    const lines = ["c1", "c2", "c3", "c4", "c5", "c6", "c7"].map((c, i) => L(`l${i}`, c, "a", "OPEN", { approvedAt: 100 - i }));
+    const l = layoutBoard([vault("a")], lines);
+    expect(l.callers).toHaveLength(5);
+    expect(l.overflow?.jacks).toEqual(["@c6", "@c7"]);
+    expect(orderCallers(lines.slice(0, 2))).toEqual(["@c1", "@c2"]);
+  });
+  it("places tags only for the cords given, at most ±2° and clear of plates", () => {
+    const agents = [vault("a"), vault("b")];
+    const l = layoutBoard(agents, [L("1", "x", "a"), L("2", "y", "b")]);
+    const only = l.cords.filter((c) => c.line.to === "@a");
+    const tags = placeTags(only.map((c) => ({ id: c.line.id, fx: c.fx, tx: c.tx })), l.obstacles);
+    expect([...tags.keys()]).toEqual(["1"]);
+    for (const t of tags.values()) expect(Math.abs(t.rot)).toBeLessThanOrEqual(2);
+    expect(bezierPoint(100, 100, 0).y).toBe(330);
+  });
+  it("dims cords of other agents: .35, under-stroke .25, no glow, faint current; focused ones glow", () => {
+    const dim = cordStyle("live", { selected: false, focused: false });
+    expect(dim).toMatchObject({ opacity: 0.35, shade: 0.25, filter: undefined, current: 0.3 });
+    expect(cordStyle("live", { selected: false, focused: true })).toMatchObject({ opacity: 1, filter: "ecto", current: 0.95 });
+    expect(cordStyle("possessed", { selected: false, focused: true }).filter).toBe("possessed");
+    expect(cordStyle("waiting", { selected: false, focused: true }).anim).toBe("flow");
+    expect(cordStyle("waiting", { selected: false, focused: false }).anim).toBeUndefined();
+  });
+  it("dims callers without a cord to the focus to 55%", () => {
+    expect(callerDim("@a", [{ to: "@b" }])).toBe(0.55);
+    expect(callerDim("@a", [{ to: "@a" }])).toBe(1);
+  });
+  it("focus falls to the agent with the most waiting or possessed lines, else the first", () => {
+    const agents = [vault("a"), vault("b")];
+    expect(hotAgent(agents, [L("1", "x", "b", "REQUESTED")])).toBe("@b");
+    expect(hotAgent(agents, [L("1", "x", "b")])).toBe("@a");
+  });
+  it("panels: one board up to six agents, tabs above", () => {
+    expect(panelsOf([vault("a")]).tabs).toBe(false);
+    expect(panelsOf(Array.from({ length: 8 }, (_, i) => vault(`v${i}`))).tabs).toBe(true);
+  });
+  it("the plate click picks a waiting request, then a familiar approval, then the latest line, else nothing", () => {
+    const base = { requests: [], owns: [], approvals: [], lines: [L("1", "x", "a", "OPEN", { approvedAt: 1 }), L("2", "y", "a", "OPEN", { approvedAt: 5 })] };
+    expect(bestCellOf("@a", base)).toBe("@y|@a");
+    expect(bestCellOf("@a", { ...base, activity: new Map([["1", 9]]) })).toBe("@x|@a");
+    const req = L("3", "z", "a", "REQUESTED");
+    expect(bestCellOf("@a", { ...base, requests: [req], owns: ["@a"], lines: [...base.lines, req] })).toBe("@z|@a");
+    expect(bestCellOf("@b", base)).toBeUndefined();
+  });
+  it("the whitelist orders waiting, possessed, open, dead, closed, then name", () => {
+    const ls = [L("1", "a", "t", "CLOSED"), L("2", "b", "t", "OPEN"), L("3", "c", "t", "REQUESTED"), L("4", "d", "t", "POSSESSED"), L("5", "e", "t", "DEAD")];
+    expect(whitelistOf("@t", ls, (id) => id).map((l) => l.id)).toEqual(["3", "4", "2", "5", "1"]);
+  });
+});
