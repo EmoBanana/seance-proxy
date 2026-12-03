@@ -102,11 +102,26 @@ describe("SideMenu", () => {
     expect(screen.queryByRole("list", { name: "Exchange status" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Sandbox|Local|Spirit model|Slack|Familiar/)).not.toBeInTheDocument();
   });
-  it("is 216px wide with the spec's padding, and the Plug in an agent button is 44px high", () => {
+  it("is 200px wide with the spec 9 padding, and the Plug in an agent button is 36px high", () => {
     const { container } = render(<SideMenu s={s} pathname="/calls" />);
-    expect(container.firstElementChild?.className).toContain("px-3.5");
-    expect(screen.getByRole("link", { name: "Plug in an agent" }).className).toContain("min-h-11");
-    expect(readFileSync(path.resolve(__dirname, "shell.tsx"), "utf8")).toContain("min-[820px]:w-[216px]");
+    expect(container.firstElementChild?.className).toContain("px-3 ");
+    expect(screen.getByRole("link", { name: "Plug in an agent" }).className).toContain("min-h-9");
+    expect(readFileSync(path.resolve(__dirname, "shell.tsx"), "utf8")).toContain("min-[820px]:w-[200px]");
+  });
+  it("has the spec 9 sizes: 38px links, 15px labels, 11px hints, 18px badges, a 28px logo", () => {
+    render(<SideMenu s={s} pathname="/calls" />);
+    const link = screen.getByRole("link", { name: /^Switchboard/ });
+    expect(link.className).toContain("min-h-[38px]");
+    expect(link.querySelector("span.font-engraved")!.className).toContain("text-[15px]");
+    expect(link.querySelector("span.text-muted")!.className).toContain("text-[11px]");
+    expect(document.querySelector("svg")!).toHaveAttribute("width", "28");
+  });
+  it("says 'See it as someone else.' under Viewing as, without changing the select's name", () => {
+    render(<SideMenu s={s} pathname="/calls" />);
+    const select = screen.getByRole("combobox", { name: "Viewing as" });
+    expect(screen.getByText("See it as someone else.")).toHaveAttribute("id", select.getAttribute("aria-describedby"));
+    expect(select).toHaveAccessibleDescription("See it as someone else.");
+    expect(select.className).toContain("h-[34px]");
   });
   it("marks Plug in an agent as current on /agents/new", () => {
     render(<SideMenu s={s} pathname="/agents/new" />);

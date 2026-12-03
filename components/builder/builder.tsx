@@ -90,7 +90,7 @@ export function Builder() {
           </Button>
         ))}
         <Button variant="ghost" size="sm" onClick={() => open.current?.click()}>
-          <FolderOpen aria-hidden className="h-4 w-4" />
+          <FolderOpen aria-hidden className="h-3.5 w-3.5" />
           Open a vault-policy.json
         </Button>
         <input ref={open} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Choose a vault-policy.json" onChange={openFile} />
@@ -102,17 +102,17 @@ export function Builder() {
       )}
 
       <nav aria-label="Steps">
-        <ol aria-label={`Step ${step + 1} of ${STEPS.length}`} className="m-0 flex list-none flex-wrap gap-1.5 rounded-[18px] border border-line bg-nav p-2">
+        <ol aria-label={`Step ${step + 1} of ${STEPS.length}`} className="m-0 flex list-none flex-wrap gap-1.5 rounded-[14px] border border-line bg-nav p-1.5">
           {STEPS.map((t, i) => (
             <li key={t}>
               <button
                 type="button"
                 aria-current={i === step ? "step" : undefined}
                 onClick={() => setStep(i)}
-                className={cn("inline-flex min-h-11 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-sm font-semibold", i === step ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B]" : "text-body hover:bg-walnut hover:text-parchment")}
+                className={cn("inline-flex min-h-8 items-center gap-2 rounded-full pl-1 pr-3 text-[13px] font-semibold", i === step ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B]" : "text-body hover:bg-walnut hover:text-parchment")}
               >
-                <span aria-hidden="true" className={cn("grid h-[30px] w-[30px] place-items-center rounded-full font-display text-[13px] shadow-[0_0_0_2px_#8A6A35]", i < step ? "bg-ecto text-soot" : "bg-[#050302] text-gilt")}>
-                  {i < step ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                <span aria-hidden="true" className={cn("grid h-6 w-6 place-items-center rounded-full font-display text-xs shadow-[0_0_0_2px_#8A6A35]", i < step ? "bg-ecto text-soot" : "bg-[#050302] text-gilt")}>
+                  {i < step ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 {t}
                 {i < step && <span className="sr-only"> (done)</span>}
@@ -122,19 +122,19 @@ export function Builder() {
         </ol>
       </nav>
 
-      <div className="flex flex-wrap items-start gap-7">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-[22px]">
+      <div className="flex flex-wrap items-start gap-3.5">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3.5">
           {step === 0 && (
           <Step n={1} title="What answers this jack?">
             <div role="radiogroup" aria-labelledby="s1" className="flex flex-wrap gap-3">
               {([["vault", "A team vault", "A folder the team owns. Plain code and the spirit model answer from the files you allow, nothing else."], ["familiar", "A personal familiar", "Séance Familiar answers for one person, and that person approves each reply before it goes out."]] as const).map(([k, t, c]) => {
                 const on = s.type === k;
                 return (
-                  <button key={k} type="button" role="radio" aria-checked={on} onClick={() => set({ type: k })} className={cn("flex min-w-[240px] flex-[1_1_240px] cursor-pointer items-start gap-3.5 rounded-[14px] border p-[18px] text-left text-parchment", on ? "border-ecto bg-[#1E2A22] shadow-[0_0_22px_rgba(139,255,203,.18)]" : "border-line-strong bg-walnut")}>
+                  <button key={k} type="button" role="radio" aria-checked={on} onClick={() => set({ type: k })} className={cn("flex min-w-[240px] flex-[1_1_240px] cursor-pointer items-start gap-3 rounded-[14px] border px-4 py-3.5 text-left text-parchment", on ? "border-ecto bg-[#1E2A22] shadow-[0_0_22px_rgba(139,255,203,.18)]" : "border-line-strong bg-walnut")}>
                     <span aria-hidden="true" className={cn("mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 shadow-[inset_0_0_0_4px_#1B110B]", on ? "border-ecto bg-ecto" : "border-faint")} />
                     <span className="flex flex-col gap-1.5">
-                      <span className="text-[17px] font-bold">{t}</span>
-                      <span className="text-sm leading-normal text-body">{c}</span>
+                      <span className="text-[15px] font-bold">{t}</span>
+                      <span className="text-[13px] leading-normal text-body">{c}</span>
                     </span>
                   </button>
                 );
@@ -145,7 +145,7 @@ export function Builder() {
 
           {step === 1 && (
           <Step n={2} title="Engrave the nameplate">
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
               <Field label="Name on the board">
                 <input className={FIELD} value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="FinOps" />
               </Field>
@@ -179,20 +179,20 @@ export function Builder() {
                 {s.files.length === 0 && <Note>No files yet. Add the names of the files in the vault folder.</Note>}
                 <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
                   {s.files.map((f, i) => (
-                    <li key={f.name} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-xl border border-line bg-row py-3 pl-4 pr-3.5">
+                    <li key={f.name} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-xl border border-line bg-row py-2 pl-3.5 pr-3">
                       <span className="flex min-w-0 items-center gap-3">
                         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={ACCESS_COLOR[f.access]} strokeWidth="1.8" strokeLinejoin="round" className="shrink-0"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /></svg>
-                        <span className="break-all font-typewriter text-[15px] text-parchment">{f.name}</span>
+                        <span className="break-all font-typewriter text-sm text-parchment">{f.name}</span>
                       </span>
                       <span className="flex items-center gap-2">
                         <span role="group" aria-label={`Who may open ${f.name}`} className="inline-flex rounded-full border border-line-strong bg-soot p-[3px]">
                           {ACCESS.map((o) => (
-                            <button key={o.key} type="button" aria-pressed={f.access === o.key} onClick={() => setFile(i, { access: o.key })} className={cn("min-h-11 min-w-11 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold", f.access === o.key ? `${o.on} text-soot` : "text-body hover:text-parchment")}>
+                            <button key={o.key} type="button" aria-pressed={f.access === o.key} onClick={() => setFile(i, { access: o.key })} className={cn("min-h-8 min-w-8 whitespace-nowrap rounded-full px-3 text-xs font-semibold", f.access === o.key ? `${o.on} text-soot` : "text-body hover:text-parchment")}>
                               {o.label}
                             </button>
                           ))}
                         </span>
-                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => set({ files: s.files.filter((_, j) => j !== i) })} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:text-parchment">
+                        <button type="button" aria-label={`Remove ${f.name}`} onClick={() => set({ files: s.files.filter((_, j) => j !== i) })} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:text-parchment">
                           <X aria-hidden className="h-4 w-4" />
                         </button>
                       </span>
@@ -204,7 +204,7 @@ export function Builder() {
                     <input className={TYPED} value={fileName} onChange={(e) => setFileName(e.target.value)} placeholder="q4-budget.csv" />
                   </Field>
                   <Button variant="secondary" disabled={!FILE_NAME.test(fileName.trim()) || s.files.some((f) => f.name === fileName.trim())} onClick={() => (set({ files: [...s.files, { name: fileName.trim(), access: "model" }] }), setFileName(""))}>
-                    <Plus aria-hidden className="h-4 w-4" />
+                    <Plus aria-hidden className="h-3.5 w-3.5" />
                     Add the file
                   </Button>
                 </div>
@@ -227,8 +227,8 @@ export function Builder() {
                     const share = Math.max(0, Math.min(100, (x.floor / range) * 100));
                     const err = issues.floors[x.key];
                     return (
-                      <li key={x.key} className="flex flex-col gap-3.5 rounded-xl border border-line bg-row p-4">
-                        <div className="flex flex-wrap gap-3.5">
+                      <li key={x.key} className="flex flex-col gap-2.5 rounded-xl border border-line bg-row px-3.5 py-3">
+                        <div className="flex flex-wrap gap-3">
                           <Field label="Label">
                             <input className={FIELD} value={x.label} onChange={(e) => setSecret(i, { label: e.target.value })} />
                           </Field>
@@ -250,7 +250,7 @@ export function Builder() {
                             <input className={TYPED} value={x.matchValue} onChange={(e) => setSecret(i, { matchValue: e.target.value })} />
                           </Field>
                         </div>
-                        <div className="flex flex-wrap items-end gap-3.5">
+                        <div className="flex flex-wrap items-end gap-3">
                           <Field label="Range from" className="min-w-[120px] flex-[1_1_120px]">
                             <input className={TYPED} inputMode="numeric" value={x.lo} onChange={(e) => setSecret(i, { lo: Number.parseInt(e.target.value, 10) || 0 })} />
                           </Field>
@@ -289,7 +289,7 @@ export function Builder() {
                   disabled={codeFiles.length === 0}
                   onClick={() => set({ secrets: [...s.secrets, { key: `${bare(s.handle)}.${slug(`secret ${s.secrets.length + 1}`)}`, label: `Secret ${s.secrets.length + 1}`, file: codeFiles[0]!.name, column: "value", matchKey: "", matchValue: "", lo: 0, hi: 100000, floor: 10000 }] })}
                 >
-                  <Plus aria-hidden className="h-4 w-4" />
+                  <Plus aria-hidden className="h-3.5 w-3.5" />
                   Add a secret
                 </Button>
                 {codeFiles.length === 0 && <Note>Mark a file Code only first: secrets live in code-only files.</Note>}
@@ -308,7 +308,7 @@ export function Builder() {
                 {s.questions.length === 0 && <Note>No questions yet. A vault with no questions answers nothing.</Note>}
                 <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
                   {s.questions.map((q, i) => (
-                    <li key={q.id} className="slip flex flex-col gap-3 rounded-[10px] p-[18px] shadow-[0_8px_18px_rgba(0,0,0,.4)]">
+                    <li key={q.id} className="slip flex flex-col gap-2 rounded-[10px] px-4 py-3 shadow-[0_8px_18px_rgba(0,0,0,.4)]">
                       <span className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-engraved text-[13px] font-bold tracking-[0.16em] text-ink-brown">
                           {q.kind === "threshold" ? "Threshold · code compares, auditor checks the floor first" : q.kind === "lookup" ? `Lookup · code reads ${q.file}` : `Quote · code prices from ${q.file}`}
@@ -319,11 +319,11 @@ export function Builder() {
                       </span>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         The question
-                        <input className="h-11 rounded-md border border-ink-brown bg-parchment px-3 font-typewriter text-[17px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
+                        <input className="h-9 rounded-md border border-ink-brown bg-parchment px-3 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
                       </label>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         Topic
-                        <input className="h-11 rounded-md border border-ink-brown bg-parchment px-3 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.topic} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? { ...x, topic: e.target.value } : x)) })} />
+                        <input className="h-9 rounded-md border border-ink-brown bg-parchment px-3 font-typewriter text-sm normal-case tracking-normal text-ink" value={q.topic} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? { ...x, topic: e.target.value } : x)) })} />
                       </label>
                       <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-brown">
                         Replies
@@ -345,7 +345,7 @@ export function Builder() {
                     set({ questions: [...s.questions, { id: `${slug(sec.label)}_at_least_${s.questions.length + 1}`.replace(/^[^a-z]+/, "q_"), kind: "threshold", topic: "budget", says: `Is the ${sec.label} at least {amount}?`, params: { amount: "money" }, secret: sec.key, answers: { yes: "YES", no: "NO" } }] });
                   }}
                 >
-                  <Plus aria-hidden className="h-4 w-4" />
+                  <Plus aria-hidden className="h-3.5 w-3.5" />
                   Add a threshold question
                 </Button>
               </>
@@ -362,12 +362,12 @@ export function Builder() {
               {s.sealed.map((t) => (
                 <li key={t} className="inline-flex items-center gap-1 rounded-full border border-possessed bg-red-soft pl-3.5 font-typewriter text-sm text-[#FFD9DD]">
                   {t}
-                  <button type="button" aria-label={`Unseal ${t}`} onClick={() => set({ sealed: s.sealed.filter((x) => x !== t) })} className="grid h-11 w-11 place-items-center rounded-full">
+                  <button type="button" aria-label={`Unseal ${t}`} onClick={() => set({ sealed: s.sealed.filter((x) => x !== t) })} className="grid h-8 w-8 place-items-center rounded-full">
                     <X aria-hidden className="h-3.5 w-3.5" />
                   </button>
                 </li>
               ))}
-              <li className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brass-edge px-3.5 text-[13px] text-body">
+              <li className="inline-flex min-h-8 items-center gap-2 rounded-full border border-brass-edge px-3 text-xs text-body">
                 House list · {houseCount !== undefined ? `${houseCount} subjects` : "sealed"}, on every jack
               </li>
             </ul>
@@ -395,10 +395,10 @@ export function Builder() {
             <P>Each caller gets a cord with its own tag: which replies may travel, how many bits it can spend before it hangs up, and whether you see each reply first. They are written as requests the owner must approve.</P>
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {s.callers.map((c, i) => (
-                <li key={`${c.caller}-${i}`} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-xl border border-line bg-row px-4 py-3.5">
+                <li key={`${c.caller}-${i}`} className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-xl border border-line bg-row px-3.5 py-2">
                   <span className="flex min-w-[120px] flex-[1_1_120px] items-center gap-2.5">
                     <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-amber shadow-[0_0_10px_#FFB547]" />
-                    <span className="font-engraved text-xl font-bold text-gilt">{c.caller}</span>
+                    <span className="font-engraved text-base font-bold text-gilt">{c.caller}</span>
                   </span>
                   <span className="min-w-[200px] flex-[2_1_220px] font-typewriter text-sm text-parchment">{c.answers}</span>
                   <span className="min-w-[120px] flex-[1_1_120px] text-sm text-body">
@@ -409,7 +409,7 @@ export function Builder() {
                   </Button>
                 </li>
               ))}
-              <li className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border border-dashed border-brass-edge px-4 py-3.5">
+              <li className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-xl border border-dashed border-brass-edge px-3.5 py-2">
                 <Field label="Caller" className="min-w-[150px] flex-[1_1_150px]">
                   <input className={TYPED} list="builder-callers" value={draft.caller} onChange={(e) => setDraft({ ...draft, caller: e.target.value })} placeholder="@ana" />
                   <datalist id="builder-callers">
@@ -426,7 +426,7 @@ export function Builder() {
                 <Field label="Bit budget" className="min-w-[110px] flex-[1_1_110px]">
                   <input className={TYPED} inputMode="numeric" value={draft.bits} onChange={(e) => setDraft({ ...draft, bits: Number.parseInt(e.target.value, 10) || 0 })} />
                 </Field>
-                <label className="flex min-h-11 items-center gap-2.5 text-sm text-body">
+                <label className="flex min-h-8 items-center gap-2 text-[13px] text-body">
                   <input type="checkbox" className="h-5 w-5 accent-ecto" checked={draft.askFirst} onChange={(e) => setDraft({ ...draft, askFirst: e.target.checked })} />
                   Ask me first
                 </label>
@@ -446,33 +446,33 @@ export function Builder() {
           )}
           <div className="flex items-center justify-between gap-3">
             <Button variant="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>
-              <ChevronLeft aria-hidden className="h-4 w-4" />
+              <ChevronLeft aria-hidden className="h-3.5 w-3.5" />
               Back
             </Button>
             {step < STEPS.length - 1 && (
               <Button variant="primary" onClick={() => setStep(step + 1)}>
                 Next
-                <ChevronRight aria-hidden className="h-4 w-4" />
+                <ChevronRight aria-hidden className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>
         </div>
 
-        <aside aria-label="Preview" className="walnut sticky top-6 flex min-w-0 flex-[1_1_300px] flex-col gap-5 rounded-[18px] p-6 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
-          <span className="eyebrow !tracking-[0.18em]">How it will sit on the board</span>
-          <div className="flex flex-col items-center gap-4 rounded-xl bg-board px-4 py-[26px] shadow-[inset_0_0_0_1px_#4A3121,inset_0_12px_30px_rgba(0,0,0,.6)]">
+        <aside aria-label="Preview" className="walnut sticky top-4 flex w-[300px] min-w-0 max-w-full flex-[0_1_300px] flex-col gap-3 rounded-[14px] px-4 py-3.5 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
+          <span className="eyebrow">How it will sit on the board</span>
+          <div className="flex flex-col items-center gap-3 rounded-xl bg-board px-4 py-4 shadow-[inset_0_0_0_1px_#4A3121,inset_0_12px_30px_rgba(0,0,0,.6)]">
             <span className="flex items-center gap-[9px] rounded-md border border-brass-edge bg-card px-3 py-1.5 shadow-[inset_0_1px_0_rgba(244,213,141,.16)]">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: clean ? "#8BFFCB" : "#FFB547", boxShadow: `0 0 12px ${clean ? "#8BFFCB" : "#FFB547"}` }} />
               <span className="flex flex-col gap-px">
-                <span data-testid="preview-name" className="font-engraved text-lg font-bold leading-[1.1] tracking-[0.06em] text-gilt">
+                <span data-testid="preview-name" className="font-engraved text-[15px] font-bold leading-[1.1] tracking-[0.06em] text-gilt">
                   {s.name.trim() || "New jack"}
                 </span>
                 <span className="text-[11px] text-muted">{vault ? "Vault" : "Familiar · asks first"}</span>
               </span>
             </span>
-            <span aria-hidden="true" className="socket h-[46px] w-[46px]" />
+            <span aria-hidden="true" className="socket h-9 w-9" />
           </div>
-          <dl className="m-0 flex flex-col gap-3.5">
+          <dl className="m-0 flex flex-col gap-2">
             {(
               [
                 ["Replies that can leave", vault ? (replies.length ? replies.join(", ") : "None yet") : "Whatever the owner approves"],
@@ -484,7 +484,7 @@ export function Builder() {
             ).map(([k, v]) => (
               <div key={k} className="flex flex-col gap-0.5">
                 <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">{k}</dt>
-                <dd className="m-0 text-[15px] leading-snug text-parchment">{v}</dd>
+                <dd className="m-0 text-[13px] leading-snug text-parchment">{v}</dd>
               </div>
             ))}
           </dl>
@@ -495,9 +495,9 @@ export function Builder() {
               ))}
             </ul>
           )}
-          <div className="flex flex-col gap-2.5">
-            <Button variant="primary" className="min-h-[52px] text-base" disabled={!vault || !clean} onClick={download}>
-              <Download aria-hidden className="h-4 w-4" />
+          <div className="flex flex-col gap-2">
+            <Button variant="primary" className="min-h-9" disabled={!vault || !clean} onClick={download}>
+              <Download aria-hidden className="h-3.5 w-3.5" />
               Download vault-policy.json
             </Button>
             <Button variant="secondary" disabled={!clean} onClick={() => copy("people", buildPeopleEntry(s))}>

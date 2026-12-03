@@ -149,17 +149,17 @@ textarea::placeholder {
     border: 1px solid var(--color-line-strong);
   }
   .eyebrow {
-    font-family: var(--font-engraved); font-weight: 700; font-size: 15px; letter-spacing: 0.2em; color: var(--color-brass);
+    font-family: var(--font-engraved); font-weight: 700; font-size: 12px; letter-spacing: 0.18em; color: var(--color-brass);
   }
   .engraved {
     font-family: var(--font-engraved); font-weight: 700; letter-spacing: 0.06em; color: var(--color-gilt);
   }
   .page-title {
-    margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.02; color: var(--color-parchment);
+    margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1.05; color: var(--color-parchment);
   }
   .plate {
-    display: inline-block; margin: 0; padding: 6px 14px; border-radius: 6px; background: var(--color-card); border: 1px solid var(--color-brass-edge);
-    font-family: var(--font-engraved); font-weight: 700; font-size: 17px; letter-spacing: 0.14em; color: var(--color-gilt);
+    display: inline-block; margin: 0; padding: 4px 10px; border-radius: 6px; background: var(--color-card); border: 1px solid var(--color-brass-edge);
+    font-family: var(--font-engraved); font-weight: 700; font-size: 14px; letter-spacing: 0.12em; color: var(--color-gilt);
   }
   .socket {
     border-radius: 50%; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
@@ -167,10 +167,15 @@ textarea::placeholder {
   }
   .slip { background: var(--color-parchment); color: var(--color-ink); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 0 36px rgba(110, 60, 20, 0.38); }
   .stamp {
-    display: inline-block; padding: 6px 14px; border: 3px double currentColor; border-radius: 6px; transform: rotate(-3deg);
-    font-family: var(--font-typewriter); font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+    display: inline-block; padding: 4px 12px; border: 3px double currentColor; border-radius: 6px; transform: rotate(-3deg);
+    font-family: var(--font-typewriter); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase;
   }
-  .panel-card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 18px; }
+  .panel-card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 14px; }
+}
+
+/* ---------- density (spec 9): the page title is 30px under 820px ---------- */
+@media (max-width: 819px) {
+  .page-title { font-size: 30px; }
 }
 
 /* ---------- one reduced-motion block: every animation and transition off ---------- */

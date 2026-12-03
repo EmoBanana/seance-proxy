@@ -6,7 +6,6 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { nameOf, slash } from "@/lib/format";
 import { tightenOnly, type Terms } from "@/lib/new-line";
-import { hearing } from "@/lib/requests";
 import type { Approval, Jack, LineView } from "@/lib/types";
 
 export interface RequestPanelProps {
@@ -46,31 +45,28 @@ export function RequestCard({ line, jacks, onApprove, onDecline }: RequestPanelP
   };
 
   return (
-    <article data-testid="request-card" aria-label={`Request: ${from} to ${to}`} className="flex flex-col gap-4">
-      <p className="m-0 text-sm font-medium text-body">
+    <article data-testid="request-card" aria-label={`Request: ${from} to ${to}`} className="flex flex-col gap-2.5">
+      <p className="m-0 text-[13px] font-medium text-body">
         <Arrowed text={`${from} → ${to} · ${line.topics.join(", ")} · ${slash(line.allowedAnswers)} · ${requested.budgetBits} bits a week`} />
       </p>
-      {line.reason && <blockquote className="slip m-0 rounded-lg px-4 py-3.5 font-typewriter text-[15px] leading-normal">“{line.reason}”</blockquote>}
-      <p className="m-0 text-sm leading-relaxed text-body">
-        {from} would hear <strong className="font-semibold text-parchment">{hearing(line.allowedAnswers)}</strong>, with {requested.budgetBits} bits a week before the line hangs up.
-      </p>
+      {line.reason && <blockquote className="slip m-0 rounded-lg px-3 py-[9px] font-typewriter text-[13px] leading-[1.45]">“{line.reason}”</blockquote>}
       <details className="rounded-[10px] border border-line bg-board px-3.5">
-        <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-gilt">Adjust before approving</summary>
-        <fieldset className="m-0 space-y-2.5 border-0 px-0 pb-3.5 pt-0">
+        <summary className="flex min-h-8 cursor-pointer items-center text-[13px] font-semibold text-gilt">Adjust before approving</summary>
+        <fieldset className="m-0 space-y-1.5 border-0 px-0 pb-3 pt-0">
           <legend className="sr-only">You may tighten it before approving</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {line.allowedAnswers.map((a) => (
-              <label key={a} className="flex min-h-11 items-center gap-2 text-sm text-parchment">
+              <label key={a} className="flex min-h-8 items-center gap-2 text-[13px] text-parchment">
                 <input type="checkbox" className="h-5 w-5 accent-ecto" checked={answers.includes(a)} onChange={() => toggle(a)} aria-label={`Allow ${a}`} />
                 <span className="font-typewriter text-[13px]">{a}</span>
               </label>
             ))}
           </div>
-          <label className="flex items-center gap-3 text-sm text-parchment">
+          <label className="flex items-center gap-3 text-[13px] text-parchment">
             <span className="w-32 shrink-0">Bits per week: {bits}</span>
             <Slider aria-label="Bits per week" min={Math.min(1, requested.budgetBits)} max={requested.budgetBits} step={1} value={bits} onChange={(e) => setBits(Number(e.target.value))} />
           </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm text-parchment">
+          <label className="flex min-h-8 items-center gap-3 text-[13px] text-parchment">
             <Switch aria-label="Ask before answering" checked={ask} disabled={line.askFirst} onCheckedChange={setAsk} />
             Ask before answering{line.askFirst && " (requested on)"}
           </label>
@@ -81,7 +77,7 @@ export function RequestCard({ line, jacks, onApprove, onDecline }: RequestPanelP
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         <Button variant="approve" disabled={busy} onClick={approve}>
           Approve
         </Button>
@@ -108,10 +104,10 @@ export function ApprovalCard({ approval: a, title, onDecide }: { approval: Appro
     }
   };
   return (
-    <article data-testid="approval-card" className="flex flex-col gap-3.5">
-      {title && <h3 className="m-0 font-display text-xl font-normal leading-tight text-parchment">{title}</h3>}
+    <article data-testid="approval-card" className="flex flex-col gap-2.5">
+      {title && <h3 className="m-0 font-display text-base font-normal leading-tight text-parchment">{title}</h3>}
       {a.value && (
-        <p className="m-0 text-[15px] text-body">
+        <p className="m-0 text-[13px] text-body">
           The draft reply: <span className="rounded bg-ink px-2 py-0.5 font-typewriter text-gilt">{a.value}</span>
         </p>
       )}

@@ -8,7 +8,7 @@ export function RevealedBar({ secret }: { secret: Pick<SecretView, "declared" | 
   return (
     <div>
       <div role="img" aria-label={text} className="relative">
-        <div className="relative h-[26px] overflow-hidden rounded-md border border-line-strong bg-soot">
+        <div className="relative h-5 overflow-hidden rounded-md border border-line-strong bg-soot">
           <div
             data-testid="revealed-segment"
             className="absolute inset-y-0 box-border border-x-[3px] border-ecto bg-ecto/20 shadow-[0_0_16px_rgba(139,255,203,.25)]"
@@ -19,7 +19,7 @@ export function RevealedBar({ secret }: { secret: Pick<SecretView, "declared" | 
           <div data-testid="revealed-bracket" className="absolute top-0 h-2 border-x-2 border-b-2 border-brass-light" style={{ left: `${g.bracketLeft}%`, width: `${g.bracketWidth}%` }} />
         </div>
       </div>
-      <p className="mt-2 font-typewriter text-[15px] text-parchment" data-testid="revealed-text">
+      <p className="mt-1.5 font-typewriter text-sm text-parchment" data-testid="revealed-text">
         {text}
       </p>
     </div>

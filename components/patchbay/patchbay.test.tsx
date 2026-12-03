@@ -63,7 +63,7 @@ describe("Switchboard header", () => {
 describe("the grid from state", () => {
   it("draws the cabinet plate, the legend, nameplates for answering jacks and for callers with lines", async () => {
     await open(backend({ lines: [REQ, OPEN, POSSESSED] }));
-    expect(screen.getByRole("heading", { name: "The Midnight Exchange · Board No. 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Board No. 1" })).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Cord legend" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Live · 1", "Waiting · 1", "Possessed · 1", "Dead · 0"]);
     const cols = screen.getAllByTestId("bay-column");
     expect(cols.map((c) => c.textContent)).toEqual(["WennFamiliar", "FinOpsVault", "SecOpsVault", "DevOpsVault"]);
@@ -269,7 +269,7 @@ describe("filters and search at scale", () => {
 describe("side panel: a request", () => {
   const b = () => backend({ lines: [REQ, OPEN], requests: [REQ], owns: ["@finops"] });
 
-  it("shows Waiting for you, the title, the request card with its summary, the reason, what Ana would hear and the two buttons", async () => {
+  it("shows Waiting for you, the title, the request card with its summary, the reason and the two buttons, without the would-hear sentence", async () => {
     await open(b(), "@finops");
     const p = panel();
     expect(p.getByText("Waiting for you")).toBeInTheDocument();
@@ -277,7 +277,7 @@ describe("side panel: a request", () => {
     const card = p.getByTestId("request-card");
     expect(card).toHaveTextContent("Ana → FinOps · budget · YES/NO · 4 bits a week");
     expect(card).toHaveTextContent("“Client X asked whether we can fund a tools upgrade.”");
-    expect(card).toHaveTextContent("Ana would hear YES or NO, with 4 bits a week before the line hangs up.");
+    expect(card).not.toHaveTextContent(/would hear/);
     expect(within(card).getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "Decline" })).toBeInTheDocument();
     expect(screen.getAllByTestId("request-card")).toHaveLength(1);

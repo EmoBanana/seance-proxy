@@ -3,9 +3,9 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-/** Pill buttons, at least 44px high. primary = brass, secondary = brass outline, approve = ecto, danger = red outline, paper = on parchment. */
+/** Pill buttons, 36px high. primary = brass, secondary = brass outline, approve = ecto, danger = red outline, paper = on parchment. */
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold no-underline transition-colors disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-[13px] font-bold [&_svg]:h-3.5 [&_svg]:w-3.5 no-underline transition-colors disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         ghost: "border border-brass-edge bg-transparent text-body hover:bg-walnut hover:text-parchment",
         paper: "border border-ink-brown bg-transparent text-ink-brown hover:bg-[#d9cdb0] hover:text-ink-brown",
       },
-      size: { sm: "px-4 text-sm", md: "px-5 text-[15px]", icon: "w-11 px-0 text-sm" },
+      size: { sm: "px-3.5", md: "px-3.5", icon: "w-9 px-0" },
     },
     defaultVariants: { variant: "secondary", size: "md" },
   },

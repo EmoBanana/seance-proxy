@@ -38,10 +38,10 @@ export const isActive = (href: string, pathname: string): boolean => pathname ==
 
 export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges }) {
   return (
-    <nav aria-label="The exchange" className="flex flex-col gap-3.5 max-[819px]:flex-row max-[819px]:gap-1 max-[819px]:overflow-x-auto max-[819px]:pb-1">
+    <nav aria-label="The exchange" className="relative flex min-w-0 max-w-full flex-col gap-2.5 max-[819px]:flex-row max-[819px]:gap-1 max-[819px]:overflow-x-auto max-[819px]:pb-1">
       {GROUPS.map((g) => (
         <div key={g.label} className="flex flex-col gap-0.5 max-[819px]:flex-row max-[819px]:gap-1">
-          <span data-testid="nav-group" className="px-2.5 pb-1 font-engraved text-xs font-bold tracking-[0.22em] text-faint max-[819px]:sr-only">
+          <span data-testid="nav-group" className="px-2 pb-[3px] font-engraved text-[11px] font-bold tracking-[0.22em] text-faint max-[819px]:sr-only">
             {g.label}
           </span>
           {g.items.map((item) => {
@@ -53,17 +53,17 @@ export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[46px] items-center gap-2.5 rounded-[10px] px-2.5 py-[5px] no-underline max-[819px]:min-h-11 max-[819px]:shrink-0 max-[819px]:whitespace-nowrap",
+                  "flex min-h-[38px] items-center gap-[9px] rounded-[10px] px-2 py-1 no-underline max-[819px]:min-h-9 max-[819px]:shrink-0 max-[819px]:whitespace-nowrap",
                   active ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B,0_0_22px_rgba(139,255,203,.12)] hover:text-gilt" : "text-parchment hover:bg-walnut hover:text-parchment",
                 )}
               >
                 <span aria-hidden="true" data-testid="nav-lamp" className={cn("h-2 w-2 shrink-0 rounded-full", active ? "bg-ecto shadow-[0_0_10px_#8BFFCB]" : "bg-[#5A4635]")} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-engraved text-[17px] font-bold leading-[1.1] tracking-[0.04em]">{item.label}</span>{" "}
-                  <span className="text-xs leading-[1.3] text-muted max-[819px]:sr-only">{item.hint}</span>
+                  <span className="font-engraved text-[15px] font-bold leading-[1.1] tracking-[0.04em]">{item.label}</span>{" "}
+                  <span className="text-[11px] leading-[1.3] text-muted max-[819px]:sr-only">{item.hint}</span>
                 </span>
                 {n > 0 && (
-                  <span data-testid={`badge-${item.badge}`} className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold text-soot", item.badge === "waiting" ? "bg-amber" : "bg-possessed")}>
+                  <span data-testid={`badge-${item.badge}`} className={cn("grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-bold text-soot", item.badge === "waiting" ? "bg-amber" : "bg-possessed")}>
                     {n}
                   </span>
                 )}

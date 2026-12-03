@@ -33,7 +33,7 @@ beforeEach(() => window.localStorage.clear());
 describe("the Switchboard cabinet", () => {
   it("has the plate, the legend with counts and a Cords | Grid toggle, Cords by default", async () => {
     await open(exchange(), "@finops");
-    expect(screen.getByRole("heading", { name: "The Midnight Exchange · Board No. 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Board No. 1" })).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Cord legend" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Live · 2", "Waiting · 1", "Possessed · 1", "Dead · 0"]);
     const group = screen.getByRole("group", { name: "Board view" });
     expect(within(group).getByRole("button", { name: "Cords" })).toHaveAttribute("aria-pressed", "true");
@@ -131,5 +131,36 @@ describe("the Switchboard cabinet", () => {
     await open(exchange(), "@finops");
     await userEvent.click(screen.getByRole("button", { name: "+ Whitelist a caller" }));
     expect(await screen.findByRole("dialog", { name: "Patch a line" })).toBeInTheDocument();
+  });
+});
+
+describe("the one-screen layout (spec 9)", () => {
+  it("has the cabinet and a sticky rail with the line panel and the whitelist, in Cords and in Grid", async () => {
+    await open(exchange(), "@finops");
+    const check = () => {
+      const split = screen.getByTestId("switchboard-split");
+      const rail = within(split).getByTestId("switchboard-rail");
+      expect(rail.className).toMatch(/sticky/);
+      expect(rail.className).toContain("top-4");
+      expect(rail.className).toContain("flex-[1_1_320px]");
+      expect(rail.className).toContain("@min-[974px]:max-w-[360px]");
+      expect(within(rail).getByTestId("side-panel")).toBeInTheDocument();
+      expect(within(rail).getByRole("heading", { name: "Who may ring FinOps" })).toBeInTheDocument();
+      expect(within(split).getByRole("heading", { name: "Board No. 1" }).closest("section")!.className).toContain("flex-[999_1_640px]");
+    };
+    check();
+    await userEvent.click(within(screen.getByRole("group", { name: "Board view" })).getByRole("button", { name: "Grid" }));
+    check();
+  });
+  it("the request card keeps its summary and reason but not the 'would hear' sentence", async () => {
+    await open(exchange(), "@finops");
+    const card = screen.getByTestId("request-card");
+    expect(card).toHaveTextContent("Ana → FinOps · budget · YES/NO · 4 bits a week");
+    expect(card).not.toHaveTextContent(/would hear/);
+  });
+  it("sizes the board face to 620px minimum and the sockets and plates to the spec", async () => {
+    await open(exchange(), "@finops");
+    expect(screen.getByTestId("board-face").className).toContain("min-w-[620px]");
+    expect(plate(/^FinOps, Vault/).className).toContain("min-h-[34px]");
   });
 });

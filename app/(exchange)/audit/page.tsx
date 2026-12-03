@@ -52,29 +52,29 @@ export default function AuditPage() {
         }
       />
       {!data ? (
-        <p className="m-0 text-sm text-body">{audit.error ? "The switchboard is unreachable." : "Reading the ledger…"}</p>
+        <p className="m-0 text-[13px] text-body">{audit.error ? "The switchboard is unreachable." : "Reading the ledger…"}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
             <div role="group" aria-label="Show entries" className="flex flex-wrap gap-2">
               {FILTERS.map((f) => (
-                <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold", filter === f.key ? "border-gilt bg-[#3B2716] text-gilt" : "border-ink-brown bg-card text-body hover:text-parchment")}>
+                <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={cn("min-h-7 rounded-full border px-3.5 text-xs font-semibold", filter === f.key ? "border-gilt bg-[#3B2716] text-gilt" : "border-ink-brown bg-card text-body hover:text-parchment")}>
                   {f.label}
                 </button>
               ))}
             </div>
             <Button variant="secondary" onClick={exportCsv}>
-              <Download aria-hidden className="h-4 w-4" />
+              <Download aria-hidden className="h-3.5 w-3.5" />
               Export as CSV
             </Button>
           </div>
-          <section aria-labelledby="page-title" className="relative rounded-md bg-parchment py-[30px] pl-[74px] pr-[30px] text-ink shadow-[0_30px_60px_rgba(0,0,0,.55),inset_0_0_60px_rgba(90,62,40,.18)] max-[600px]:pl-12 max-[600px]:pr-4">
+          <section aria-labelledby="page-title" className="relative rounded-md bg-parchment py-5 pl-[74px] pr-5 text-ink shadow-[0_30px_60px_rgba(0,0,0,.55),inset_0_0_60px_rgba(90,62,40,.18)] max-[600px]:pl-12 max-[600px]:pr-4">
             <span aria-hidden="true" className="absolute inset-y-0 left-[52px] w-0.5 bg-[#C1352D] opacity-55 max-[600px]:left-8" />
-            <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1.5 border-b-2 border-ink pb-3.5">
-              <h2 id="page-title" className="m-0 font-display text-[28px] font-normal text-ink">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1.5 border-b-2 border-ink pb-2.5">
+              <h2 id="page-title" className="m-0 font-display text-[21px] font-normal text-ink">
                 Today's page
               </h2>
-              <span className="font-engraved text-[15px] font-bold tracking-[0.14em] text-ink-brown">{rows.length === all.length ? `${all.length} entries · ${all.length} seals` : `${rows.length} of ${all.length} entries`}</span>
+              <span className="font-engraved text-[13px] font-bold tracking-[0.14em] text-ink-brown">{rows.length === all.length ? `${all.length} entries · ${all.length} seals` : `${rows.length} of ${all.length} entries`}</span>
             </div>
             <AuditTable tickets={rows} all={all} showEvidence={(st?.owns.length ?? 0) > 0} lineName={lineName} />
           </section>

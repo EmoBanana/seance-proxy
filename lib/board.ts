@@ -139,7 +139,24 @@ export const NAMEPLATE = { w: 150, h: 46 };
 export const SOCKET = 46;
 export const TAG = { w: 120, h: 34 };
 
-export function layoutBoard(agents: readonly Jack[], lines: readonly LineView[], activity: ReadonlyMap<string, number> = new Map()): Layout {
+/** Rendered sizes in CSS pixels (spec 9): nameplate 118 x 36, socket 36 x 36, tag 112 x 26. */
+export const PX = { nameplate: { w: 118, h: 36 }, socket: { w: 36, h: 36 }, tag: { w: 112, h: 26 } } as const;
+
+export interface BoxSizes {
+  nameplate: { w: number; h: number };
+  socket: { w: number; h: number };
+  tag: { w: number; h: number };
+}
+
+/** The pixel boxes in viewBox units for a face that renders `faceWidth` px wide: u = 1100 / faceWidth. Falls back to the old fixed boxes without a width. */
+export function boxSizes(faceWidth: number | undefined): BoxSizes {
+  if (!faceWidth || !Number.isFinite(faceWidth) || faceWidth <= 0) return { nameplate: NAMEPLATE, socket: { w: SOCKET, h: SOCKET }, tag: TAG };
+  const u = W / faceWidth;
+  const k = (b: { w: number; h: number }) => ({ w: b.w * u, h: b.h * u });
+  return { nameplate: k(PX.nameplate), socket: k(PX.socket), tag: k(PX.tag) };
+}
+
+export function layoutBoard(agents: readonly Jack[], lines: readonly LineView[], activity: ReadonlyMap<string, number> = new Map(), sizes: BoxSizes = boxSizes(undefined)): Layout {
   const ids = new Set(agents.map((a) => a.id));
   const panelLines = lines.filter((l) => isDrawn(l) && ids.has(l.to)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const aSlots = agents.length + 1;
@@ -170,10 +187,10 @@ export function layoutBoard(agents: readonly Jack[], lines: readonly LineView[],
 
   const obstacles: Box[] = [];
   for (const x of [...agentX.values(), spareAgentX]) {
-    obstacles.push({ x, y: ROW_Y.agentName, ...NAMEPLATE }, { x, y: ROW_Y.agentSocket, w: SOCKET, h: SOCKET });
+    obstacles.push({ x, y: ROW_Y.agentName, ...sizes.nameplate }, { x, y: ROW_Y.agentSocket, ...sizes.socket });
   }
   for (const x of [...callerX.values(), ...(overflow ? [overflow.x] : []), whitelistX]) {
-    obstacles.push({ x, y: ROW_Y.callerSocket, w: SOCKET, h: SOCKET }, { x, y: ROW_Y.callerName, ...NAMEPLATE });
+    obstacles.push({ x, y: ROW_Y.callerSocket, ...sizes.socket }, { x, y: ROW_Y.callerName, ...sizes.nameplate });
   }
   const callers = shown.map((jack) => ({ jack, x: callerX.get(jack)!, lines: panelLines.filter((l) => l.from === jack) }));
   return { agentX, spareAgentX, callers, overflow, whitelistX, cords, trunks, obstacles };
@@ -205,16 +222,16 @@ export interface PlacedTag {
 const ROTATIONS = [-2, 2, -1, 1] as const;
 
 /**
- * Each tag goes at the first t whose 120 x 34 box overlaps no earlier tag, nameplate or socket. A tag that fits nowhere is
+ * Each tag goes at the first t whose box (112 x 26 px in viewBox units, see `boxSizes`) overlaps no earlier tag, nameplate or socket. A tag that fits nowhere is
  * left out (the line stays reachable from the directory).
  */
-export function placeTags(cords: readonly { id: string; fx: number; tx: number }[], obstacles: readonly Box[]): Map<string, PlacedTag> {
+export function placeTags(cords: readonly { id: string; fx: number; tx: number }[], obstacles: readonly Box[], tag: { w: number; h: number } = TAG): Map<string, PlacedTag> {
   const placed = new Map<string, PlacedTag>();
   const taken: Box[] = [];
   for (const c of cords) {
     for (const t of TAG_STEPS) {
       const p = bezierPoint(c.fx, c.tx, t);
-      const box: Box = { x: p.x, y: p.y, ...TAG };
+      const box: Box = { x: p.x, y: p.y, ...tag };
       if (taken.some((b) => overlaps(box, b)) || obstacles.some((b) => overlaps(box, b))) continue;
       taken.push(box);
       placed.set(c.id, { id: c.id, x: p.x, y: p.y, t, rot: ROTATIONS[placed.size % ROTATIONS.length]! });
