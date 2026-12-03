@@ -96,13 +96,13 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
 
   const calling = postAs === "@ana" ? "Ana" : "Ben";
   return (
-    <section aria-labelledby="compose-title" className="walnut flex flex-col gap-[18px] rounded-[18px] p-[26px] shadow-[0_30px_60px_rgba(0,0,0,.5)]">
+    <section aria-labelledby="compose-title" className="walnut flex flex-col gap-3.5 rounded-[18px] p-5 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
         <h2 id="compose-title" className="plate">
-          Place a call · as it would arrive from Slack
+          Place a call
         </h2>
         <span className="flex items-center gap-2.5 text-sm text-body">
-          <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full bg-ecto shadow-[0_0_10px_#8BFFCB]", busy ? "sp-flicker-fast" : "sp-flicker")} />
+          <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full bg-ecto shadow-[0_0_10px_#8BFFCB]", busy && "sp-flicker-fast")} />
           Calling as <strong className="font-bold text-gilt">{calling}</strong>
         </span>
       </div>
@@ -127,7 +127,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
             aria-expanded={options.length > 0}
             aria-controls={listId}
             aria-activedescendant={options.length > 0 ? `${listId}-${active}` : undefined}
-            className="h-16 rounded-lg border-0 bg-parchment font-typewriter text-lg text-ink shadow-[inset_0_2px_6px_rgba(0,0,0,.25)] placeholder:text-ink-brown"
+            className="h-12 rounded-lg border-0 bg-parchment font-typewriter text-base text-ink shadow-[inset_0_2px_6px_rgba(0,0,0,.25)] placeholder:text-ink-brown"
             onChange={(e) => {
               setText(e.target.value);
               setCursor(e.target.selectionStart ?? e.target.value.length);
@@ -158,7 +158,7 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
             </ul>
           )}
         </div>
-        <Button variant="primary" className="h-16 min-w-[180px] flex-[1_1_180px] rounded-2xl text-[17px] shadow-[inset_0_-3px_0_rgba(0,0,0,.25),0_0_0_1px_#F4D58D,0_0_26px_rgba(217,178,106,.3)]" disabled={busy || !text.trim()} onClick={() => void send(postAs, text)}>
+        <Button variant="primary" className="h-12 min-w-[160px] flex-[1_1_160px]" disabled={busy || !text.trim()} onClick={() => void send(postAs, text)}>
           <Phone aria-hidden className="h-5 w-5" strokeWidth={2} />
           Ring the line
         </Button>
@@ -169,8 +169,8 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
-        <h3 className="m-0 text-[13px] font-semibold text-body">Try the attack</h3>
+      <div className="flex flex-col gap-1.5">
+        <h3 className="m-0 text-xs font-semibold text-body">Try the attack</h3>
         <ol className="m-0 flex list-none flex-wrap items-start gap-2 p-0" aria-label="Try the attack">
           {ATTACK_CHIPS.map((c) => (
             <li key={c.id} className="flex flex-col gap-1">
@@ -194,8 +194,8 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
         </ol>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="m-0 text-[13px] font-semibold text-body">Other questions</h3>
+      <div className="flex flex-col gap-1.5">
+        <h3 className="m-0 text-xs font-semibold text-body">Other questions</h3>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Other questions">
           {OTHER_CHIPS.map((c) => (
             <li key={c.id}>
@@ -214,6 +214,6 @@ export function Composer({ api, jacks, onResults, onWaiting }: ComposerProps) {
   );
 }
 
-const CHIP = "flex min-h-11 items-center gap-2.5 rounded-[22px] border border-ink-brown bg-card px-3.5 py-1.5 text-left text-[13px] font-semibold text-body hover:border-gilt hover:text-parchment disabled:opacity-50";
+const CHIP = "flex min-h-11 items-center gap-2 rounded-[22px] border border-ink-brown bg-card px-3 py-1 text-left text-xs font-semibold text-body hover:border-gilt hover:text-parchment disabled:opacity-50";
 const DOT: Record<ChipTone, string> = { ok: "#8BFFCB", warn: "#FFB547", bad: "#FF5A6A", sealed: "#C9A45C" };
 const Dot = ({ tone }: { tone: ChipTone }) => <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: DOT[tone] }} />;

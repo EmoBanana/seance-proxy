@@ -1,5 +1,5 @@
 "use client";
-import { Check, Copy, Download, FolderOpen, Plus, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, Plus, X } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { SAMPLE_KEYS, SAMPLE_LABEL, SEALED_SAMPLE, asHandle, bare, buildLines, buildPeopleEntry, buildPolicy, buildSealedEntry, emptyState, fromPolicy, fromSample, isClean, repliesOf, slug, validateState, type Access, type BuilderState, type SampleKey } from "@/lib/builder";
@@ -21,6 +21,7 @@ const FILE_NAME = /^[^/\\]+$/;
 export function Builder() {
   const seance = useSeance();
   const [s, setS] = useState<BuilderState>(emptyState());
+  const [step, setStep] = useState(0);
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string }>();
   const [fileName, setFileName] = useState("");
   const [sealText, setSealText] = useState("");
@@ -100,19 +101,30 @@ export function Builder() {
         </p>
       )}
 
-      <nav aria-label="Steps on this page" className="flex flex-wrap gap-1.5 rounded-[18px] border border-line bg-nav p-2">
-        {STEPS.map((t, i) => (
-          <a key={t} href={`#s${i + 1}`} className="inline-flex min-h-11 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-sm font-semibold text-body no-underline hover:bg-walnut hover:text-parchment">
-            <span aria-hidden="true" className="grid h-[30px] w-[30px] place-items-center rounded-full bg-[#050302] font-display text-[13px] text-gilt shadow-[0_0_0_2px_#8A6A35]">
-              {i + 1}
-            </span>
-            {t}
-          </a>
-        ))}
+      <nav aria-label="Steps">
+        <ol aria-label={`Step ${step + 1} of ${STEPS.length}`} className="m-0 flex list-none flex-wrap gap-1.5 rounded-[18px] border border-line bg-nav p-2">
+          {STEPS.map((t, i) => (
+            <li key={t}>
+              <button
+                type="button"
+                aria-current={i === step ? "step" : undefined}
+                onClick={() => setStep(i)}
+                className={cn("inline-flex min-h-11 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-sm font-semibold", i === step ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B]" : "text-body hover:bg-walnut hover:text-parchment")}
+              >
+                <span aria-hidden="true" className={cn("grid h-[30px] w-[30px] place-items-center rounded-full font-display text-[13px] shadow-[0_0_0_2px_#8A6A35]", i < step ? "bg-ecto text-soot" : "bg-[#050302] text-gilt")}>
+                  {i < step ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                </span>
+                {t}
+                {i < step && <span className="sr-only"> (done)</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
       </nav>
 
       <div className="flex flex-wrap items-start gap-7">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-[22px]">
+          {step === 0 && (
           <Step n={1} title="What answers this jack?">
             <div role="radiogroup" aria-labelledby="s1" className="flex flex-wrap gap-3">
               {([["vault", "A team vault", "A folder the team owns. Plain code and the spirit model answer from the files you allow, nothing else."], ["familiar", "A personal familiar", "Séance Familiar answers for one person, and that person approves each reply before it goes out."]] as const).map(([k, t, c]) => {
@@ -129,7 +141,9 @@ export function Builder() {
               })}
             </div>
           </Step>
+          )}
 
+          {step === 1 && (
           <Step n={2} title="Engrave the nameplate">
             <div className="flex flex-wrap gap-4">
               <Field label="Name on the board">
@@ -151,7 +165,9 @@ export function Builder() {
               )}
             </div>
           </Step>
+          )}
 
+          {step === 2 && (
           <Step n={3} title="What may it open?">
             {!vault ? (
               <P>A familiar reads no vault. Séance Familiar drafts the reply and its owner approves it, so there are no files to list.</P>
@@ -195,7 +211,9 @@ export function Builder() {
               </>
             )}
           </Step>
+          )}
 
+          {step === 3 && (
           <Step n={4} title="Secrets and their floors">
             {!vault ? (
               <P>A familiar guards no figures, so there are no floors to set.</P>
@@ -278,7 +296,9 @@ export function Builder() {
               </>
             )}
           </Step>
+          )}
 
+          {step === 4 && (
           <Step n={5} title="Questions it can answer">
             {!vault ? (
               <P>A familiar answers in the owner's own words, so it has no question templates.</P>
@@ -331,7 +351,9 @@ export function Builder() {
               </>
             )}
           </Step>
+          )}
 
+          {step === 5 && (
           <Step n={6} title="Seal the subjects it never discusses">
             <P>
               Any question that touches a sealed subject gets the same reply, whether or not anything exists: <span className="font-typewriter text-parchment">“Can neither confirm nor deny.”</span>
@@ -366,7 +388,9 @@ export function Builder() {
               </Button>
             </form>
           </Step>
+          )}
 
+          {step === 6 && (
           <Step n={7} title="Whitelist the callers">
             <P>Each caller gets a cord with its own tag: which replies may travel, how many bits it can spend before it hangs up, and whether you see each reply first. They are written as requests the owner must approve.</P>
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -419,13 +443,26 @@ export function Builder() {
               </li>
             </ul>
           </Step>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <Button variant="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>
+              <ChevronLeft aria-hidden className="h-4 w-4" />
+              Back
+            </Button>
+            {step < STEPS.length - 1 && (
+              <Button variant="primary" onClick={() => setStep(step + 1)}>
+                Next
+                <ChevronRight aria-hidden className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
 
         <aside aria-label="Preview" className="walnut sticky top-6 flex min-w-0 flex-[1_1_300px] flex-col gap-5 rounded-[18px] p-6 shadow-[0_30px_60px_rgba(0,0,0,.5)]">
           <span className="eyebrow !tracking-[0.18em]">How it will sit on the board</span>
           <div className="flex flex-col items-center gap-4 rounded-xl bg-board px-4 py-[26px] shadow-[inset_0_0_0_1px_#4A3121,inset_0_12px_30px_rgba(0,0,0,.6)]">
             <span className="flex items-center gap-[9px] rounded-md border border-brass-edge bg-card px-3 py-1.5 shadow-[inset_0_1px_0_rgba(244,213,141,.16)]">
-              <span aria-hidden="true" className="sp-flicker h-2.5 w-2.5 rounded-full" style={{ background: clean ? "#8BFFCB" : "#FFB547", boxShadow: `0 0 12px ${clean ? "#8BFFCB" : "#FFB547"}` }} />
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: clean ? "#8BFFCB" : "#FFB547", boxShadow: `0 0 12px ${clean ? "#8BFFCB" : "#FFB547"}` }} />
               <span className="flex flex-col gap-px">
                 <span data-testid="preview-name" className="font-engraved text-lg font-bold leading-[1.1] tracking-[0.06em] text-gilt">
                   {s.name.trim() || "New jack"}

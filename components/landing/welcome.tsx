@@ -3,7 +3,6 @@ import { Lock } from "lucide-react";
 import Link from "next/link";
 import { Atmosphere } from "@/components/shell/atmosphere";
 import { Wordmark } from "@/components/shell/wordmark";
-import { useSeance } from "@/lib/seance-context";
 import { cn } from "@/lib/utils";
 
 const GITHUB = "https://github.com/EmoBanana/seance-proxy";
@@ -33,7 +32,6 @@ const LOCKS = [
 const NAV_LINK = "inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-parchment no-underline hover:text-gilt";
 
 export function Welcome() {
-  const s = useSeance();
   return (
     <div className="min-h-screen bg-soot text-parchment">
       <Atmosphere />
@@ -62,7 +60,7 @@ export function Welcome() {
           <section aria-labelledby="hero-title" className={cn(WRAP, "flex flex-wrap items-center gap-10 pb-[72px] pt-12")}>
             <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
               <span className="font-engraved text-[17px] font-bold tracking-[0.18em] text-brass">In 1920, Edison said he was building a telephone to the dead</span>
-              <h1 id="hero-title" className="sp-breathe m-0 font-display text-[clamp(56px,9vw,128px)] font-normal leading-[0.95] text-parchment" style={{ textShadow: "0 0 40px rgba(139,255,203,.35)" }}>
+              <h1 id="hero-title" className="m-0 font-display text-[clamp(56px,9vw,128px)] font-normal leading-[0.95] text-parchment" style={{ textShadow: "0 0 40px rgba(139,255,203,.35)" }}>
                 Number, please?
               </h1>
               <p className="m-0 max-w-[620px] text-xl leading-relaxed text-body">Séance Proxy brings back the telephone exchange, this time for AI agents. Teams plug their vaults in as jacks. Owners patch whitelisted lines to the people who need answers. Every reply comes back with a stamp on it, and no file ever changes hands.</p>
@@ -74,7 +72,6 @@ export function Welcome() {
                   Try to make it spill
                 </Link>
               </div>
-              {s.mode === "sandbox" && <p className="m-0 text-sm text-muted">The hosted demo runs in a sandbox on sample files. Nothing you type is kept.</p>}
             </div>
             <div className="flex flex-[1_1_340px] flex-col items-center gap-3">
               <Telephone />
@@ -144,9 +141,11 @@ export function Welcome() {
 
         <footer className="border-t border-line">
           <div className={cn(WRAP, "flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-12 pt-8")}>
-            <span className="text-sm text-muted">Built with Kiro for Kiroween 2026 · MIT licence</span>
+            <span className="flex flex-wrap items-center text-sm text-muted">
+              MIT licence ·{" "}
+              <a href={GITHUB} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold">Source on GitHub</a>
+            </span>
             <span className="flex flex-wrap gap-2">
-              <a href={GITHUB} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold">Source on GitHub</a>
               <Link href="/lines" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold">Enter the exchange</Link>
             </span>
           </div>

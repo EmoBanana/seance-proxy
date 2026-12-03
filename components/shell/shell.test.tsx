@@ -1,79 +1,15 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import type { ModelView } from "@/lib/types";
 import { Atmosphere } from "./atmosphere";
 import { Nav } from "./nav";
 import { SideMenu } from "./side-menu";
-import { ModelChip } from "./model-chip";
-import { SandboxBanner } from "./sandbox-banner";
-import { FamiliarChip, ModeBadge, SlackChip } from "./status-chips";
 import { ViewerSwitch } from "./viewer-switch";
 
-const model = (o: Partial<ModelView>): ModelView => ({ provider: "gemini", model: "gemma-4-26b-a4b-it", status: "ok", ...o });
-
-describe("ModelChip", () => {
-  it("is teal with the model name when it answers", () => {
-    render(<ModelChip model={model({})} />);
-    const c = screen.getByTestId("model-chip");
-    expect(c).toHaveTextContent("gemma-4-26b-a4b-it");
-    expect(c).toHaveAttribute("data-tone", "teal");
-  });
-  it('is amber "Rules" when there is no provider', () => {
-    render(<ModelChip model={model({ provider: "rules", model: "rules", status: "rules" })} />);
-    expect(screen.getByTestId("model-chip")).toHaveTextContent("Rules");
-    expect(screen.getByTestId("model-chip")).toHaveAttribute("data-tone", "amber");
-  });
-  it("is amber Rules when today's quota is used up, even though the provider is gemini", () => {
-    render(<ModelChip model={model({ quotaLeftToday: 0, quotaExhausted: true })} />);
-    expect(screen.getByTestId("model-chip")).toHaveTextContent("Rules");
-    expect(screen.getByTestId("model-chip")).toHaveAttribute("data-tone", "amber");
-  });
-  it("is neutral, with the status in words, when down or not called yet", () => {
-    const { rerender } = render(<ModelChip model={model({ status: "down" })} />);
-    expect(screen.getByTestId("model-chip")).toHaveAttribute("data-tone", "muted");
-    expect(screen.getByTestId("model-chip")).toHaveTextContent("not answering");
-    rerender(<ModelChip model={model({ status: "unknown" })} />);
-    expect(screen.getByTestId("model-chip")).toHaveTextContent("not called yet");
-  });
-});
-
-describe("Slack, Familiar and mode chips", () => {
-  it("hides Slack in sandbox", () => {
-    const { container } = render(<SlackChip mode="sandbox" online={true} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-  it("shows Slack connected or not connected locally", () => {
-    const { rerender } = render(<SlackChip mode="local" online={true} />);
-    expect(screen.getByTestId("slack-chip")).toHaveTextContent("connected");
-    rerender(<SlackChip mode="local" online={false} />);
-    expect(screen.getByTestId("slack-chip")).toHaveTextContent("not connected");
-  });
-  it("Familiar is online when any familiar polled, offline otherwise", () => {
-    const { rerender } = render(<FamiliarChip familiar={{ "@wenn": true }} />);
-    expect(screen.getByTestId("familiar-chip")).toHaveTextContent("online");
-    rerender(<FamiliarChip familiar={{ "@wenn": false }} />);
-    expect(screen.getByTestId("familiar-chip")).toHaveTextContent("offline");
-    rerender(<FamiliarChip familiar={undefined} />);
-    expect(screen.getByTestId("familiar-chip")).toHaveTextContent("offline");
-  });
-  it("mode badge says Local or Sandbox", () => {
-    const { rerender } = render(<ModeBadge mode="local" />);
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent("Local");
-    rerender(<ModeBadge mode="sandbox" />);
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent("Sandbox · sample data");
-  });
-});
-
-describe("SandboxBanner", () => {
-  it("has both texts", () => {
-    const { rerender } = render(<SandboxBanner quotaExhausted={false} />);
-    expect(screen.getByTestId("sandbox-banner")).toHaveTextContent("Sandbox · sample files · Gemma 4 via the Gemini API. The full version runs Gemma 4 locally on a Mac, with Slack and Kiro Crew.");
-    rerender(<SandboxBanner quotaExhausted />);
-    expect(screen.getByTestId("sandbox-banner")).toHaveTextContent("Daily model quota used up · answering with rules until midnight Pacific time.");
-  });
-});
+const css = readFileSync(path.resolve(__dirname, "../../app/globals.css"), "utf8");
 
 describe("ViewerSwitch", () => {
   it("offers Admin locally and not in sandbox", () => {
@@ -91,22 +27,25 @@ describe("ViewerSwitch", () => {
 });
 
 describe("Nav", () => {
-  it("groups the pages under The exchange, Below ground and Back office, each with its hint", () => {
+  it("has six plain links and nothing else: no hints and no group labels", () => {
     render(<Nav pathname="/secrets" />);
-    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Switchboardwho may ring whom", "Live callsthe line", "Secretsthe vault", "Quarantinethe crypt", "Audit logthe ledger", "Settingsthe operator’s desk"]);
-    expect(screen.getAllByText(/^(The exchange|Below ground|Back office)$/).map((g) => g.textContent)).toEqual(["The exchange", "Below ground", "Back office"]);
-    expect(screen.getByRole("link", { name: /^Switchboard/ })).toHaveAttribute("href", "/lines");
-    expect(screen.getByRole("link", { name: /^Live calls/ })).toHaveAttribute("href", "/calls");
-    expect(screen.getByRole("link", { name: /^Settings/ })).toHaveAttribute("href", "/settings");
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Switchboard", "Live calls", "Secrets", "Quarantine", "Audit log", "Settings"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/lines", "/calls", "/secrets", "/quarantine", "/audit", "/settings"]);
+    for (const name of ["Switchboard", "Live calls", "Secrets", "Quarantine", "Audit log", "Settings"]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    expect(screen.queryByText(/The exchange|Below ground|Back office|who may ring whom|the crypt|the ledger/)).not.toBeInTheDocument();
+  });
+  it("gives every link a lucide icon", () => {
+    render(<Nav pathname="/" />);
+    for (const l of screen.getAllByRole("link")) expect(l.querySelector("svg.lucide")).not.toBeNull();
   });
   it("marks only the current page with aria-current", () => {
     render(<Nav pathname="/secrets" />);
-    expect(screen.getByRole("link", { name: /^Secrets/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Secrets" })).toHaveAttribute("aria-current", "page");
     expect(screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
   it("Switchboard is current on /lines and below it, and nothing is current on the landing page", () => {
     const { rerender } = render(<Nav pathname="/lines" />);
-    expect(screen.getByRole("link", { name: /^Switchboard/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Switchboard" })).toHaveAttribute("aria-current", "page");
     rerender(<Nav pathname="/" />);
     expect(screen.getAllByRole("link").some((l) => l.hasAttribute("aria-current"))).toBe(false);
   });
@@ -127,17 +66,21 @@ describe("Nav", () => {
 });
 
 describe("SideMenu", () => {
-  const s = { mode: "sandbox" as const, model: model({ provider: "rules", model: "rules", status: "rules" }), viewer: "@ana", setViewer: () => {}, state: { requests: [], approvals: [], owns: ["@ana"], lines: [], status: { slack: { online: false }, familiar: {} } } as never };
-  it("has the wordmark, the Plug in an agent button, the groups, the status lamps, the viewer switch and the mode badge", () => {
-    render(<SideMenu s={s} pathname="/calls" />);
+  const s = { mode: "sandbox" as const, viewer: "@ana", setViewer: () => {}, state: { requests: [], approvals: [], owns: ["@ana"], lines: [], status: { slack: { online: false }, familiar: {} } } as never };
+  it("has the wordmark without a tagline, Plug in an agent, six links and, at the bottom, only the viewer switch", () => {
+    const { container } = render(<SideMenu s={s} pathname="/calls" />);
     expect(screen.getByRole("link", { name: /Séance Proxy/ })).toHaveAttribute("href", "/");
+    expect(screen.queryByText("The Midnight Exchange")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plug in an agent" })).toHaveAttribute("href", "/agents/new");
-    expect(screen.getByRole("navigation", { name: "The exchange" })).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Exchange status" })).getByTestId("model-chip")).toHaveTextContent("Spirit model · Rules");
-    expect(screen.getByTestId("familiar-chip")).toBeInTheDocument();
-    expect(screen.queryByTestId("slack-chip")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "The exchange" })).getAllByRole("link")).toHaveLength(6);
     expect(screen.getByRole("combobox", { name: "Viewing as" })).toHaveValue("@ana");
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent("Sandbox · sample data");
+    expect(container.querySelectorAll("select")).toHaveLength(1);
+  });
+  it("has no status lamps, no mode badge and no banner", () => {
+    render(<SideMenu s={s} pathname="/calls" />);
+    for (const id of ["model-chip", "slack-chip", "familiar-chip", "mode-badge", "sandbox-banner"]) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Exchange status" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sandbox|Local|Spirit model|Slack|Familiar/)).not.toBeInTheDocument();
   });
   it("marks Plug in an agent as current on /agents/new", () => {
     render(<SideMenu s={s} pathname="/agents/new" />);
@@ -151,8 +94,17 @@ describe("Atmosphere", () => {
     const a = screen.getByTestId("atmosphere");
     expect(a).toHaveAttribute("aria-hidden", "true");
     expect(a).toHaveClass("pointer-events-none", "fixed", "inset-0", "z-40");
-    expect(a.querySelector("feTurbulence")).toHaveAttribute("baseFrequency", "0.85");
-    expect(a.querySelectorAll(".atm-orb")).toHaveLength(4);
     expect(a.querySelector("a, button, input, [tabindex]")).toBeNull();
+  });
+  it("is a vignette, a fog band and static grain: no orbs, no jitter", () => {
+    render(<Atmosphere />);
+    const a = screen.getByTestId("atmosphere");
+    expect(a.querySelector(".atm-vignette")).not.toBeNull();
+    expect(a.querySelector(".atm-fog")).not.toBeNull();
+    expect(a.querySelector("feTurbulence")).toHaveAttribute("baseFrequency", "0.85");
+    expect(a.querySelector(".atm-orb")).toBeNull();
+    expect(css).not.toMatch(/sp-orb|sp-grain|sp-breathe/);
+    expect(/\.atm-grain\s*\{[^}]*animation/.test(css)).toBe(false);
+    expect(/\.atm-fog\s*\{[^}]*sp-fog 30s/.test(css)).toBe(true);
   });
 });

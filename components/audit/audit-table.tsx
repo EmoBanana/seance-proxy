@@ -7,26 +7,28 @@ import { prevHashes, sealOf } from "@/lib/audit";
 import { dateTime, shortHash } from "@/lib/format";
 import type { TicketRow } from "@/lib/types";
 
-/** A round seal: an ecto double ring when the chain verifies, red when it does not. */
+/** A round 96px seal: an ecto double ring when the chain verifies, red when it does not, with the check button beside it. */
 export function ChainBadge({ verified, total, onRecheck, rechecked }: { verified: boolean; total?: number; onRecheck?: () => void; rechecked?: boolean }) {
   const ring = verified ? "#8BFFCB" : "#FF5A6A";
   const Icon = verified ? Check : TriangleAlert;
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="grid h-[150px] w-[150px] place-items-center rounded-full" style={{ background: verified ? "#0F1F18" : "#2A0F13", boxShadow: `0 0 0 3px ${ring}, 0 0 0 9px #0C0A09, 0 0 0 10px ${ring}, 0 0 40px ${verified ? "rgba(139,255,203,.3)" : "rgba(255,90,106,.3)"}` }}>
-        <span className="flex flex-col items-center gap-1 px-3 text-center" aria-live="polite">
-          <Icon aria-hidden className="h-7 w-7" style={{ color: ring }} strokeWidth={2} />
-          <span data-testid="chain-badge" data-verified={verified} data-tone={verified ? "teal" : "red"} className="font-engraved text-base font-bold leading-[1.15] tracking-[0.12em] text-parchment">
+    <div className="flex items-center gap-4">
+      <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: verified ? "#0F1F18" : "#2A0F13", boxShadow: `0 0 0 2px ${ring}, 0 0 0 6px #0C0A09, 0 0 0 7px ${ring}` }}>
+        <span className="flex flex-col items-center gap-0.5 px-2 text-center" aria-live="polite">
+          <Icon aria-hidden className="h-5 w-5" style={{ color: ring }} strokeWidth={2.2} />
+          <span data-testid="chain-badge" data-verified={verified} data-tone={verified ? "teal" : "red"} className="font-engraved text-[13px] font-bold leading-[1.1] tracking-[0.08em] text-parchment">
             {verified ? "Chain verified" : "Chain broken"}
           </span>
-          <span className="text-xs text-muted">{verified ? (rechecked ? "Checked again just now" : total !== undefined ? `${total} of ${total} seals match` : "Every seal matches") : "A seal does not match"}</span>
         </span>
       </div>
-      {onRecheck && (
-        <Button variant="secondary" className="border-ecto text-ecto hover:text-ecto" onClick={onRecheck}>
-          Check the chain again
-        </Button>
-      )}
+      <div className="flex flex-col items-start gap-1.5">
+        <span className="text-[13px] text-body">{verified ? (rechecked ? "Checked again just now" : total !== undefined ? `${total} of ${total} seals match` : "Every seal matches") : "A seal does not match"}</span>
+        {onRecheck && (
+          <Button variant="secondary" size="sm" className="border-ecto text-ecto hover:text-ecto" onClick={onRecheck}>
+            Check the chain again
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

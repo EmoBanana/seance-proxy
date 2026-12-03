@@ -28,9 +28,11 @@ export function ModelSection({ model, quotaLeftToday, onTest }: { model: ModelVi
       {model ? (
         <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
           <dt className="text-muted">Provider</dt>
-          <dd data-testid="provider">{model.provider}</dd>
+          <dd data-testid="provider" data-provider-id className="text-xs text-muted">
+            {model.provider}
+          </dd>
           <dt className="text-muted">Model</dt>
-          <dd data-testid="model-names">
+          <dd data-testid="model-names" data-provider-id className="text-xs text-muted">
             {model.model}
             {model.fallbackModel ? `, fallback ${model.fallbackModel}` : ""}
           </dd>

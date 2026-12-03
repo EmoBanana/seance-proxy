@@ -34,9 +34,9 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Audit log · the ledger"
+        eyebrow="Audit log"
         title="Every word, written down"
-        intro="Each entry carries the seal of the one before it, so nobody can quietly tear out a page. Refusals are written down too, at no cost to the caller."
+        intro="Each entry carries the seal of the one before it."
         actions={
           data ? (
             <ChainBadge
@@ -55,7 +55,7 @@ export default function AuditPage() {
         <p className="m-0 text-sm text-body">{audit.error ? "The switchboard is unreachable." : "Reading the ledger…"}</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
             <div role="group" aria-label="Show entries" className="flex flex-wrap gap-2">
               {FILTERS.map((f) => (
                 <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold", filter === f.key ? "border-gilt bg-[#3B2716] text-gilt" : "border-ink-brown bg-card text-body hover:text-parchment")}>
@@ -77,7 +77,6 @@ export default function AuditPage() {
               <span className="font-engraved text-[15px] font-bold tracking-[0.14em] text-ink-brown">{rows.length === all.length ? `${all.length} entries · ${all.length} seals` : `${rows.length} of ${all.length} entries`}</span>
             </div>
             <AuditTable tickets={rows} all={all} showEvidence={(st?.owns.length ?? 0) > 0} lineName={lineName} />
-            <p className="mb-0 mt-[18px] text-[13px] leading-relaxed text-ink-brown">Owners see the question text for their own jacks only. Callers see their own slips. Nobody sees a vault's figures here, because no figure ever leaves a vault.</p>
           </section>
         </>
       )}

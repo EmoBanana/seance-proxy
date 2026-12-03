@@ -32,7 +32,7 @@ const tools: SecretView = {
 };
 
 describe("SecretCard", () => {
-  const props = { secret: tools, jacks: JACKS, lineName: (id: string) => (id === "line-ben-finops" ? "Ben → FinOps" : undefined), onReseal: async () => {} };
+  const props = { secret: tools, jacks: JACKS, onReseal: async () => {} };
 
   it("shows the label, the revealed bar sentence and who narrowed it", () => {
     render(<SecretCard {...props} canReseal />);
@@ -40,7 +40,8 @@ describe("SecretCard", () => {
     expect(screen.getByTestId("revealed-text")).toHaveTextContent("Anyone could know: RM25,001–50,000 · floor RM20,000 · 2.26 of 2.58 bits revealed");
     const rows = screen.getAllByTestId("narrowed-by");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Ben on Ben → FinOps · 1.58 bits");
+    expect(rows[0]).toHaveTextContent(/^Ben · 1\.58 bits · \d\d:\d\d$/);
+    expect(rows[0]).not.toHaveTextContent("→");
   });
 
   it("says nothing has been revealed when nobody narrowed it", () => {
@@ -255,12 +256,12 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
 
 describe("Secrets, Quarantine and Audit as the Midnight Exchange", () => {
   it("a secret is a safe-deposit box: Box 01 · FinOps, a keyhole that glows once anyone narrowed it", () => {
-    const { rerender } = render(<SecretCard secret={tools} jacks={JACKS} lineName={() => undefined} canReseal={false} onReseal={async () => {}} />);
+    const { rerender } = render(<SecretCard secret={tools} jacks={JACKS} canReseal={false} onReseal={async () => {}} />);
     expect(screen.getByText("Box 01 · FinOps")).toBeInTheDocument();
     expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "true");
     expect(screen.getByText("Floor").nextSibling).toHaveTextContent("never tighter than RM20,000");
     expect(screen.getByText("Known window").nextSibling).toHaveTextContent("RM25,001–50,000");
-    rerender(<SecretCard secret={{ ...tools, narrowedBy: [] }} jacks={JACKS} lineName={() => undefined} canReseal={false} onReseal={async () => {}} />);
+    rerender(<SecretCard secret={{ ...tools, narrowedBy: [] }} jacks={JACKS} canReseal={false} onReseal={async () => {}} />);
     expect(screen.getByTestId("keyhole")).toHaveAttribute("data-lit", "false");
   });
 
@@ -316,8 +317,19 @@ describe("Settings: the dial", () => {
   it("names the three positions and marks the active one", () => {
     render(<ModelDial model={{ provider: "gemini", model: "gemma", status: "ok" }} />);
     const items = within(screen.getByRole("list", { name: "Model providers" })).getAllByRole("listitem");
-    expect(items.map((i) => i.querySelector("span")?.textContent)).toEqual(["Local · Ollama", "Hosted · Gemini", "No model · rules"]);
+    expect(items.map((i) => i.querySelector("span")?.textContent)).toEqual(["Local model", "Hosted model", "No model"]);
     expect(items.map((i) => i.getAttribute("data-active"))).toEqual(["false", "true", "false"]);
-    expect(screen.getByRole("img", { name: "Dial pointing at Hosted · Gemini" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Dial pointing at Hosted model" })).toBeInTheDocument();
+  });
+  it("prints the provider id in small muted text, for the active position only", () => {
+    render(<ModelDial model={{ provider: "gemini", model: "gemma", status: "ok" }} />);
+    const ids = document.querySelectorAll("[data-provider-id]");
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).toHaveClass("text-xs", "text-muted");
+    expect(ids[0]).toHaveTextContent("gemini");
+  });
+  it("has no copy about hosting, sample files or real data", () => {
+    render(<ModelDial model={{ provider: "ollama", model: "gemma", status: "ok" }} />);
+    expect(screen.queryByText(/sandbox|sample files|real data|nothing leaves/i)).not.toBeInTheDocument();
   });
 });
