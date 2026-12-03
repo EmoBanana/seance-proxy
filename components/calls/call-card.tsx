@@ -13,14 +13,6 @@ import { SealedReply } from "./sealed-reply";
 
 const SHOWS_BITS = new Set(["DELIVERED", "DUPLICATE", "REPEAT", "ALREADY_KNOWN"]);
 
-function answeredBy(r: CallResult, jacks: readonly Jack[] | undefined): string | undefined {
-  if (!r.agent) return undefined;
-  if (r.agent === "code") return undefined; // shown as the lock
-  if (r.agent === "rules") return "rules";
-  if (r.agent.startsWith("familiar:")) return `${nameOf(jacks, r.agent.slice("familiar:".length))}'s familiar`;
-  return r.agent;
-}
-
 /** "2.32 bits spent · 21.67 left", "0 bits · repeat". */
 export function receipt(r: CallResult): string {
   if (r.decision === "REPEAT" || r.decision === "DUPLICATE") return "0 bits · repeat";
@@ -70,7 +62,7 @@ export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProp
                 {receipt(r)}
               </span>
             )}
-            {isComputed(r) ? <ComputedLock /> : answeredBy(r, jacks) && r.value !== undefined ? <span className="text-sm text-[#3B2716]">answered by {answeredBy(r, jacks)}</span> : null}
+            {isComputed(r) && <ComputedLock />}
             {r.juror?.verdict === "SUSPICIOUS" && (
               <span title={r.juror.reason} data-testid="juror-flag" className="inline-flex items-center gap-1 rounded border border-ink-amber px-2 py-0.5 text-xs font-bold text-ink-amber">
                 <Flag aria-hidden className="h-3 w-3" />

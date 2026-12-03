@@ -23,10 +23,8 @@ async function runChip(testId: string): Promise<Locator> {
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await page.goto("/calls");
-  await expect(page.getByTestId("sandbox-banner")).toContainText("Sandbox · sample files");
   await expect(page.getByRole("combobox", { name: "Viewing as" }).locator("option:checked")).toHaveText("Ana"); // sandbox default
   await expect(page.getByTestId("slack-chip")).toHaveCount(0); // Slack is hidden in sandbox
-  await expect(page.getByTestId("model-chip")).toContainText("Rules"); // no provider: amber Rules
 });
 test.afterAll(async () => page.context().close());
 

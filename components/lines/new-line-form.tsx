@@ -17,14 +17,21 @@ export interface NewLineFormProps {
   jacks: readonly Jack[];
   sealed: SealedConfigView | undefined;
   initialTo?: string;
+  /** Lock From and To (the inline form on the patch bay): both selects are left out. */
+  fixedFrom?: string;
+  fixedTo?: string;
+  /** Tighter spacing and no helper line. */
+  compact?: boolean;
+  /** Button words; the sheet keeps "Open line" and "Request line". */
+  labels?: { open: string; request: string };
   onSubmit(mode: FormMode, body: NewLineBody): Promise<void>;
 }
 
 const CUSTOM = "custom";
 
-export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }: NewLineFormProps) {
+export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, fixedFrom, fixedTo, compact, labels = { open: "Open line", request: "Request line" }, onSubmit }: NewLineFormProps) {
   const isAdmin = viewer === "admin";
-  const [f, setF] = useState<Form>({ from: "", to: initialTo ?? "", topics: [], answers: ["YES", "NO"], bits: 12, askFirst: false, reason: "" });
+  const [f, setF] = useState<Form>({ from: "", to: fixedTo ?? initialTo ?? "", topics: [], answers: ["YES", "NO"], bits: 12, askFirst: false, reason: "" });
   const [preset, setPreset] = useState("yes-no");
   const [customText, setCustomText] = useState("");
   const [topicText, setTopicText] = useState("");
@@ -36,8 +43,8 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
 
   const mode = modeFor(f.to, owns);
   // A requester (not Admin) always asks as themself.
-  const lockedFrom = !!f.to && mode === "request" && !isAdmin && !!viewer && viewer !== "admin";
-  const eff: Form = { ...f, from: lockedFrom ? (viewer as string) : f.from };
+  const lockedFrom = !fixedFrom && !!f.to && mode === "request" && !isAdmin && !!viewer && viewer !== "admin";
+  const eff: Form = { ...f, from: fixedFrom ?? (lockedFrom ? (viewer as string) : f.from) };
   const { errors } = useMemo(() => validateNewLine(eff, { owns, sealed }), [eff.from, eff.to, eff.topics, eff.answers, eff.bits, eff.reason, owns, sealed]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = (k: keyof Errors) => (showAll || touched[k] ? errors[k] : undefined) ?? (serverField === k ? serverError : undefined);
   const touch = (k: keyof Errors) => setTouched((t) => ({ ...t, [k]: true }));
@@ -83,7 +90,9 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
   const errId = (k: string) => `err-${k}`;
 
   return (
-    <form onSubmit={submit} className="space-y-4" aria-label="New line" noValidate>
+    <form onSubmit={submit} className={compact ? "space-y-3" : "space-y-4"} aria-label="New line" noValidate>
+      {!(fixedFrom && fixedTo) && (
+        <>
       <div>
         <Label htmlFor="nl-from">From</Label>
         <Select id="nl-from" value={eff.from} disabled={lockedFrom} onChange={(e) => (set({ from: e.target.value }), touch("from"))} aria-invalid={!!err("from")} aria-describedby={err("from") ? errId("from") : undefined}>
@@ -109,6 +118,8 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
         </Select>
         <Err id={errId("to")} text={err("to")} />
       </div>
+        </>
+      )}
 
       <div>
         <Label htmlFor="nl-topic">Topics</Label>
@@ -220,9 +231,9 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
       )}
 
       <Button type="submit" variant="primary" disabled={busy} className="w-full">
-        {mode === "open" ? "Open line" : "Request line"}
+        {mode === "open" ? labels.open : labels.request}
       </Button>
-      {f.to && <p className="text-xs text-muted">{mode === "open" ? `You own ${bare(f.to)}, so this opens at once.` : `${bare(f.to)}'s owner will be asked to approve.`}</p>}
+      {f.to && !compact && <p className="text-xs text-muted">{mode === "open" ? `You own ${bare(f.to)}, so this opens at once.` : `${bare(f.to)}'s owner will be asked to approve.`}</p>}
     </form>
   );
 }

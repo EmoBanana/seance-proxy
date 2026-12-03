@@ -163,10 +163,11 @@ describe("CallCard: answers", () => {
     expect((await screen.findAllByText(COMPUTED_TIP)).length).toBeGreaterThan(0);
   });
 
-  it("model answers say who answered, with no lock", () => {
-    card(result({ agent: "gemma-4-26b-a4b-it" }));
+  it("model answers get no lock and no sentence about how they were answered", () => {
+    card(result({ agent: "model-x" }));
     expect(screen.queryByTestId("computed-lock")).not.toBeInTheDocument();
-    expect(screen.getByText(/answered by gemma-4-26b-a4b-it/)).toBeInTheDocument();
+    expect(screen.queryByText(/answered by/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/model-x/)).not.toBeInTheDocument();
   });
 
   it("flags a suspicious juror verdict", () => {
@@ -281,6 +282,27 @@ describe("Composer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ring the line" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tag someone, for example @finops. You can tag: @finops, @secops.");
     expect(screen.getByLabelText("Question")).toHaveValue("is it ready?");
+  });
+
+  it("is a compact plate: Place a call, with no word about Slack, and the chip rows keep their labels", () => {
+    setup();
+    expect(screen.getByRole("heading", { name: "Place a call" })).toBeInTheDocument();
+    expect(screen.queryByText(/Slack/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Try the attack" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Other questions" })).toBeInTheDocument();
+  });
+
+  it("the Calling as lamp flickers only while a call is ringing", async () => {
+    let release: (v: { results: CallResult[] }) => void = () => {};
+    const placeCall = vi.fn(() => new Promise<{ results: CallResult[] }>((r) => (release = r)));
+    setup(placeCall as never);
+    const lamp = () => screen.getByText("Calling as").parentElement!.querySelector("span[aria-hidden]")!;
+    expect(lamp()).not.toHaveClass("sp-flicker", "sp-flicker-fast");
+    await userEvent.type(screen.getByLabelText("Question"), "@finops is it ok?");
+    await userEvent.click(screen.getByRole("button", { name: "Ring the line" }));
+    expect(lamp()).toHaveClass("sp-flicker-fast");
+    await act(async () => release({ results: [result()] }));
+    expect(lamp()).not.toHaveClass("sp-flicker-fast");
   });
 
   it("targetsOf finds teams by alias and ignores the caller", () => {

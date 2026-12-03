@@ -4,13 +4,11 @@ import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSeance } from "@/lib/seance-context";
 import { Atmosphere } from "./atmosphere";
-import { SandboxBanner } from "./sandbox-banner";
 import { SideMenu } from "./side-menu";
 
 export function Shell({ children }: { children: ReactNode }) {
   const s = useSeance();
   const pathname = usePathname() ?? "/";
-  const exhausted = s.model?.quotaExhausted === true || s.state?.status.quotaLeftToday === 0;
   return (
     <TooltipProvider>
       <Atmosphere />
@@ -23,7 +21,6 @@ export function Shell({ children }: { children: ReactNode }) {
         </aside>
         <main id="main" className="min-w-0 flex-1 px-[clamp(20px,4vw,56px)] pb-[72px] pt-9">
           <div className="mx-auto flex max-w-[1120px] flex-col gap-7">
-            {s.mode === "sandbox" && <SandboxBanner quotaExhausted={exhausted} />}
             {s.unreachable && (
               <div role="status" data-testid="unreachable" className="rounded-xl border border-amber/60 bg-amber-soft px-4 py-2 text-[13px] text-amber">
                 Switchboard unreachable. Retrying…

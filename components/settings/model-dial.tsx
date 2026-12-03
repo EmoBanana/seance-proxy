@@ -2,9 +2,9 @@ import type { ModelView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const DIAL = [
-  { key: "ollama", label: "Local · Ollama", angle: -60, copy: "Runs on this machine. Use it with real files: nothing leaves the building." },
-  { key: "gemini", label: "Hosted · Gemini", angle: 0, copy: "For the sandbox and sample files only. Never point it at real data." },
-  { key: "rules", label: "No model · rules", angle: 60, copy: "Keyword rules parse the question. Fewer phrasings work, nothing is sent anywhere." },
+  { key: "ollama", label: "Local model", angle: -60 },
+  { key: "gemini", label: "Hosted model", angle: 0 },
+  { key: "rules", label: "No model", angle: 60 },
 ] as const;
 
 /** Where the needle points: the provider in use, or rules when no provider answers or today's quota is used up. */
@@ -31,9 +31,13 @@ export function ModelDial({ model }: { model: ModelView | undefined }) {
         {DIAL.map((d) => {
           const on = d.key === at.key;
           return (
-            <li key={d.key} aria-current={on ? "true" : undefined} data-active={on} className={cn("flex min-w-[200px] flex-[1_1_200px] flex-col gap-1.5 rounded-[14px] border px-[18px] py-4", on ? "border-ecto bg-[#1E2A22]" : "border-line-strong bg-card")}>
+            <li key={d.key} aria-current={on ? "true" : undefined} data-active={on} className={cn("flex min-w-[150px] flex-[1_1_150px] flex-col gap-1 rounded-[14px] border px-4 py-3", on ? "border-ecto bg-[#1E2A22]" : "border-line-strong bg-card")}>
               <span className="text-base font-bold text-parchment">{d.label}</span>
-              <span className="text-[13px] leading-normal text-body">{d.copy}</span>
+              {on && (
+                <span data-provider-id className="text-xs text-muted">
+                  {d.key}
+                </span>
+              )}
             </li>
           );
         })}
