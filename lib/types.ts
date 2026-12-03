@@ -12,6 +12,8 @@ export interface Jack {
   kind: "person" | "team";
   answeredBy: "vault" | "familiar" | "none";
   tags: string[];
+  /** Optional board panel (from data/people.json); the board groups by kind when absent. */
+  panel?: string;
 }
 
 export interface Approval {

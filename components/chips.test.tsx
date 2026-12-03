@@ -64,4 +64,9 @@ describe("AnswerChip", () => {
     render(<AnswerChip value="QUOTE_RM12K" />);
     expect(screen.getByTestId("answer-chip")).toHaveTextContent("QUOTE_RM12K");
   });
+  it("a decision chip is a rubber stamp, inked by the decision", () => {
+    render(<DecisionChip result={{ decision: "DELIVERED", status: "ANSWERED" } as never} />);
+    expect(screen.getByTestId("decision-chip")).toHaveClass("stamp");
+    expect(screen.getByTestId("decision-chip")).toHaveStyle({ color: "#0B5E41" });
+  });
 });

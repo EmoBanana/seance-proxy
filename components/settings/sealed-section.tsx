@@ -68,7 +68,7 @@ export function SealedSection({ sealed, editable, names, teams, onSave }: { seal
         />
       ))}
       {error && (
-        <p role="alert" className="text-sm text-red">
+        <p role="alert" className="text-sm text-possessed-text">
           {error}
         </p>
       )}

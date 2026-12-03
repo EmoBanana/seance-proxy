@@ -3,17 +3,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
+/** Pill buttons, at least 44px high. primary = brass, secondary = brass outline, approve = ecto, danger = red outline, paper = on parchment. */
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-teal",
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold no-underline transition-colors disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-teal text-bg hover:bg-teal/90",
-        secondary: "border border-line bg-raised text-ink hover:bg-line",
-        ghost: "text-muted hover:bg-raised hover:text-ink",
-        danger: "border border-red/60 text-red hover:bg-red-soft",
+        primary: "bg-brass-light text-card shadow-[inset_0_-2px_0_rgba(0,0,0,.25),0_0_0_1px_#F4D58D] hover:bg-gilt hover:text-card",
+        secondary: "border border-brass bg-transparent text-gilt hover:bg-walnut hover:text-gilt",
+        approve: "bg-ecto text-soot shadow-[0_0_18px_rgba(139,255,203,.35)] hover:bg-[#b4ffdf] hover:text-soot",
+        danger: "border border-possessed bg-transparent text-possessed-text hover:bg-red-soft hover:text-possessed-text",
+        ghost: "border border-brass-edge bg-transparent text-body hover:bg-walnut hover:text-parchment",
+        paper: "border border-ink-brown bg-transparent text-ink-brown hover:bg-[#d9cdb0] hover:text-ink-brown",
       },
-      size: { sm: "h-8 px-3", md: "h-10 px-4", icon: "h-9 w-9" },
+      size: { sm: "px-4 text-sm", md: "px-5 text-[15px]", icon: "w-11 px-0 text-sm" },
     },
     defaultVariants: { variant: "secondary", size: "md" },
   },

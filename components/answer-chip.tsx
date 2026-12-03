@@ -1,10 +1,8 @@
-import { Badge } from "@/components/ui/badge";
-
-/** The delivered value, for example NO or QUOTE_RM12K. */
+/** The delivered value, for example NO or QUOTE_RM12K, typed on the slip. */
 export function AnswerChip({ value }: { value: string }) {
   return (
-    <Badge tone="teal" className="font-mono" data-testid="answer-chip">
+    <span data-testid="answer-chip" className="inline-flex items-center rounded bg-ink px-2.5 py-1 font-typewriter text-[15px] tracking-wide text-gilt">
       {value}
-    </Badge>
+    </span>
   );
 }

@@ -15,12 +15,12 @@ describe("BitsBar", () => {
     expect(m).toHaveAttribute("aria-valuenow", "9415");
     expect(m).toHaveAttribute("aria-valuetext", "9.41 of 12 bits");
   });
-  it("fills in proportion, and is empty and slate when the line is out of bits", () => {
+  it("fills in proportion, and is empty and dead-grey when the line is out of bits", () => {
     const { rerender } = render(<BitsBar {...props} />);
     expect(screen.getByTestId("bits-fill").style.width).toMatch(/^78\.4/);
     rerender(<BitsBar bitsLeft="0.00" budgetBits="12.00" bitsLeftMillibits={0} budgetMillibits={12000} />);
     expect(screen.getByTestId("bits-fill").style.width).toBe("0%");
-    expect(screen.getByTestId("bits-fill").className).toContain("bg-slate");
+    expect(screen.getByTestId("bits-fill").className).toContain("bg-dead");
   });
   it("turns amber at a quarter or less", () => {
     render(<BitsBar bitsLeft="2.00" budgetBits="12.00" bitsLeftMillibits={2000} budgetMillibits={12000} />);

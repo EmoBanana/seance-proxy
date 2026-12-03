@@ -14,7 +14,7 @@ export interface BitsBarProps {
 export function BitsBar({ bitsLeft, budgetBits, bitsLeftMillibits, budgetMillibits, label = "Bits left this week" }: BitsBarProps) {
   const pct = budgetMillibits > 0 ? Math.max(0, Math.min(100, (bitsLeftMillibits / budgetMillibits) * 100)) : 0;
   const text = `${trimBits(bitsLeft)} of ${trimBits(budgetBits)}`;
-  const tone = bitsLeftMillibits <= 0 ? "bg-slate" : pct <= 25 ? "bg-amber" : "bg-teal";
+  const tone = bitsLeftMillibits <= 0 ? "bg-dead" : pct <= 25 ? "bg-amber" : "bg-ecto";
   return (
     <div className="min-w-32">
       <div
@@ -24,7 +24,7 @@ export function BitsBar({ bitsLeft, budgetBits, bitsLeftMillibits, budgetMillibi
         aria-valuemax={budgetMillibits}
         aria-valuenow={Math.min(bitsLeftMillibits, budgetMillibits)}
         aria-valuetext={`${text} bits`}
-        className="h-2 overflow-hidden rounded-full bg-raised"
+        className="h-2.5 overflow-hidden rounded-full border border-line-strong bg-soot"
       >
         <div data-testid="bits-fill" className={cn("h-full rounded-full", tone)} style={{ width: `${pct}%` }} />
       </div>

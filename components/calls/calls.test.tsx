@@ -8,7 +8,6 @@ import { COMPUTED_TIP } from "@/lib/decisions";
 import type { CallResult } from "@/lib/types";
 import { JACKS, fullText, result } from "../test-fixtures";
 import { CallCard } from "./call-card";
-import { CandleRow } from "./candles";
 import { Composer, targetsOf } from "./composer";
 import { RefusalRoutes } from "./refusal-routes";
 
@@ -122,12 +121,38 @@ describe("CallCard: answers", () => {
     expect(screen.getByText(fullText("Ben → @finops"))).toBeInTheDocument();
   });
 
-  it('shows "0 bits" for repeats and already-known answers', () => {
+  it('shows "0 bits" receipts for repeats and already-known answers', () => {
     const { unmount } = card(result({ decision: "REPEAT", chargedMillibits: 0, bits: "0.00" }));
-    expect(screen.getByTestId("call-bits")).toHaveTextContent(/^0 bits$/);
+    expect(screen.getByTestId("call-bits")).toHaveTextContent(/^0 bits · repeat$/);
     unmount();
     card(result({ decision: "ALREADY_KNOWN", chargedMillibits: 0, bits: "0.00" }));
-    expect(screen.getByTestId("call-bits")).toHaveTextContent(/^0 bits$/);
+    expect(screen.getByTestId("call-bits")).toHaveTextContent(/^0 bits · already known$/);
+  });
+
+  it("the receipt says what was spent and what is left", () => {
+    card(result({ bits: "2.32", bitsLeft: "21.67", agent: "code" }));
+    expect(screen.getByTestId("call-bits")).toHaveTextContent("2.32 bits spent · 21.67 left");
+  });
+
+  it("is a telegram slip: a Telegram header, the question in quotes and the decision as a stamp in its ink", () => {
+    card(result({ agent: "code" }));
+    expect(screen.getByTestId("call-card")).toHaveClass("slip");
+    expect(screen.getByText(/Telegram/)).toBeInTheDocument();
+    expect(screen.getByTestId("call-question").className).toContain("before:content-['“']");
+    expect(screen.getByTestId("decision-chip")).toHaveClass("stamp");
+    expect(screen.getByTestId("decision-chip")).toHaveStyle({ color: "#0B5E41" });
+  });
+
+  it.each([
+    ["DELIVERED", "#0B5E41"],
+    ["REFUSED_FLOOR", "#8A4B00"],
+    ["NOT_ANSWERABLE", "#8A4B00"],
+    ["POSSESSED", "#A3201A"],
+    ["DEAD_LINE", "#A3201A"],
+    ["SEALED", "#5A3E28"],
+  ])("%s is stamped in ink %s", (decision, ink) => {
+    card(result({ decision: decision as CallResult["decision"], status: "REFUSED" }));
+    expect(screen.getByTestId("decision-chip")).toHaveStyle({ color: ink });
   });
 
   it("answers computed from a table get the lock and the tooltip, reachable by keyboard", async () => {
@@ -221,13 +246,13 @@ describe("Composer", () => {
     expect(screen.getByLabelText("Post as")).toHaveValue("@ana");
   });
 
-  it("disables Send and the chips and flickers the target's candle while waiting", async () => {
+  it("disables Ring the line and the chips, and reports who is being rung while waiting", async () => {
     let release: (v: { results: CallResult[] }) => void = () => {};
     const placeCall = vi.fn(() => new Promise<{ results: CallResult[] }>((r) => (release = r)));
     const { onWaiting } = setup(placeCall as never);
     await userEvent.type(screen.getByLabelText("Question"), "@finops is it ok?");
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Ring the line" }));
+    expect(screen.getByRole("button", { name: "Ring the line" })).toBeDisabled();
     expect(screen.getByTestId("attack-1")).toBeDisabled();
     expect([...(onWaiting.mock.calls[0]![0] as Set<string>)]).toEqual(["@finops"]);
     await act(async () => release({ results: [result()] }));
@@ -253,22 +278,12 @@ describe("Composer", () => {
     });
     setup(placeCall as never);
     await userEvent.type(screen.getByLabelText("Question"), "is it ready?");
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ring the line" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tag someone, for example @finops. You can tag: @finops, @secops.");
     expect(screen.getByLabelText("Question")).toHaveValue("is it ready?");
   });
 
   it("targetsOf finds teams by alias and ignores the caller", () => {
     expect(targetsOf("@finance and @ana please", JACKS, "@ana")).toEqual(["@finops"]);
-  });
-});
-
-describe("CandleRow", () => {
-  it("flickers (ringing) only for seats with a call waiting, and is out otherwise", () => {
-    render(<CandleRow jacks={JACKS} ringing={new Set(["@finops"])} />);
-    const lit = screen.getAllByTestId("candle").filter((c) => c.getAttribute("data-ringing") === "true");
-    expect(lit.map((c) => c.getAttribute("data-seat"))).toEqual(["@finops"]);
-    expect(screen.getByRole("img", { name: "FinOps candle: ringing" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Ana candle: out" })).toBeInTheDocument();
   });
 });

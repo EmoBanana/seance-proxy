@@ -143,7 +143,7 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
         </div>
         <div className="mt-2 flex flex-wrap gap-1" aria-label="Suggested topics">
           {TOPIC_SUGGESTIONS.filter((s) => !f.topics.includes(s)).map((s) => (
-            <button key={s} type="button" onClick={() => addTopic(s)} className="rounded-full border border-line px-2 py-0.5 text-xs text-muted hover:text-ink" aria-label={`Add suggested topic ${s}`}>
+            <button key={s} type="button" onClick={() => addTopic(s)} className="min-h-11 rounded-full border border-line px-3 text-xs text-muted hover:text-parchment" aria-label={`Add suggested topic ${s}`}>
               + {s}
             </button>
           ))}
@@ -197,7 +197,7 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
         <Err id={errId("bits")} text={err("bits")} />
       </div>
 
-      <label className="flex items-center gap-3 text-sm text-ink">
+      <label className="flex items-center gap-3 text-sm text-parchment">
         <Switch aria-label="Ask before answering" checked={f.askFirst} onCheckedChange={(v) => set({ askFirst: v })} />
         Ask before answering
       </label>
@@ -214,7 +214,7 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
       )}
 
       {serverError && !serverField && (
-        <p role="alert" className="text-sm text-red">
+        <p role="alert" className="text-sm text-possessed-text">
           {serverError}
         </p>
       )}
@@ -230,7 +230,7 @@ export function NewLineForm({ viewer, owns, jacks, sealed, initialTo, onSubmit }
 function Err({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null;
   return (
-    <p id={id} role="alert" className="mt-1 text-sm text-red">
+    <p id={id} role="alert" className="mt-1 text-sm text-possessed-text">
       {text}
     </p>
   );

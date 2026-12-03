@@ -93,7 +93,7 @@ export function callsApi(app: App) {
         mode: app.config.mode,
         viewer: who,
         now,
-        jacks: app.store.people().map((p) => ({ id: p.jack, name: p.name, kind: p.kind, answeredBy: p.answeredBy, tags: p.tags ?? [] })),
+        jacks: app.store.people().map((p) => ({ id: p.jack, name: p.name, kind: p.kind, answeredBy: p.answeredBy, tags: p.tags ?? [], ...(p.panel ? { panel: p.panel } : {}) })),
         owns: app.store.people().filter((p) => owns(p.jack)).map((p) => p.jack),
         lines,
         pendingCalls: app.store.results.since(0).filter((r) => r.status === "PENDING" && visibleTo(app, r, who)),

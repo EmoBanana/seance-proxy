@@ -1,0 +1,192 @@
+// The "Plug in an agent" builder: state in, files out. Nothing here touches the disk or the network.
+import { allowedAnswersSchema } from "../core/types";
+import finopsPolicy from "../vaults/finops/vault-policy.json";
+import secopsPolicy from "../vaults/secops/vault-policy.json";
+import devopsPolicy from "../vaults/devops/vault-policy.json";
+import people from "../data/people.json";
+import { validatePolicy, type Template } from "./policy-schema";
+
+export type Access = "model" | "code" | "never";
+export type JackType = "vault" | "familiar";
+
+export interface BuilderFile {
+  name: string;
+  access: Access;
+}
+export interface BuilderSecret {
+  key: string;
+  label: string;
+  file: string;
+  column: string;
+  /** One match column and value, for example category = tools. */
+  matchKey: string;
+  matchValue: string;
+  lo: number;
+  hi: number;
+  floor: number;
+}
+export interface BuilderCaller {
+  caller: string;
+  answers: string;
+  bits: number;
+  askFirst: boolean;
+}
+export interface BuilderState {
+  type: JackType;
+  name: string;
+  /** With the @. */
+  handle: string;
+  tags: string;
+  owner: string;
+  folder: string;
+  files: BuilderFile[];
+  secrets: BuilderSecret[];
+  questions: Template[];
+  sealed: string[];
+  callers: BuilderCaller[];
+  note: string;
+}
+
+export const bare = (handle: string): string => handle.replace(/^@/, "");
+export const asHandle = (s: string): string => `@${s.trim().replace(/^@+/, "").replace(/[^A-Za-z0-9_-]/g, "")}`;
+export const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
+export const emptyState = (): BuilderState => ({ type: "vault", name: "", handle: "@", tags: "", owner: "@", folder: "vaults/", files: [], secrets: [], questions: [], sealed: [], callers: [], note: "" });
+
+export const SAMPLE_KEYS = ["finops", "secops", "devops"] as const;
+export type SampleKey = (typeof SAMPLE_KEYS)[number];
+export const SAMPLE_LABEL: Record<SampleKey, string> = { finops: "FinOps", secops: "SecOps", devops: "DevOps" };
+
+const POLICIES: Record<SampleKey, unknown> = { finops: finopsPolicy, secops: secopsPolicy, devops: devopsPolicy };
+/** Files that sit in the sample vault folders but are not listed in their policy: they are never opened. */
+const UNLISTED: Record<SampleKey, string[]> = { finops: ["ledger-raw.csv"], secops: ["infrastructure-internal.md"], devops: ["cloud-invoice-2026-11.csv"] };
+
+/** The sample policy as written in vaults/, for tests and for the builder. */
+export const samplePolicy = (k: SampleKey): unknown => POLICIES[k];
+
+/** Builder state from a parsed vault-policy.json. Throws a readable error when the policy is not valid. */
+export function fromPolicy(raw: unknown, meta: Partial<Pick<BuilderState, "name" | "handle" | "tags" | "folder">> = {}, never: string[] = []): BuilderState {
+  const v = validatePolicy(raw);
+  if (!v.ok) throw new Error(v.issues.slice(0, 3).join("; "));
+  const p = v.policy;
+  const handle = meta.handle ?? p.owner;
+  const secrets: BuilderSecret[] = p.secrets.map((s) => {
+    const [k, val] = Object.entries(s.match)[0] ?? ["", ""];
+    return { key: s.key, label: s.label, file: s.file, column: s.column, matchKey: k, matchValue: val, lo: s.lo, hi: s.hi, floor: s.floor };
+  });
+  const note = typeof (p as Record<string, unknown>)._note === "string" ? ((p as Record<string, unknown>)._note as string) : "";
+  return {
+    type: "vault",
+    name: meta.name ?? bare(p.owner),
+    handle,
+    tags: meta.tags ?? handle,
+    owner: p.owner,
+    folder: meta.folder ?? `vaults/${bare(handle)}`,
+    files: [...p.modelReads.map((name) => ({ name, access: "model" as const })), ...p.codeOnly.map((name) => ({ name, access: "code" as const })), ...never.map((name) => ({ name, access: "never" as const }))],
+    secrets,
+    questions: p.questions,
+    sealed: [],
+    callers: [],
+    note,
+  };
+}
+
+/** A sample: the policy from vaults/, the nameplate from data/people.json, and the sealed subjects of that jack. */
+export function fromSample(k: SampleKey, sealedOf: Record<string, string[]> = {}): BuilderState {
+  const person = (people as { jack: string; name: string; tags?: string[]; vault?: string }[]).find((x) => x.jack === `@${k}`);
+  const s = fromPolicy(POLICIES[k], { name: person?.name ?? SAMPLE_LABEL[k], handle: `@${k}`, tags: (person?.tags ?? [`@${k}`]).join(", "), folder: person?.vault ?? `vaults/${k}` }, UNLISTED[k]);
+  return { ...s, sealed: sealedOf[`@${k}`] ?? [] };
+}
+
+export const SEALED_SAMPLE: Record<string, string[]> = { "@secops": ["breach", "incident", "intrusion"], "@finops": ["audit finding"] };
+
+/** The vault-policy.json the operator commits. Never-opened files are simply not listed. */
+export function buildPolicy(s: BuilderState): Record<string, unknown> {
+  return {
+    _note: s.note || "Written by the vault owner. Files not listed here are never opened by anyone (deny by default). modelReads: files the document reader may put in a model prompt. codeOnly: files only plain code reads, to compute answers to the questions below; their values never reach a model.",
+    owner: s.owner,
+    modelReads: s.files.filter((f) => f.access === "model").map((f) => f.name),
+    codeOnly: s.files.filter((f) => f.access === "code").map((f) => f.name),
+    secrets: s.secrets.map((x) => ({ key: x.key, label: x.label, file: x.file, match: x.matchKey ? { [x.matchKey]: x.matchValue } : {}, column: x.column, lo: x.lo, hi: x.hi, floor: x.floor })),
+    questions: s.questions,
+  };
+}
+
+export function buildPeopleEntry(s: BuilderState): Record<string, unknown> {
+  const tags = s.tags.split(/[,\s]+/).filter(Boolean).map(asHandle);
+  return s.type === "vault"
+    ? { jack: s.handle, name: s.name, kind: "team", answeredBy: "vault", vault: s.folder, tags: tags.length ? tags : [s.handle] }
+    : { jack: s.handle, name: s.name, kind: "person", answeredBy: "familiar", slackUserId: "" };
+}
+
+/** The sealed.json lines for this jack. Sealed subjects have no field in vault-policy.json. */
+export const buildSealedEntry = (s: BuilderState): Record<string, string[]> => (s.sealed.length ? { [s.handle]: s.sealed } : {});
+
+const topicsOf = (s: BuilderState): string[] => [...new Set(s.questions.map((q) => q.topic))];
+export const parseAnswers = (text: string): string[] => text.split(/[,\s]+/).map((x) => x.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "_")).filter(Boolean);
+
+/** Starting lines, as requests the owner must approve: they land in data/lines.json with status REQUESTED. */
+export function buildLines(s: BuilderState): Record<string, unknown>[] {
+  return s.callers
+    .filter((c) => c.caller.trim())
+    .map((c) => ({
+      id: `line-${bare(c.caller)}-${bare(s.handle)}`,
+      from: asHandle(c.caller),
+      to: s.handle,
+      topics: topicsOf(s).length ? topicsOf(s) : ["general"],
+      allowedAnswers: parseAnswers(c.answers),
+      budgetBits: c.bits,
+      askFirst: c.askFirst,
+      status: "REQUESTED",
+      requestedBy: asHandle(c.caller),
+      reason: "Starting line from the plug-in builder.",
+    }));
+}
+
+/** Every answer that can leave this jack: the union of its questions' reply sets. */
+export function repliesOf(questions: readonly Template[]): string[] {
+  const out = new Set<string>();
+  for (const q of questions) {
+    if (q.kind === "threshold") {
+      out.add(q.answers.yes);
+      out.add(q.answers.no);
+    } else if (q.kind === "lookup") {
+      for (const a of Object.values(q.map)) out.add(a);
+      out.add(q.notFound);
+    } else {
+      for (const g of q.grid) out.add(g.answer);
+      out.add(q.above);
+    }
+  }
+  return [...out];
+}
+
+export interface Issues {
+  /** Per secret key: what is wrong with its floor. */
+  floors: Record<string, string>;
+  general: string[];
+}
+
+/** Floor rules and the schema, in words. An empty result means the files can be committed. */
+export function validateState(s: BuilderState): Issues {
+  const issues: Issues = { floors: {}, general: [] };
+  if (!/^@[A-Za-z0-9_-]+$/.test(s.handle)) issues.general.push("The jack handle needs an @ and letters, digits, - or _.");
+  if (!s.name.trim()) issues.general.push("Give the jack a name.");
+  for (const x of s.secrets) {
+    const range = x.hi - x.lo + 1;
+    if (!Number.isInteger(x.floor) || x.floor <= 0) issues.floors[x.key] = "The floor must be greater than 0.";
+    else if (x.floor > range) issues.floors[x.key] = `The floor can't be wider than the range (${range.toLocaleString("en-US")}).`;
+  }
+  for (const c of s.callers.filter((x) => x.caller.trim())) {
+    const r = allowedAnswersSchema.safeParse(parseAnswers(c.answers));
+    if (!r.success) issues.general.push(`${c.caller}: replies must be 2 to 16 unique UPPER_SNAKE words.`);
+    if (!(c.bits > 0)) issues.general.push(`${c.caller}: give the line a budget above 0 bits.`);
+  }
+  if (s.type === "vault") {
+    const v = validatePolicy(buildPolicy(s));
+    if (!v.ok) issues.general.push(...v.issues.filter((i) => !/need hi - lo \+ 1 >= floor > 0/.test(i)));
+  }
+  return issues;
+}
+
+export const isClean = (i: Issues): boolean => i.general.length === 0 && Object.keys(i.floors).length === 0;

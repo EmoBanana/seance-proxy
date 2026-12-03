@@ -85,6 +85,15 @@ describe("GET /api/state additions", () => {
     expect(admin.jacks.find((j: { id: string }) => j.id === "@finops").tags).toEqual(["@finops", "@finance"]);
   });
 
+  it("passes the optional panel of a jack through, and omits it when unset", async () => {
+    const app = await makeApp({ mode: "sandbox" });
+    const real = app.store.people.bind(app.store);
+    app.store.people = () => real().map((p) => (p.jack === "@devops" ? { ...p, panel: "Engineering" } : p));
+    const st = await callsApi(app).state(req("GET", "/api/state", { viewer: "@ana" })).then(get);
+    expect(st.jacks.find((j: { id: string }) => j.id === "@devops").panel).toBe("Engineering");
+    expect(st.jacks.find((j: { id: string }) => j.id === "@finops")).not.toHaveProperty("panel");
+  });
+
   it("Slack counts as online for 60 s", async () => {
     expect(SLACK_ONLINE_MS).toBe(60_000);
     const app = await makeApp();

@@ -1,68 +1,92 @@
-import { Arrow, Arrowed } from "@/components/arrowed";
+import { Check, TriangleAlert } from "lucide-react";
+import { Arrowed } from "@/components/arrowed";
 import { DecisionChip } from "@/components/decision-chip";
-import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { prevHashes, sealOf } from "@/lib/audit";
 import { dateTime, shortHash } from "@/lib/format";
 import type { TicketRow } from "@/lib/types";
 
-export function ChainBadge({ verified }: { verified: boolean }) {
-  return verified ? (
-    <Badge tone="teal" data-testid="chain-badge">
-      Chain verified
-    </Badge>
-  ) : (
-    <Badge tone="red" data-testid="chain-badge">
-      Chain broken
-    </Badge>
+/** A round seal: an ecto double ring when the chain verifies, red when it does not. */
+export function ChainBadge({ verified, total, onRecheck, rechecked }: { verified: boolean; total?: number; onRecheck?: () => void; rechecked?: boolean }) {
+  const ring = verified ? "#8BFFCB" : "#FF5A6A";
+  const Icon = verified ? Check : TriangleAlert;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="grid h-[150px] w-[150px] place-items-center rounded-full" style={{ background: verified ? "#0F1F18" : "#2A0F13", boxShadow: `0 0 0 3px ${ring}, 0 0 0 9px #0C0A09, 0 0 0 10px ${ring}, 0 0 40px ${verified ? "rgba(139,255,203,.3)" : "rgba(255,90,106,.3)"}` }}>
+        <span className="flex flex-col items-center gap-1 px-3 text-center" aria-live="polite">
+          <Icon aria-hidden className="h-7 w-7" style={{ color: ring }} strokeWidth={2} />
+          <span data-testid="chain-badge" data-verified={verified} data-tone={verified ? "teal" : "red"} className="font-engraved text-base font-bold leading-[1.15] tracking-[0.12em] text-parchment">
+            {verified ? "Chain verified" : "Chain broken"}
+          </span>
+          <span className="text-xs text-muted">{verified ? (rechecked ? "Checked again just now" : total !== undefined ? `${total} of ${total} seals match` : "Every seal matches") : "A seal does not match"}</span>
+        </span>
+      </div>
+      {onRecheck && (
+        <Button variant="secondary" className="border-ecto text-ecto hover:text-ecto" onClick={onRecheck}>
+          Check the chain again
+        </Button>
+      )}
+    </div>
   );
 }
 
-/** Tickets, newest first. The Evidence column is for owners and Admin; it holds file, locator and a short hash, never contents. */
-export function AuditTable({ tickets, showEvidence, lineName }: { tickets: TicketRow[]; showEvidence: boolean; lineName(id: string): string | undefined }) {
-  if (tickets.length === 0) return <p className="text-sm text-muted">No tickets yet.</p>;
+const LEDGER_TH = "border-[#B9A98A] text-ink-brown";
+const LEDGER_TD = "border-[#CDBF9F] align-top";
+
+/** Tickets, newest first, as ledger rows. The Evidence column is for owners and Admin; it holds file, locator and a short hash, never contents. */
+export function AuditTable({ tickets, showEvidence, lineName, all }: { tickets: TicketRow[]; showEvidence: boolean; lineName(id: string): string | undefined; all?: readonly TicketRow[] }) {
+  if (tickets.length === 0) return <p className="m-0 text-sm text-ink-brown">No tickets yet.</p>;
+  const prev = prevHashes(all ?? tickets);
   return (
-    <Table aria-label="Tickets">
+    <Table aria-label="Tickets" className="min-w-[860px]">
       <thead>
         <tr>
-          <Th>#</Th>
-          <Th>Time</Th>
-          <Th>Decision</Th>
-          <Th>Line</Th>
-          <Th>Answer</Th>
-          <Th>Bits</Th>
-          <Th>Agent</Th>
-          <Th>Hash</Th>
-          {showEvidence && <Th>Evidence</Th>}
+          <Th className={LEDGER_TH}>No.</Th>
+          <Th className={LEDGER_TH}>Time</Th>
+          <Th className={LEDGER_TH}>Stamp</Th>
+          <Th className={LEDGER_TH}>Line</Th>
+          <Th className={LEDGER_TH}>Answer</Th>
+          <Th className={LEDGER_TH}>Bits</Th>
+          <Th className={LEDGER_TH}>Agent</Th>
+          <Th className={LEDGER_TH}>Seal</Th>
+          {showEvidence && <Th className={LEDGER_TH}>Evidence</Th>}
         </tr>
       </thead>
       <tbody>
-        {tickets.map((t) => (
-          <tr key={t.seq} data-testid="ticket-row" data-seq={t.seq}>
-            <Td className="font-mono text-xs text-muted">{t.seq}</Td>
-            <Td className="whitespace-nowrap text-xs text-muted">{dateTime(t.at)}</Td>
-            <Td>
-              {t.decision === "CONNECT" ? (
-                <Badge tone="muted" data-testid="decision-chip" title="The call reached an open line.">
-                  Connected
-                </Badge>
-              ) : (
-                <DecisionChip result={{ decision: t.decision, status: "ANSWERED" } as never} />
-              )}
-            </Td>
-            <Td className="text-xs text-muted">{t.lineId ? <Arrowed text={lineName(t.lineId) ?? t.lineId} /> : "—"}</Td>
-            <Td className="font-mono text-xs">{t.value ?? "—"}</Td>
-            <Td className="text-xs">{t.bits}</Td>
-            <Td className="text-xs">{t.agent ?? "—"}</Td>
-            <Td className="font-mono text-xs text-muted" title={t.hash}>
-              {shortHash(t.hash)}
-            </Td>
-            {showEvidence && (
-              <Td className="text-xs text-muted" data-testid="evidence-cell">
-                {t.evidence?.length ? t.evidence.map((e) => `${e.file} · ${e.locator} · ${shortHash(e.sha256)}`).join("; ") : "—"}
+        {tickets.map((t) => {
+          const before = prev.get(t.seq);
+          return (
+            <tr key={t.seq} data-testid="ticket-row" data-seq={t.seq}>
+              <Td className={`${LEDGER_TD} font-typewriter text-sm text-ink-brown`}>{t.seq}</Td>
+              <Td className={`${LEDGER_TD} whitespace-nowrap font-typewriter text-sm`}>{dateTime(t.at)}</Td>
+              <Td className={LEDGER_TD}>
+                {t.decision === "CONNECT" ? (
+                  <span data-testid="decision-chip" data-tone="muted" title="The call reached an open line." className="stamp !rotate-0 !border-2 !px-2 !py-0.5 !text-[13px] !tracking-[0.04em] text-ink-brown">
+                    Connected
+                  </span>
+                ) : (
+                  <DecisionChip small result={{ decision: t.decision, status: "ANSWERED" } as never} />
+                )}
               </Td>
-            )}
-          </tr>
-        ))}
+              <Td className={`${LEDGER_TD} text-sm font-semibold`}>{t.lineId ? <Arrowed text={lineName(t.lineId) ?? t.lineId} /> : "—"}</Td>
+              <Td className={`${LEDGER_TD} font-typewriter text-sm`}>{t.value ?? "—"}</Td>
+              <Td className={`${LEDGER_TD} font-typewriter text-sm`}>{t.bits}</Td>
+              <Td className={`${LEDGER_TD} text-sm`}>{t.agent ?? "—"}</Td>
+              <Td className={`${LEDGER_TD} font-typewriter text-xs text-ink-brown`} title={t.hash}>
+                <span className="flex flex-col gap-0.5 whitespace-nowrap">
+                  <span>{sealOf(t.hash)}</span>
+                  <span className="text-[11px]">← {before ? sealOf(before) : "genesis"}</span>
+                </span>
+              </Td>
+              {showEvidence && (
+                <Td className={`${LEDGER_TD} text-xs text-ink-brown`} data-testid="evidence-cell">
+                  {t.evidence?.length ? t.evidence.map((e) => `${e.file} · ${e.locator} · ${shortHash(e.sha256)}`).join("; ") : "—"}
+                </Td>
+              )}
+            </tr>
+          );
+        })}
       </tbody>
     </Table>
   );

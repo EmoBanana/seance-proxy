@@ -11,7 +11,7 @@ export function Tip({ content, children }: { content: ReactNode; children: React
       <T.Root>
         <T.Trigger asChild>{children}</T.Trigger>
         <T.Portal>
-          <T.Content sideOffset={6} className="z-50 max-w-xs rounded-lg border border-line bg-raised px-3 py-2 text-xs text-ink shadow-lg">
+          <T.Content sideOffset={6} className="z-50 max-w-xs rounded-lg border border-brass-edge bg-card px-3 py-2 text-xs text-parchment shadow-lg">
             {content}
           </T.Content>
         </T.Portal>
