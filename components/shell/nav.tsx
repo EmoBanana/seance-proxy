@@ -22,7 +22,7 @@ export const isActive = (href: string, pathname: string): boolean => pathname ==
 
 export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges }) {
   return (
-    <nav aria-label="The exchange" className="flex flex-col gap-1 max-[819px]:grid max-[819px]:grid-cols-2 max-[819px]:gap-x-3 max-[560px]:grid-cols-1">
+    <nav aria-label="The exchange" className="flex flex-col gap-1 max-[819px]:flex-row max-[819px]:overflow-x-auto max-[819px]:pb-1">
       {ITEMS.map((item) => {
         const active = isActive(item.href, pathname);
         const n = item.badge ? (badges?.[item.badge] ?? 0) : 0;
@@ -33,7 +33,7 @@ export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-12 items-center gap-3 rounded-[10px] px-3 py-1.5 no-underline",
+              "flex min-h-12 items-center gap-3 rounded-[10px] px-3 py-1.5 no-underline max-[819px]:min-h-11 max-[819px]:shrink-0 max-[819px]:whitespace-nowrap",
               active ? "bg-[#2B1B12] text-gilt shadow-[inset_0_0_0_1px_#6B4A2B] hover:text-gilt" : "text-body hover:bg-walnut hover:text-parchment",
             )}
           >

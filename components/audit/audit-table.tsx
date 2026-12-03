@@ -12,7 +12,7 @@ export function ChainBadge({ verified, total, onRecheck, rechecked }: { verified
   const ring = verified ? "#8BFFCB" : "#FF5A6A";
   const Icon = verified ? Check : TriangleAlert;
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col items-center gap-2 text-center">
       <div className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: verified ? "#0F1F18" : "#2A0F13", boxShadow: `0 0 0 2px ${ring}, 0 0 0 6px #0C0A09, 0 0 0 7px ${ring}` }}>
         <span className="flex flex-col items-center gap-0.5 px-2 text-center" aria-live="polite">
           <Icon aria-hidden className="h-5 w-5" style={{ color: ring }} strokeWidth={2.2} />
@@ -21,7 +21,7 @@ export function ChainBadge({ verified, total, onRecheck, rechecked }: { verified
           </span>
         </span>
       </div>
-      <div className="flex flex-col items-start gap-1.5">
+      <div className="flex flex-col items-center gap-1.5">
         <span className="text-[13px] text-body">{verified ? (rechecked ? "Checked again just now" : total !== undefined ? `${total} of ${total} seals match` : "Every seal matches") : "A seal does not match"}</span>
         {onRecheck && (
           <Button variant="secondary" size="sm" className="border-ecto text-ecto hover:text-ecto" onClick={onRecheck}>
