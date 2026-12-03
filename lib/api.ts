@@ -1,5 +1,11 @@
 import type { AuditView, CallResult, LineView, ModelView, SecretView, SettingsView, StateView } from "./types";
 
+export interface QuestionTemplate {
+  id: string;
+  topic: string;
+  says: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -77,6 +83,8 @@ export function createApi(deps: ApiDeps) {
   return {
     state: (signal?: AbortSignal) => get<StateView>("/api/state", signal),
     model: (signal?: AbortSignal) => get<ModelView>("/api/model", signal),
+    /** The question templates an agent can answer (`says` texts only). */
+    questions: (jack: string, signal?: AbortSignal) => get<{ jack: string; questions: QuestionTemplate[] }>(`/api/agents/${enc(jack)}/questions`, signal),
     calls: (since: number, signal?: AbortSignal) => get<{ now: number; results: CallResult[] }>(`/api/calls?since=${since}`, signal),
     /** Posts as `as` (the "Post as" jack): the server only lets a viewer place calls as themself. */
     placeCall: (input: PlaceCall, signal?: AbortSignal) =>

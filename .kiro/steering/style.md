@@ -54,3 +54,6 @@ Lamps flicker when something is waiting (slowly) or ringing (fast). The atmosphe
 
 ## Accessibility
 WCAG AA for all text, full keyboard use, a 2px ecto focus ring, 32px minimum targets (24px for inline chips).
+
+## The Line (spec 11, `line-live`)
+The Line is the live log of every call. Slips carry a "via Slack" / "via the web" tag. The ask box and the scripted demo live in the "Try it without Slack" drawer (open in sandbox or when Slack is offline; the choice is kept in `sessionStorage` `seance.try-open`). "Ask as" and "Viewing as" come from the jacks in state. Only the guided demo and "More to try" name Ana, Ben or a question in advance.

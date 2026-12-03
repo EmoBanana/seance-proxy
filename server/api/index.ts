@@ -2,13 +2,14 @@ import type { App } from "../app";
 import { getApp } from "../app";
 import { json } from "../http";
 import { adminApi } from "./admin";
+import { agentsApi } from "./agents";
 import { callsApi } from "./calls";
 import type { Handler } from "./common";
 import { familiarApi } from "./familiar";
 import { linesApi } from "./lines";
 
 export function createApi(app: App) {
-  return { calls: callsApi(app), lines: linesApi(app), admin: adminApi(app), familiar: familiarApi(app) };
+  return { agents: agentsApi(app), calls: callsApi(app), lines: linesApi(app), admin: adminApi(app), familiar: familiarApi(app) };
 }
 export type Api = ReturnType<typeof createApi>;
 

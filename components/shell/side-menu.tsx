@@ -28,7 +28,7 @@ export function SideMenu({ s, pathname }: { s: Pick<Seance, "mode" | "state" | "
       </div>
       <Nav pathname={pathname} badges={navBadges(s.state)} />
       <div className="mt-auto border-t border-[#2E1F15] pt-3.5 max-[819px]:mt-0 max-[819px]:border-t-0 max-[819px]:pt-0">
-        <ViewerSwitch mode={s.mode} viewer={s.viewer} onChange={s.setViewer} />
+        <ViewerSwitch mode={s.mode} jacks={s.state?.jacks} viewer={s.viewer} onChange={s.setViewer} />
       </div>
     </div>
   );

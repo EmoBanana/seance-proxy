@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallCard } from "@/components/calls/call-card";
-import { Composer } from "@/components/calls/composer";
+import { TryDrawer } from "@/components/calls/try-drawer";
 import { LineMeters } from "@/components/calls/line-meters";
 import { PageHeader } from "@/components/page-header";
 import { friendly } from "@/lib/errors";
@@ -54,8 +54,8 @@ export default function CallsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every question rings through and comes back as a slip with one stamp." />
-      {st && showComposer && <Composer api={s.api} jacks={st.jacks} onResults={onResults} />}
+      <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every call, from Slack or the web, comes back as a slip with one stamp." />
+      {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}
@@ -67,7 +67,10 @@ export default function CallsPage() {
             Slips off the wire
           </h2>
           {results.length === 0 ? (
-            <p className="m-0 text-[13px] text-body">The switchboard is quiet.</p>
+            <div className="flex flex-col gap-1">
+              <p className="m-0 text-[13px] text-body">The switchboard is quiet.</p>
+              <p className="m-0 text-xs text-muted">Tag an agent in Slack, or try it below without Slack.</p>
+            </div>
           ) : (
             <ol aria-label="Calls" className="m-0 flex list-none flex-col gap-3 p-0">
               {results.map((r) => (

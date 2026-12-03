@@ -71,13 +71,12 @@ export default function SettingsPage() {
             <AccessLinkSection key={cfg.accessRequestUrl ?? ""} value={cfg.accessRequestUrl} source={cfg.accessRequestSource} editable={local && isAdmin} onSave={(v) => put({ accessRequestUrl: v }).then(() => undefined)} />
           </Section>
 
-          <Section id="s-demo" title="Demo controls" className="border-dashed border-brass">
-            <DemoControls onReset={(t) => wrap(() => s.api.demoReset(t))().then(() => undefined)} onAdvance={(t) => wrap(() => s.api.demoAdvance(t))().then(() => undefined)} />
-          </Section>
-
           <details className="rounded-[14px] border border-line bg-card px-4">
             <summary className="min-h-9 cursor-pointer py-2 font-engraved text-base font-bold tracking-[0.06em] text-gilt">Advanced</summary>
             <div className="flex flex-col gap-3.5 pb-4">
+              <Section id="s-demo" title="Demo controls" className="border-dashed border-brass">
+                <DemoControls onReset={(t) => wrap(() => s.api.demoReset(t))().then(() => undefined)} onAdvance={(t) => wrap(() => s.api.demoAdvance(t))().then(() => undefined)} />
+              </Section>
               <div className="flex flex-col gap-3">
                 <h3 className="m-0 text-sm font-bold text-parchment">Vaults</h3>
                 <VaultList vaults={cfg.vaults} names={names} showPaths={local} />

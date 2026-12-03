@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { JACKS } from "../test-fixtures";
 import { Atmosphere } from "./atmosphere";
 import { Nav } from "./nav";
 import { SideMenu } from "./side-menu";
@@ -12,15 +13,15 @@ import { ViewerSwitch } from "./viewer-switch";
 const css = readFileSync(path.resolve(__dirname, "../../app/globals.css"), "utf8");
 
 describe("ViewerSwitch", () => {
-  it("offers Admin locally and not in sandbox", () => {
-    const { rerender } = render(<ViewerSwitch mode="local" viewer="admin" onChange={() => {}} />);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Admin", "Ana", "Ben", "Wenn", "FinOps", "SecOps"]);
-    rerender(<ViewerSwitch mode="sandbox" viewer="@ana" onChange={() => {}} />);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Ana", "Ben", "Wenn", "FinOps", "SecOps"]);
+  it("offers the jacks from state, DevOps included, and Admin locally only", () => {
+    const { rerender } = render(<ViewerSwitch mode="local" jacks={JACKS} viewer="admin" onChange={() => {}} />);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Wenn", "Ana", "Ben", "FinOps", "SecOps", "DevOps", "Admin"]);
+    rerender(<ViewerSwitch mode="sandbox" jacks={JACKS} viewer="@ana" onChange={() => {}} />);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Wenn", "Ana", "Ben", "FinOps", "SecOps", "DevOps"]);
   });
   it("reports the chosen jack", async () => {
     const onChange = vi.fn();
-    render(<ViewerSwitch mode="sandbox" viewer="@ana" onChange={onChange} />);
+    render(<ViewerSwitch mode="sandbox" jacks={JACKS} viewer="@ana" onChange={onChange} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Viewing as" }), "@finops");
     expect(onChange).toHaveBeenCalledWith("@finops");
   });

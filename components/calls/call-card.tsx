@@ -42,6 +42,9 @@ export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProp
           <SourceIcon aria-label={r.source === "slack" ? "Slack" : "Web"} role="img" className="h-3.5 w-3.5" />
           Telegram ·{" "}
           <time dateTime={new Date(r.createdAt).toISOString()}>{time}</time>
+          <span data-testid="source-tag" className="rounded-[3px] border border-ink-brown px-1.5 py-px text-[11px] font-bold tracking-[0.06em] text-ink-brown">
+            {r.source === "slack" ? "via Slack" : "via the web"}
+          </span>
         </span>
         <span className="font-engraved text-sm font-bold tracking-[0.08em] text-ink">
           {from}
