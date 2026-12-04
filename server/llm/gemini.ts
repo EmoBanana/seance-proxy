@@ -11,7 +11,7 @@ export interface GeminiLike {
   };
 }
 
-export const GEMINI_TIMEOUT_MS = 15_000;
+export const GEMINI_TIMEOUT_MS = 8_000;
 
 /**
  * Hosted Gemma 4 on the Gemini API (sandbox). Thinking stays at the lowest level; a model that rejects the thinking
