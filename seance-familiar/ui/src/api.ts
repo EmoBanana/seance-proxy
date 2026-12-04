@@ -23,6 +23,8 @@ export interface Call {
   decision: string | null
   reason: string | null
   handledAt: number | null
+  /** What the exchange charged for the answer sent. */
+  bitsCharged: string | null
   seenAt: number
 }
 

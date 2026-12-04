@@ -74,3 +74,9 @@ Boundaries: the starter files (`app.json`, `agents/familiar.json`, both skills, 
 ## R10. Tests and docs
 1. pytest SHALL cover reply validation, note selection, ask-first sending, duplicate polls, HMAC failure, Ollama down and Pull my plugs, with `respx` for the exchange and a mocked Ollama.
 2. The README SHALL explain what the app does, the privacy promise, install, settings (`familiarToken` equals `FAMILIAR_TOKEN_WENN` in Séance Proxy's `.env`), how it connects to Séance Proxy, and show a screenshot rendered with a local harness that mocks the SDK.
+
+## R11. Spec 5.1: permissions and a live run
+1. THE manifest SHALL list `"/apps/seance-familiar/api"` in `permissions.api`, so the page can reach its own backend through the gateway. Nothing else in the manifest changes.
+2. WHEN `SEANCE_LIVE_URL` is set, `backend/tests/test_live_exchange.py` SHALL drive the real familiar backend against that running exchange with only Ollama mocked. It SHALL show that an ask-first call from Ana to `@wenn` waits as `PENDING` with a draft, that approving sends exactly one value, that the exchange then reports the call delivered with that value, and that a call on a line that doesn't ask first is sent at once.
+3. THE live test SHALL set up any line it needs through the exchange's API, never by editing the exchange's code or data.
+4. CI SHALL start the exchange (`MODE=local`, `LLM_PROVIDER=rules`, a temp `DB_PATH`, `FAMILIAR_TOKEN_WENN`) in the `familiar` job and run the live test.

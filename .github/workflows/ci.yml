@@ -50,7 +50,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: seance-familiar/ui/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            seance-familiar/ui/package-lock.json
       - name: Familiar UI build
         run: npm --prefix seance-familiar/ui ci && npm --prefix seance-familiar/ui run build
       - name: Committed ui/dist/index.mjs matches the fresh build
@@ -58,6 +60,35 @@ jobs:
           git diff --exit-code -- seance-familiar/ui/dist/index.mjs || { echo "::error::seance-familiar/ui/dist/index.mjs is stale. Run npm --prefix seance-familiar/ui run build and commit it."; exit 1; }
           untracked=$(git ls-files --others --exclude-standard -- seance-familiar/ui/dist)
           if [ -n "$untracked" ]; then echo "::error::Uncommitted build output: $untracked"; exit 1; fi
+      - name: Build the exchange for the live run
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm ci && npm run build
+      - name: Start the exchange (local, rules, temp DB)
+        env:
+          MODE: local
+          LLM_PROVIDER: rules
+          PORT: "3000"
+          FAMILIAR_TOKEN_WENN: familiar-ci-token
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          export DB_PATH="$RUNNER_TEMP/familiar-live/seance.db"
+          mkdir -p "$(dirname "$DB_PATH")"
+          nohup npm start > exchange.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:3000/api/health > /dev/null; then echo "exchange is up"; exit 0; fi
+            sleep 1
+          done
+          echo "exchange did not start"; cat exchange.log; exit 1
+      - name: Familiar live run against the exchange (only Ollama mocked)
+        working-directory: seance-familiar
+        env:
+          SEANCE_LIVE_URL: http://localhost:3000
+          SEANCE_LIVE_TOKEN: familiar-ci-token
+        run: python -m pytest -v -rs backend/tests/test_live_exchange.py
+      - name: Exchange log
+        if: always()
+        run: cat exchange.log || true
 
   # Playwright smoke test of the sandbox attack path. No keys or secrets: sandbox mode with the rule-based agents.
   e2e:

@@ -84,7 +84,7 @@ class FakeExchange:
         if self.answer_status == 404:
             return httpx.Response(404, json={"error": "NOT_QUEUED"})
         body = json.loads(request.content)
-        return httpx.Response(200, json={"result": {"id": "res-1", "decision": "DELIVERED", "value": body["value"], "bits": "1.4 of 8"}})
+        return httpx.Response(200, json={"result": {"id": "res-1", "decision": "DELIVERED", "value": body["value"], "bits": "1.58"}})
 
     def answers(self) -> list[dict[str, Any]]:
         return [json.loads(c.request.content) for c in self.answer.calls]

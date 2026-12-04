@@ -102,7 +102,7 @@ stateDiagram-v2
 - **Once only**: the id goes into `seen` (insertion-ordered, capped at 5,000) before any work, inside the poll, so a repeat in the same or a later poll is skipped. Handling runs in its own task so heartbeats keep going while the model thinks; one semaphore keeps Ollama to one call at a time. `drain()` awaits the tasks (used by tests and shutdown).
 - **Sending** happens in one place, `_send(record, value)`, which refuses unless `value ∈ allowedAnswers`, the familiar is not paused and the status allows it; it moves to `SENDING` before the network call so two approvals can't both send.
 - **Paused**: `pull_plugs()` sets `paused` first, then calls the exchange. The poll loop skips work while paused; `_send` refuses; a non-ask-first draft made while paused waits as `PENDING`.
-- **Log**: one line per outcome (`SENT`, `DENIED`, `EXPIRED`) with `decision` = the exchange's decision for sent calls, `DENIED_BY_OWNER` or `NOT_QUEUED`/`EXPIRED`; `answer` = the value sent or `null`; `bitsLeft` = `result.bits` when present, else the call's `bitsLeft`; `model` = the model that drafted it or `null`. `questionShort` is the question cut to 60 characters (57 + `...`).
+- **Log**: one line per outcome (`SENT`, `DENIED`, `EXPIRED`) with `decision` = the exchange's decision for sent calls, `DENIED_BY_OWNER` or `NOT_QUEUED`/`EXPIRED`; `answer` = the value sent or `null`; `bitsLeft` = the call's `bitsLeft` (the exchange's `result.bits` is the charge for this answer, kept as `bitsCharged`); `model` = the model that drafted it or `null`. `questionShort` is the question cut to 60 characters (57 + `...`).
 - **Status**: `connected` is true after a successful heartbeat and false after any poll error; `lastPoll` is the time of the last attempt; `lastError` is a plain sentence. `ollamaReachable` comes from `GET {ollamaHost}/api/tags` (1.5-second timeout), cached for 10 seconds.
 
 ## Routes (`backend/server.py`)
@@ -135,9 +135,9 @@ One `APIRouter` with a dependency that awaits `verify_proxy_request(request, "se
 - Look: scoped CSS under `.sf-root` (dark surfaces, ecto `#8BFFCB`, brass `#D8B36A`), injected with one `<style>` element so the single `index.mjs` needs no separate CSS file. Candle flicker and lamp pulse are plain CSS animations turned off by `prefers-reduced-motion`.
 - Build: `vite build` in library mode, entry `src/App.tsx`, format `es`, file `index.mjs`, externals `react`, `react-dom`, `react/jsx-runtime`, `lucide-react`, `/^@kirocrew\/app-sdk/`. `src/sdk.d.ts` declares the hooks and components used.
 
-### Known gap in the starter manifest
+### Manifest permission
 
-`app.json` must keep its given content, and its `permissions.api` lists only `/api/status`. The SDK's scoped client refuses any path the manifest doesn't declare, so on a real gateway the page's calls to `/apps/seance-familiar/api/*` are refused until `"/apps/seance-familiar/api"` is added to `permissions.api` (the pattern Crew's built-in apps use). The UI shows that refusal as a plain message rather than failing silently. This is flagged in the README and the PR.
+`app.json` lists `"/apps/seance-familiar/api"` in `permissions.api` (spec 5.1), the pattern Crew's built-in apps use, because the SDK's scoped client refuses any path the manifest doesn't declare. If a gateway still refuses, the UI shows that as a plain message.
 
 ## Testing
 

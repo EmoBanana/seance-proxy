@@ -61,7 +61,8 @@ async def test_a_line_that_does_not_ask_first_is_answered_at_once(familiar: Fami
     record = familiar.calls["call-1"]
     assert record.status == SENT
     assert record.decision == "DELIVERED"
-    assert record.bitsLeft == "1.4 of 8"
+    assert record.bitsCharged == "1.58"  # the exchange's result.bits is the charge
+    assert record.bitsLeft == "2.4 of 8"  # bits left as the call reported them
     assert exchange.answers() == [{"callId": "call-1", "value": "AT_RISK"}]
 
 

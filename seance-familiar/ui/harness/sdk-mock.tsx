@@ -24,6 +24,7 @@ const call = (c: Partial<Call>): Call => ({
   decision: null,
   reason: null,
   handledAt: null,
+  bitsCharged: null,
   seenAt: now,
   ...c,
 })
@@ -117,7 +118,7 @@ const api = {
 }
 
 export const useAppApi = () => api
-export const useAppInfo = () => ({ name: 'seance-familiar', version: '0.1.0', permissions: { api: ['/api/status'], events: ['notification'] } })
+export const useAppInfo = () => ({ name: 'seance-familiar', version: '0.1.0', permissions: { api: ['/api/status', '/apps/seance-familiar/api'], events: ['notification'] } })
 export const useAppEvents = () => undefined
 export const useNotify = () =>
   React.useCallback((text: string, opts?: { type?: string }) => {
