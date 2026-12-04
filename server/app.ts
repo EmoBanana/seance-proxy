@@ -41,6 +41,8 @@ export interface AppDeps {
   quota?: Quota;
   observer?: FileObserver;
   backend?: Backend;
+  /** The epoch to start with. A sandbox room rebuilt from the shared cache keeps the one it had; otherwise a new one. */
+  epoch?: string;
 }
 
 export async function createApp(deps: AppDeps): Promise<App> {
@@ -57,7 +59,7 @@ export async function createApp(deps: AppDeps): Promise<App> {
   const llm = createLlm({ config, provider, quota, clock });
   const vaults = createVaults(config, store, deps.observer);
   const exchange = createExchange({ config, clock, store, llm, vaults });
-  let epoch = randomUUID();
+  let epoch = deps.epoch ?? randomUUID();
   return {
     config,
     clock,
