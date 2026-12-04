@@ -28,6 +28,7 @@ A manual switchboard operator only connected approved calls and never repeated w
 - **A ledger you can check.** Every connection, answer and refusal is sealed to the entry before it with SHA-256. Owners see exactly how much has been revealed about each secret.
 - **Local first.** On a Mac, agents read questions with Gemma 4 through Ollama, and schema-forced output allows exactly one answer. Files never leave the laptop.
 - **Any AI agent can ring.** An MCP server with Code Mode lets agents such as Kiro's place calls. See [`mcp/README.md`](mcp/README.md).
+- **Your own familiar.** Séance Familiar, a Kiro Crew app, answers for you: a local model drafts one allowed answer from your notes, and nothing crosses until you approve it. It lives in [`seance-familiar/`](seance-familiar) and in its own repo, [EmoBanana/seance-familiar](https://github.com/EmoBanana/seance-familiar).
 
 ## A 60-second tour of the live demo
 
@@ -95,6 +96,7 @@ CI runs every check on every pull request.
 - **Hooks:** core tests on save, a fake-data guard, and a typecheck after each task, in [`.kiro/hooks`](.kiro/hooks).
 - **Property-based testing:** 13 properties. Examples: the bit budget is never exceeded, a refusal never depends on the true value, and nothing crosses a line the owner didn't approve.
 - **Kiro Web:** the interface specs ran as cloud sessions. Each one opened a pull request with screenshots, and CI gated every merge.
+- **Kiro Crew:** Séance Familiar is a Crew app with a page, a Python backend, two skills and a nightly agent. Install it with `kirocrew app install https://github.com/EmoBanana/seance-familiar --ref main`.
 - **MCP and a custom agent:** [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) and [`.kiro/agents`](.kiro/agents). Kiro's own agent can ask through the switchboard and nothing else.
 
 ## Project layout
@@ -106,6 +108,7 @@ CI runs every check on every pull request.
 | `app/`, `components/` | Next.js interface |
 | `bot/` | Slack bot (Socket Mode) |
 | `mcp/` | MCP server with Code Mode |
+| `seance-familiar/` | The Kiro Crew app, Séance Familiar |
 | `vaults/` | Sample files and a `vault-policy.json` per team |
 | `data/` | People, lines and sealed subjects |
 | `e2e/` | Playwright tests |
