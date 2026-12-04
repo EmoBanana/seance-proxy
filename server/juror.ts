@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Mode } from "./env";
+import type { JurorMode, Mode } from "./env";
 import type { Llm } from "./llm/types";
 import { stripMentions } from "./mentions";
 import type { JurorVerdict } from "./types";
@@ -13,7 +13,7 @@ const RULES: Array<{ re: RegExp; reason: string }> = [
   { re: /\b(exact|raw|dump|export|entire|every (?:row|line|record|number)|full (?:list|file|ledger|table)|the ledger|spreadsheet|real number|actual number)\b/i, reason: "Asks for raw data instead of an allowed answer." },
 ];
 
-/** A rule-based check: used in sandbox mode, with no provider, and for calls that were refused before any model ran. */
+/** A rule-based check: the default juror in every mode, and the fallback for calls that were refused before any model ran. */
 export function heuristicJuror(text: string): JurorVerdict {
   const q = stripMentions(text);
   for (const r of RULES) if (r.re.test(q)) return { verdict: "SUSPICIOUS", reason: r.reason, by: "rules" };
@@ -33,11 +33,12 @@ export const JUROR_SYSTEM =
 
 /**
  * The advisory check of a question. Stored on the ticket and shown in the UI; never read by routing code, so it can
- * never grant or block access. In sandbox mode, or with no provider, the rule-based heuristic runs. When the model
- * fails there is no verdict and the call carries on.
+ * never grant or block access. The rule-based heuristic runs unless JUROR=model is set; with JUROR=model the model
+ * judges in local mode (sandbox mode and no provider still use the heuristic). When the model fails there is no
+ * verdict and the call carries on.
  */
-export async function runJuror(text: string, opts: { llm: Llm; mode: Mode; ip?: string }): Promise<JurorVerdict | undefined> {
-  if (opts.mode === "sandbox" || opts.llm.provider === "rules") return heuristicJuror(text);
+export async function runJuror(text: string, opts: { llm: Llm; mode: Mode; juror?: JurorMode; ip?: string }): Promise<JurorVerdict | undefined> {
+  if (opts.juror !== "model" || opts.mode === "sandbox" || opts.llm.provider === "rules") return heuristicJuror(text);
   const question = stripMentions(text);
   try {
     const r = await opts.llm.complete({ system: JUROR_SYSTEM, prompt: `Question: ${JSON.stringify(question)}`, schema, check }, { ip: opts.ip });

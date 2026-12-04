@@ -2,10 +2,13 @@ import { z } from "zod";
 
 export type Mode = "local" | "sandbox";
 export type ProviderName = "ollama" | "gemini" | "rules";
+/** Who runs the advisory juror: the rule-based heuristic (default) or the model (opt-in with JUROR=model). */
+export type JurorMode = "rules" | "model";
 
 export interface Config {
   mode: Mode;
   provider: ProviderName;
+  juror: JurorMode;
   root: string;
   dbPath: string;
   ollamaHost: string;
@@ -31,6 +34,7 @@ const num = (fallback: number) =>
 const schema = z.object({
   MODE: z.enum(["local", "sandbox"]).catch("local"),
   LLM_PROVIDER: z.enum(["ollama", "gemini", "rules"]).optional().catch(undefined),
+  JUROR: z.enum(["rules", "model"]).catch("rules"),
   DB_PATH: z.string().min(1).catch("./seance.db"),
   OLLAMA_HOST: z.string().min(1).catch("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().min(1).catch("gemma4:26b"),
@@ -68,6 +72,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return {
     mode: p.MODE,
     provider,
+    juror: p.JUROR,
     root,
     dbPath: p.DB_PATH,
     ollamaHost: p.OLLAMA_HOST,

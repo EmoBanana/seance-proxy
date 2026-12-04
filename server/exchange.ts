@@ -309,7 +309,7 @@ export function createExchange(deps: ExchangeDeps): Exchange {
 
     // 4. answer
     const connected: CallResult = { ...withParse, parser: outcome.agent, ...(outcome.quota ? { quota: true } : {}), decision: "CONNECT", status: "PENDING", bitsLeft: bitsLeftOf(routedLine) };
-    const jurorPromise = runJuror(input.text, { llm, mode: config.mode, ip: input.ip });
+    const jurorPromise = runJuror(input.text, { llm, mode: config.mode, juror: config.juror, ip: input.ip });
     const base2 = { parser: outcome.agent, ...(outcome.quota ? { quota: true } : {}) };
 
     if (person?.answeredBy === "familiar") {

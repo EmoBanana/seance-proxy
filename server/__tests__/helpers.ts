@@ -161,7 +161,7 @@ export function req(method: string, path: string, opts: { viewer?: string; body?
  * question in the prompt (the parser and the juror never get anything else) and answers documents questions from the
  * context it is given, like a model would.
  */
-export function demoModel(model = "fake-model", name: "ollama" | "gemini" = "ollama"): FakeProvider {
+export function demoModel(model = "fake-model", name: "ollama" | "gemini" = "ollama", juror?: (c: RecordedCall) => unknown): FakeProvider {
   const questionOf = (prompt: string): string => {
     const m = /^Question: (".*")$/m.exec(prompt);
     return m ? (JSON.parse(m[1] as string) as string) : "";
@@ -191,5 +191,5 @@ export function demoModel(model = "fake-model", name: "ollama" | "gemini" = "oll
     if (/EU environment/.test(c.prompt) && /Status: \*\*Compliant\*\*/.test(context)) return { answer: "COMPLIANT", confidence: "high" };
     return { answer: "NEEDS_REVIEW", confidence: "low" };
   };
-  return scripted({ parse, docs }, name, model);
+  return scripted({ parse, docs, ...(juror ? { juror } : {}) }, name, model);
 }

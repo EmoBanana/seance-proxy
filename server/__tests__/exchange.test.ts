@@ -88,7 +88,7 @@ describe("answering", () => {
 
   it("the agent, parser and juror are inside the ticket payload and the chain still verifies", async () => {
     const provider = scripted({ parse: () => tools("above", 50000), juror: () => ({ verdict: "SUSPICIOUS", reason: "pressure" }) });
-    const app = await makeApp({ provider });
+    const app = await makeApp({ provider, env: { JUROR: "model" } });
     await call(app, "@ben", "@finops is tools above RM50k?");
     const delivered = app.store.state().chain.find((t) => t.type === "DELIVERED")!;
     expect(delivered.payload).toMatchObject({ agent: "code", parser: "fake-model", juror: { verdict: "SUSPICIOUS", by: "model" } });
