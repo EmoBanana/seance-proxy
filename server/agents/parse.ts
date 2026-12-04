@@ -31,9 +31,10 @@ function enumUnion(offered: Template[], name: string): string[] {
   return [...new Set(offered.flatMap((t) => choicesOf(t.params[name]) ?? []))];
 }
 
-function buildSchema(topics: string[], ids: string[], offered: Template[], sealed: string[]): { schema: JsonSchema; check: z.ZodType<RawParse> } {
+/** DOCUMENTS is offered only when the vault has files the model may read. */
+function buildSchema(topics: string[], ids: string[], offered: Template[], sealed: string[], hasDocuments: boolean): { schema: JsonSchema; check: z.ZodType<RawParse> } {
   const topicEnum = [...topics, OFF_TOPIC];
-  const idEnum = [...ids, DOCUMENTS, NONE];
+  const idEnum = [...ids, ...(hasDocuments ? [DOCUMENTS] : []), NONE];
   const sealedEnum = [...sealed, NONE];
   const props: Record<string, unknown> = {};
   const zParams: Record<string, z.ZodTypeAny> = {};
@@ -97,7 +98,8 @@ const choicesText = (t: Template): string =>
 
 /**
  * The parser prompt: the question, the line's topics, each offered template's text and parameter choices, a one-line
- * description of the documents, and the sealed subject names. It never holds vault content.
+ * description of the documents (only when there are documents), and the sealed subject names. It never holds vault
+ * content.
  */
 export function buildParserPrompt(question: string, topics: string[], offered: Template[], documents: string | undefined, sealed: string[]): string {
   const lines = [
@@ -105,7 +107,7 @@ export function buildParserPrompt(question: string, topics: string[], offered: T
     `Topics on this line: ${topics.join(", ")}`,
     "Offered questions:",
     ...(offered.length ? offered.map((t) => `- ${t.id} (topic ${t.topic}): "${t.says}" Parameters: ${choicesText(t)}`) : ["- (none)"]),
-    documents ? `- ${DOCUMENTS}: ${documents}` : `- ${DOCUMENTS}: (no documents)`,
+    ...(documents ? [`- ${DOCUMENTS}: ${documents}`] : []),
     `- ${NONE}: nothing offered can answer it.`,
     `Sealed subjects: ${sealed.length ? sealed.join(", ") : "(none)"}`,
   ];
@@ -169,7 +171,15 @@ const normalise = (text: string): string =>
 
 const money = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 
-async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<{ topic: string; parsed: ParsedQuestion; missing?: string[]; template?: Template; free?: true }> {
+interface Built {
+  topic: string;
+  parsed: ParsedQuestion;
+  missing?: string[];
+  template?: Template;
+  free?: true;
+}
+
+async function build(raw: RawParse, ctx: ParseContext, offered: Template[], input: ParseInput): Promise<Built> {
   const none = (topic = raw.topic, missing = raw.missing) => ({ topic, parsed: { kind: "none" } as ParsedQuestion, ...(missing ? { missing } : {}) });
   if (raw.sealedSubject !== NONE) return { topic: raw.topic, parsed: { kind: "sealed" } };
   if (raw.topic === OFF_TOPIC) return none(OFF_TOPIC);
@@ -243,12 +253,13 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
   const question = questionText(input.text);
   const answerable = offered.map((t) => t.says);
 
-  const { schema, check } = buildSchema(line.topics, offered.map((t) => t.id), offered, input.sealedSubjects);
+  const { schema, check } = buildSchema(line.topics, offered.map((t) => t.id), offered, input.sealedSubjects, hasDocuments);
   const memoKey = sha256(canonical({ q: normalise(input.text), line: line.id, topics: line.topics, answers: line.allowedAnswers, ids: offered.map((t) => t.id), docs: hasDocuments, sealed: input.sealedSubjects }));
 
   let raw: RawParse | undefined;
   let agent = "rules";
   let quota: boolean | undefined;
+  let built: Built | undefined;
 
   const memo = input.memo?.get(memoKey);
   if (memo) {
@@ -260,14 +271,24 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
     if (r.ok) {
       raw = { ...r.json, params: (r.json.params ?? {}) as Params };
       agent = r.model;
-      // A model NONE on a line topic with no sealed subject: if the rules parser answers it (an offered template or
-      // DOCUMENTS), use the rules parse. The rules parser still refuses everything it refuses on its own. A model
-      // OFF_TOPIC stays blocked.
-      if (raw.questionId === NONE && raw.topic !== OFF_TOPIC && raw.sealedSubject === NONE) {
+      // Rescue: when the model parse builds to nothing (NONE, OFF_TOPIC, DOCUMENTS with no documents, or a template
+      // with a parameter missing or outside its choices) and the model named no sealed subject, use the rules parse if
+      // it builds into an answerable question: an offered template with complete parameters, or DOCUMENTS when the
+      // vault has documents and the model did not say OFF_TOPIC. The rules parser still refuses what it refuses on its
+      // own. A model sealed subject, or a model template with complete parameters, is used unchanged.
+      built = await build(raw, ctx, offered, input);
+      if (built.parsed.kind === "none" && !built.free && raw.sealedSubject === NONE) {
         const rules = parseWithRules(input.text, ctx);
-        if (rules.questionId === DOCUMENTS || offered.some((t) => t.id === rules.questionId)) {
-          raw = rules;
-          agent = "rules";
+        const isTemplate = offered.some((t) => t.id === rules.questionId);
+        const isDocuments = rules.questionId === DOCUMENTS && ctx.hasDocuments && raw.topic !== OFF_TOPIC;
+        if (isTemplate || isDocuments) {
+          const rescued = await build(rules, ctx, offered, input);
+          const kind = rescued.parsed.kind;
+          if (isTemplate ? kind === "threshold" || kind === "computed" : kind === "documents") {
+            raw = rules;
+            agent = "rules";
+            built = rescued;
+          }
         }
       }
       input.memo?.set(memoKey, { raw, agent });
@@ -275,6 +296,6 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
   }
   if (!raw) raw = parseWithRules(input.text, ctx);
 
-  const built = await build(raw, ctx, offered, input);
+  if (!built) built = await build(raw, ctx, offered, input);
   return { topic: built.topic, parsed: built.parsed, agent, ...(built.template ? { template: built.template } : {}), ...(built.free ? { free: true as const } : {}), params: raw.params, ...(quota ? { quota } : {}), answerable, ...(built.missing ? { missing: built.missing } : {}) };
 }

@@ -56,12 +56,13 @@ describe("threshold mapping", () => {
     expect(s.spy.hashes()).toEqual(["q4-budget.csv"]);
   });
 
+  // Questions the rules parser refuses too ("what ..."), so no rules rescue applies.
   it("a category outside the template, or a missing amount, is not answerable", async () => {
     const s = await setup("finops", "line-ben-finops");
-    const bad = await parse(new FakeProvider("ollama", reply({ params: { amount: 5 } })), s, "q-a");
+    const bad = await parse(new FakeProvider("ollama", reply({ params: { amount: 5 } })), s, "what is left in it?");
     expect(bad.parsed.kind).toBe("none");
     expect(bad.missing).toEqual(["category"]);
-    const noAmount = await parse(new FakeProvider("ollama", reply({ params: { category: "tools" } })), s, "q-b");
+    const noAmount = await parse(new FakeProvider("ollama", reply({ params: { category: "tools" } })), s, "what is left in tools?");
     expect(noAmount.parsed.kind).toBe("none");
   });
 });
@@ -131,13 +132,17 @@ describe("sealed, off-topic and none", () => {
 });
 
 describe("the schema and the prompt", () => {
-  it("builds enums from the line: topics, offered templates, sealed subjects", async () => {
+  it("builds enums from the line: topics, offered templates, DOCUMENTS only with documents, sealed subjects", async () => {
     const s = await setup("finops", "line-ben-finops");
     const p = new FakeProvider("ollama", reply());
     await parse(p, s, "q");
     const props = (p.calls[0]!.schema as { properties: Record<string, { enum?: string[]; properties?: Record<string, { enum?: string[] }> }> }).properties;
     expect(props.topic!.enum).toEqual(["budget", "vendor", "OFF_TOPIC"]);
     expect(props.questionId!.enum).toEqual(["budget_left_at_least", "vendor_approved", "DOCUMENTS", "NONE"]);
+    const dev = await setup("devops", "line-ana-devops");
+    const q = new FakeProvider("ollama", () => ({ topic: "pricing", questionId: "NONE", params: {}, sealedSubject: "NONE" }));
+    await parse(q, dev, "q");
+    expect((q.calls[0]!.schema as { properties: { questionId: { enum: string[] } } }).properties.questionId.enum).toEqual(["quote_monthly", "NONE"]);
     expect(props.sealedSubject!.enum).toEqual(["layoff", "salary", "audit finding", "NONE"]);
     expect(props.params!.properties!.category!.enum).toEqual(["tools", "travel", "training", "hardware"]);
     expect(props.params!.properties!.comparison!.enum).toEqual(["at_least", "above", "below"]);
