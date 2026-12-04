@@ -26,7 +26,7 @@ ollama pull gemma4:26b      # or gemma4:12b, the fallback
 kirocrew app install https://github.com/EmoBanana/seance-familiar --ref main
 ```
 
-Enable the app in the dashboard. Crew installs the backend's dependencies from `pyproject.toml` (`pip install .`), starts `backend/server.py` on the port it assigns in `PORT`, and serves the committed `ui/dist/index.mjs` as the **Séance Familiar** page.
+Enable the app in the dashboard. Crew installs the backend's dependencies from requirements.txt (pip install --target into the app's own folder) the first time it starts the backend. It starts `backend/server.py` on the port it assigns in `PORT`, and serves the committed `ui/dist/index.mjs` as the **Séance Familiar** page.
 
 ## Settings
 
