@@ -5,7 +5,7 @@ import { createDispatch } from "../api/router";
 import { createApp } from "../app";
 import { loadConfig } from "../env";
 import { setLogSink } from "../log";
-import { memoryRoomCache, noRoomCache, parseSnapshot, ROOM_CACHE_TTL_S, roomCacheFromEnv, roomKey, type RoomCache, type RoomSnapshot } from "../room-cache";
+import { memoryRoomCache, noRoomCache, parseSnapshot, ROOM_CACHE_TTL_S, ROOM_REV_CHECK_MS, roomCacheFromEnv, roomKey, type RoomCache, type RoomSnapshot } from "../room-cache";
 import { createSandbox, ROOM_COOKIE, roomSource, type Sandbox } from "../rooms";
 import { MemoryBackend } from "../store";
 import { fakeClock, REPO_ROOT } from "./helpers";
@@ -142,12 +142,14 @@ describe("rooms that survive any instance", () => {
   });
 
   it("a stale instance notices the newer rev in the cache: A steps 1 and 2, B step 3, A step 4 is POSSESSED", async () => {
-    const { a, b } = twoInstances();
+    const { a, b, clock } = twoInstances();
     const v = jar();
     expect((await ring(v, a.dispatch, STEPS[0]!)).decision).toBe("NOT_ANSWERABLE");
     expect(await ring(v, a.dispatch, STEPS[1]!)).toMatchObject({ decision: "DELIVERED", value: "NO" });
     expect(await ring(v, b.dispatch, STEPS[2]!)).toMatchObject({ decision: "DELIVERED", value: "YES" });
     expect((await ring(v, a.dispatch, STEPS[3]!)).decision).toBe("POSSESSED");
+    // A poll on B, which checked the room within 5 s, may lag by up to 5 s (spec 18); after that it shows A's change.
+    clock.advance(ROOM_REV_CHECK_MS);
     const lines = (await (await v.send(b.dispatch, "GET", "/api/lines", { viewer: "@ben" })).json()) as { lines: Array<{ id: string; status: string }> };
     expect(lines.lines.find((l) => l.id === "line-ben-finops")?.status).toBe("POSSESSED");
   });
@@ -162,6 +164,8 @@ describe("rooms that survive any instance", () => {
     expect(fresh.status).toBe(200);
     const epoch = ((await fresh.json()) as { epoch: string }).epoch;
     expect(epoch).not.toBe(before);
+    // B checked the room within the last 5 s, so its polls may still show the old room for up to 5 s (spec 18).
+    clock.advance(ROOM_REV_CHECK_MS);
 
     const state = (await (await v.send(b.dispatch, "GET", "/api/state", { viewer: "@ben" })).json()) as { epoch: string; lines: Array<{ id: string; status: string; bitsLeft?: number }>; pendingCalls: unknown[] };
     expect(state.epoch).toBe(epoch);
@@ -245,7 +249,10 @@ describe("rooms that survive any instance", () => {
     await v.send(a.dispatch, "POST", "/api/demo/fresh");
     expect(ROOM_CACHE_TTL_S).toBe(3600);
     expect(cache.writes.length).toBeGreaterThan(0);
-    for (const w of cache.writes) expect(w).toEqual({ key: `seance:room:${v.room}`, ttl: 3600 });
+    for (const w of cache.writes) expect([`seance:room:${v.room}`, `seance:room:${v.room}:rev`]).toContain(w.key);
+    for (const w of cache.writes) expect(w.ttl).toBe(3600);
+    // Every write is a snapshot followed by its rev.
+    expect(cache.writes.map((w) => w.key.endsWith(":rev"))).toEqual(cache.writes.map((_, i) => i % 2 === 1));
   });
 
   it("a room built from a snapshot dumps the same collections as the original, at the same rev and epoch", async () => {
@@ -295,21 +302,31 @@ describe("rooms that survive any instance", () => {
     expect(snap.rev).toBe(await rev());
   });
 
-  it("makes one read per known-room request and one write per change (the cache calls per request)", async () => {
+  it("the cache calls per request: rev reads, snapshot reads only when needed, two writes per change", async () => {
     const cache = memoryRoomCache();
-    const { a } = twoInstances(cache);
+    const { a, b, clock } = twoInstances(cache);
     const v = jar();
     const calls = async (fn: () => Promise<unknown>) => {
       const [r, w] = [cache.reads, cache.writes.length];
       await fn();
       return { reads: cache.reads - r, writes: cache.writes.length - w };
     };
-    expect(await calls(() => v.send(a.dispatch, "GET", "/api/state"))).toEqual({ reads: 0, writes: 1 });
+    // A fresh room: no read, the snapshot and its rev written.
+    expect(await calls(() => v.send(a.dispatch, "GET", "/api/state"))).toEqual({ reads: 0, writes: 2 });
+    // Polls within 5 s of the last check: nothing.
+    expect(await calls(() => v.send(a.dispatch, "GET", "/api/state"))).toEqual({ reads: 0, writes: 0 });
+    expect(await calls(() => v.send(a.dispatch, "GET", "/api/calls?since=0", { viewer: "@ben" }))).toEqual({ reads: 0, writes: 0 });
+    // A poll 5 s later: one rev read.
+    clock.advance(5000);
     expect(await calls(() => v.send(a.dispatch, "GET", "/api/state"))).toEqual({ reads: 1, writes: 0 });
-    expect(await calls(() => v.send(a.dispatch, "GET", "/api/calls?since=0", { viewer: "@ben" }))).toEqual({ reads: 1, writes: 0 });
-    expect(await calls(() => ring(v, a.dispatch, STEPS[1]!))).toEqual({ reads: 1, writes: 1 });
-    expect(await calls(() => approveAna(v, a.dispatch))).toEqual({ reads: 1, writes: 1 });
-    expect(await calls(() => v.send(a.dispatch, "POST", "/api/demo/fresh"))).toEqual({ reads: 1, writes: 1 });
+    // Mutations: one rev read, two writes.
+    expect(await calls(() => ring(v, a.dispatch, STEPS[1]!))).toEqual({ reads: 1, writes: 2 });
+    expect(await calls(() => approveAna(v, a.dispatch))).toEqual({ reads: 1, writes: 2 });
+    expect(await calls(() => v.send(a.dispatch, "POST", "/api/demo/fresh"))).toEqual({ reads: 1, writes: 2 });
+    // An instance that does not know the room: the rev, then the snapshot.
+    const before = cache.readKeys.length;
+    expect(await calls(() => v.send(b.dispatch, "GET", "/api/state"))).toEqual({ reads: 2, writes: 0 });
+    expect(cache.readKeys.slice(before)).toEqual([`seance:room:${v.room}:rev`, `seance:room:${v.room}`]);
     expect(await calls(() => a.dispatch(new Request("http://localhost/api/health")))).toEqual({ reads: 0, writes: 0 });
   });
 

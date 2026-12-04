@@ -45,6 +45,46 @@ describe("poller", () => {
     t.p.stop();
   });
 
+  it("while hidden, a poll waits 30 s; on becoming visible it polls at once and goes back to 1.5 s (spec 18)", async () => {
+    const t = make();
+    t.p.start();
+    await flush();
+    expect(t.seen).toEqual([1]);
+    t.setVisible(false);
+    // The poll due at 1.5 s finds the tab hidden and waits until 30 s after the last fetch.
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(t.seen).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.seen).toEqual([1, 2]);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(t.seen).toEqual([1, 2]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.seen).toEqual([1, 2, 3]);
+    // Visible again (use-poll calls refresh on visibilitychange): at once, then every 1.5 s.
+    await vi.advanceTimersByTimeAsync(4000);
+    t.setVisible(true);
+    t.p.refresh();
+    await flush();
+    expect(t.seen).toEqual([1, 2, 3, 4]);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(t.seen).toEqual([1, 2, 3, 4, 5]);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(t.seen).toEqual([1, 2, 3, 4, 5, 6]);
+    t.p.stop();
+  });
+
+  it("a poll slower than 30 s keeps its own interval while hidden", async () => {
+    const t = make({ everyMs: 60_000 });
+    t.p.start();
+    await flush();
+    t.setVisible(false);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(t.seen).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.seen).toEqual([1, 2]);
+    t.p.stop();
+  });
+
   it("an error is reported, the loop continues and the next success arrives", async () => {
     let fail = true;
     const t = make({ fn: async () => { if (fail) throw new Error("down"); return 7; } });

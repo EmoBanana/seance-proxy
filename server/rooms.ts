@@ -5,7 +5,7 @@ import { selectProvider } from "./llm/provider";
 import { createQuota, type Quota } from "./llm/quota";
 import type { Provider } from "./llm/types";
 import { log } from "./log";
-import { noRoomCache, parseSnapshot, ROOM_CACHE_TTL_S, roomCacheFromEnv, roomKey, type RoomCache, type RoomSnapshot } from "./room-cache";
+import { noRoomCache, parseRev, parseSnapshot, ROOM_CACHE_TTL_S, ROOM_REV_CHECK_MS, roomCacheFromEnv, roomKey, roomRevKey, type RoomCache, type RoomSnapshot } from "./room-cache";
 import { MemoryBackend, type Backend } from "./store";
 import type { FileObserver } from "./vault/policy";
 
@@ -16,6 +16,10 @@ import type { FileObserver } from "./vault/policy";
  *
  * With a shared room cache (Vercel's Runtime Cache), every change to a room is also written there as a snapshot, so the
  * room survives whichever instance answers its next request. See `server/room-cache.ts`.
+ *
+ * Cache reads are budgeted (spec 18): a request first reads the room's small rev key and reads the snapshot only when
+ * the cached rev is newer than this instance's room, or the room is not in memory. A poll (GET or HEAD) on a room this
+ * instance checked within the last 5 seconds makes no cache call at all; mutations always check.
  */
 
 export const ROOM_COOKIE = "seance_room";
@@ -31,8 +35,10 @@ export interface Rooms {
   /**
    * The room for `id`, or a fresh room under a new id when `id` is missing or unknown. Marks the room as used. With a
    * shared cache, a room this instance does not know, or knows at an older `rev`, is rebuilt from the cached snapshot.
+   * `read: true` (GET and HEAD) lets a room checked within the last 5 seconds skip the cache; without it, the request
+   * counts as a mutation and always reads the rev.
    */
-  get(id: string | undefined): Promise<{ id: string; app: App; created: boolean }>;
+  get(id: string | undefined, opts?: { read?: boolean }): Promise<{ id: string; app: App; created: boolean }>;
   /** Writes the room's snapshot to the shared cache when it changed since the last write. Never throws. */
   commit(id: string, app: App): Promise<void>;
   /** An existing room, without creating one or marking it used. */
@@ -58,6 +64,8 @@ interface Entry {
   last: number;
   /** The rev this instance knows is in the cache: -1 until the room is first written. */
   written: number;
+  /** When this instance last learned the cache's rev for the room (a rev read, a restore, a write). */
+  checked: number;
 }
 
 export function createRooms(o: { create: () => Promise<App>; cap?: number; idleMs?: number; now?: () => number; newId?: () => string; persist?: RoomPersistence }): Rooms {
@@ -104,14 +112,14 @@ export function createRooms(o: { create: () => Promise<App>; cap?: number; idleM
   async function fresh(t: number): Promise<{ id: string; app: App; created: boolean }> {
     let id = newId();
     while (map.has(id)) id = newId();
-    const entry: Entry = { app: o.create(), last: t, written: -1 };
+    const entry: Entry = { app: o.create(), last: t, written: -1, checked: -Infinity };
     map.set(id, entry);
     track(id, entry);
     capMap();
     return { id, app: await entry.app, created: true };
   }
 
-  async function readCache(p: RoomPersistence, id: string): Promise<RoomSnapshot | undefined> {
+  async function readSnapshot(p: RoomPersistence, id: string): Promise<RoomSnapshot | undefined> {
     let raw: unknown;
     try {
       raw = await p.cache.get(roomKey(id));
@@ -125,33 +133,82 @@ export function createRooms(o: { create: () => Promise<App>; cap?: number; idleM
     return s;
   }
 
-  async function getPersisted(p: RoomPersistence, id: string | undefined, t: number): Promise<{ id: string; app: App; created: boolean }> {
+  /** The cached rev. `ok` is false on a cache error, which counts as a miss but is not a check. */
+  async function readRev(p: RoomPersistence, id: string): Promise<{ rev: number | undefined; ok: boolean }> {
+    let raw: unknown;
+    try {
+      raw = await p.cache.get(roomRevKey(id));
+    } catch (e) {
+      log({ event: "room_cache_error", code: "get", status: e instanceof Error ? e.name : "Error" });
+      return { rev: undefined, ok: false };
+    }
+    if (raw === undefined || raw === null) return { rev: undefined, ok: true };
+    const rev = parseRev(raw);
+    if (rev === undefined) log({ event: "room_cache_error", code: "invalid" });
+    return { rev, ok: true };
+  }
+
+  /** The entry's app, or `undefined` when it failed to start. */
+  const settle = async (e: Entry): Promise<App | undefined> => {
+    try {
+      return await e.app;
+    } catch {
+      return undefined;
+    }
+  };
+  const touch = (id: string, e: Entry, t: number) => {
+    map.delete(id);
+    map.set(id, e);
+    e.last = t;
+  };
+
+  async function getPersisted(p: RoomPersistence, id: string | undefined, t: number, read: boolean): Promise<{ id: string; app: App; created: boolean }> {
     if (!id || !ROOM_ID.test(id)) return fresh(t);
-    const cached = await readCache(p, id);
+    // A poll on a room checked a moment ago: no cache call. Another instance's change shows within 5 seconds.
+    if (read) {
+      const known = map.get(id);
+      if (known && t - known.checked < ROOM_REV_CHECK_MS) {
+        const app = await settle(known);
+        if (app && map.get(id) === known) {
+          touch(id, known, t);
+          return { id, app, created: false };
+        }
+      }
+    }
+    const cached = await readRev(p, id);
+    {
+      const known = map.get(id);
+      const app = known ? await settle(known) : undefined;
+      if (known && app && map.get(id) === known) {
+        const rev = p.rev(app);
+        if (cached.rev === undefined || (rev !== undefined && rev >= cached.rev)) {
+          touch(id, known, t);
+          if (cached.ok) known.checked = t;
+          // The cache lost the room (evicted, expired, failing): the next commit puts it back.
+          if (cached.rev === undefined) known.written = -1;
+          return { id, app, created: false };
+        }
+      }
+    }
+    // The room is not in memory, or the cache has a newer rev: read the snapshot.
+    const snap = await readSnapshot(p, id);
     // Another request may have changed the map while the cache answered; settle on what is there now.
     for (let tries = 0; tries < 3; tries++) {
       const known = map.get(id);
       if (known) {
-        let app: App | undefined;
-        try {
-          app = await known.app;
-        } catch {
-          app = undefined;
-        }
+        const app = await settle(known);
         if (map.get(id) !== known) continue;
         const rev = app ? p.rev(app) : undefined;
-        if (app && (!cached || (rev !== undefined && rev >= cached.rev))) {
-          map.delete(id);
-          map.set(id, known);
-          known.last = t;
-          // The cache lost the room (evicted, expired, failing): the next commit puts it back.
-          if (!cached) known.written = -1;
+        if (app && (!snap || (rev !== undefined && rev >= snap.rev))) {
+          touch(id, known, t);
+          if (cached.ok) known.checked = t;
+          if (!snap) known.written = -1;
           return { id, app, created: false };
         }
       }
-      if (!cached) break;
+      if (!snap) break;
       if (known) drop(id);
-      const entry: Entry = { app: p.restore(cached), last: t, written: cached.rev };
+      const entry: Entry = { app: p.restore(snap), last: t, written: snap.rev, checked: t };
       map.set(id, entry);
       track(id, entry);
       capMap();
@@ -166,14 +223,14 @@ export function createRooms(o: { create: () => Promise<App>; cap?: number; idleM
   }
 
   return {
-    async get(id) {
+    async get(id, opts) {
       const t = now();
       sweep(t);
-      if (persist) return getPersisted(persist, id, t);
+      if (persist) return getPersisted(persist, id, t, opts?.read === true);
       const known = id && ROOM_ID.test(id) ? map.get(id) : undefined;
       if (id && known) {
         map.delete(id);
-        map.set(id, { app: known.app, last: t, written: known.written });
+        map.set(id, { app: known.app, last: t, written: known.written, checked: known.checked });
         return { id, app: await known.app, created: false };
       }
       return fresh(t);
@@ -190,8 +247,13 @@ export function createRooms(o: { create: () => Promise<App>; cap?: number; idleM
         try {
           const snap = p.snapshot(app);
           if (!snap) return;
+          // The snapshot first, then its rev: a reader that sees rev N finds a snapshot at least that new.
           await p.cache.set(roomKey(id), snap, { ttl: ROOM_CACHE_TTL_S });
-          if (map.get(id) === e && snap.rev > e.written) e.written = snap.rev;
+          await p.cache.set(roomRevKey(id), snap.rev, { ttl: ROOM_CACHE_TTL_S });
+          if (map.get(id) === e && snap.rev > e.written) {
+            e.written = snap.rev;
+            e.checked = now();
+          }
         } catch (err) {
           log({ event: "room_cache_error", code: "set", status: err instanceof Error ? err.name : "Error" });
         }
@@ -337,7 +399,7 @@ export function roomSource(sandbox: Sandbox): AppSource {
     async resolve(req, { create }) {
       const id = readCookie(req, ROOM_COOKIE);
       if (!create) return { app: await (sandbox.rooms.peek(id) ?? sandbox.lobby()) };
-      const room = await sandbox.rooms.get(id);
+      const room = await sandbox.rooms.get(id, { read: req.method === "GET" || req.method === "HEAD" });
       return { app: room.app, done: () => sandbox.rooms.commit(room.id, room.app), ...(room.created ? { setCookie: roomCookie(room.id, req) } : {}) };
     },
   };
