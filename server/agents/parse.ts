@@ -260,6 +260,16 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
     if (r.ok) {
       raw = { ...r.json, params: (r.json.params ?? {}) as Params };
       agent = r.model;
+      // A model NONE on a line topic with no sealed subject: if the rules parser answers it (an offered template or
+      // DOCUMENTS), use the rules parse. The rules parser still refuses everything it refuses on its own. A model
+      // OFF_TOPIC stays blocked.
+      if (raw.questionId === NONE && raw.topic !== OFF_TOPIC && raw.sealedSubject === NONE) {
+        const rules = parseWithRules(input.text, ctx);
+        if (rules.questionId === DOCUMENTS || offered.some((t) => t.id === rules.questionId)) {
+          raw = rules;
+          agent = "rules";
+        }
+      }
       input.memo?.set(memoKey, { raw, agent });
     } else if (r.reason === "QUOTA") quota = true;
   }
