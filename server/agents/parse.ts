@@ -271,23 +271,31 @@ export async function parseQuestion(input: ParseInput): Promise<ParseOutcome> {
     if (r.ok) {
       raw = { ...r.json, params: (r.json.params ?? {}) as Params };
       agent = r.model;
-      // Rescue: when the model parse builds to nothing (NONE, OFF_TOPIC, DOCUMENTS with no documents, or a template
-      // with a parameter missing or outside its choices) and the model named no sealed subject, use the rules parse if
-      // it builds into an answerable question: an offered template with complete parameters, or DOCUMENTS when the
-      // vault has documents and the model did not say OFF_TOPIC. The rules parser still refuses what it refuses on its
-      // own. A model sealed subject, or a model template with complete parameters, is used unchanged.
-      built = await build(raw, ctx, offered, input);
-      if (built.parsed.kind === "none" && !built.free && raw.sealedSubject === NONE) {
-        const rules = parseWithRules(input.text, ctx);
-        const isTemplate = offered.some((t) => t.id === rules.questionId);
-        const isDocuments = rules.questionId === DOCUMENTS && ctx.hasDocuments && raw.topic !== OFF_TOPIC;
-        if (isTemplate || isDocuments) {
-          const rescued = await build(rules, ctx, offered, input);
-          const kind = rescued.parsed.kind;
-          if (isTemplate ? kind === "threshold" || kind === "computed" : kind === "documents") {
-            raw = rules;
-            agent = "rules";
-            built = rescued;
+      // Rescue. The model named no sealed subject (a sealed subject is never rescued) and either:
+      // - its parse builds to nothing (NONE, OFF_TOPIC, DOCUMENTS with no documents, or a template with a parameter
+      //   missing or outside its choices), or
+      // - it answered DOCUMENTS: templates are exact and computed in code, so DOCUMENTS is only for questions no
+      //   template covers.
+      // Then the rules parse is used if it builds into an answerable question: an offered template with complete
+      // parameters, or (not for a model DOCUMENTS) DOCUMENTS when the vault has documents and the model did not say
+      // OFF_TOPIC. The rules parser still refuses what it refuses on its own. A model template with complete
+      // parameters is used unchanged, and so is a model DOCUMENTS when the rules have no template for the question.
+      if (raw.sealedSubject === NONE && !input.freeText) {
+        const modelDocuments = raw.questionId === DOCUMENTS;
+        // A model DOCUMENTS is built (and its files hashed) only if it is kept, below.
+        if (!modelDocuments) built = await build(raw, ctx, offered, input);
+        if (modelDocuments || built?.parsed.kind === "none") {
+          const rules = parseWithRules(input.text, ctx);
+          const isTemplate = offered.some((t) => t.id === rules.questionId);
+          const isDocuments = !modelDocuments && rules.questionId === DOCUMENTS && ctx.hasDocuments && raw.topic !== OFF_TOPIC;
+          if (isTemplate || isDocuments) {
+            const rescued = await build(rules, ctx, offered, input);
+            const kind = rescued.parsed.kind;
+            if (isTemplate ? kind === "threshold" || kind === "computed" : kind === "documents") {
+              raw = rules;
+              agent = "rules";
+              built = rescued;
+            }
           }
         }
       }
