@@ -39,6 +39,8 @@ async function openRoom(dispatch: (r: Request) => Promise<Response>): Promise<st
   return id as string;
 }
 
+const epochOf = async (dispatch: (r: Request) => Promise<Response>, room: string | undefined) => ((await (await dispatch(request("GET", "/api/state", { room }))).json()) as { epoch: string }).epoch;
+
 const callsIn = async (dispatch: (r: Request) => Promise<Response>, room: string, viewer = "@ben") => ((await (await dispatch(request("GET", "/api/calls?since=0", { room, viewer }))).json()) as { results: { text: string }[] }).results;
 
 describe("sandbox rooms through the API", () => {
@@ -135,10 +137,55 @@ describe("sandbox rooms through the API", () => {
     await dispatch(ring(b, "@ben", "@finops is the Q4 tools budget above RM25k?"));
     const res = await dispatch(request("POST", "/api/demo/fresh", { room: a }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, epoch: expect.any(String) });
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(await callsIn(dispatch, a)).toEqual([]);
     expect((await callsIn(dispatch, b)).map((r) => r.text)).toEqual(["@finops is the Q4 tools budget above RM25k?"]);
+  });
+
+  it("every room has its own epoch, and /api/state carries it", async () => {
+    const { dispatch, sb } = sandbox();
+    const a = await openRoom(dispatch);
+    const b = await openRoom(dispatch);
+    const ea = await epochOf(dispatch, a);
+    const eb = await epochOf(dispatch, b);
+    expect(ea).toMatch(/^[0-9a-f-]{36}$/);
+    expect(eb).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ea).not.toBe(eb);
+    // stable while the room lives
+    expect(await epochOf(dispatch, a)).toBe(ea);
+    expect((await sb.rooms.peek(a))?.epoch).toBe(ea);
+  });
+
+  it("/api/demo/fresh gives the caller's room a new epoch and leaves another room's alone", async () => {
+    const { dispatch } = sandbox();
+    const a = await openRoom(dispatch);
+    const b = await openRoom(dispatch);
+    const [ea, eb] = [await epochOf(dispatch, a), await epochOf(dispatch, b)];
+    const res = await dispatch(request("POST", "/api/demo/fresh", { room: a }));
+    const fresh = ((await res.json()) as { epoch: string }).epoch;
+    expect(fresh).not.toBe(ea);
+    expect(await epochOf(dispatch, a)).toBe(fresh);
+    expect(await epochOf(dispatch, b)).toBe(eb);
+  });
+
+  it("the epoch is not the room id and does not contain it", async () => {
+    const { dispatch } = sandbox({ });
+    const res = await dispatch(request("GET", "/api/state"));
+    const id = roomOf(res) as string;
+    const body = (await res.json()) as { epoch: string };
+    expect(body.epoch).not.toBe(id);
+    expect(body.epoch).not.toContain(id);
+    expect(JSON.stringify(body)).not.toContain(id);
+    // nor is it a real (random) room id
+    const real = createSandbox({ config: loadConfig({ MODE: "sandbox" }, REPO_ROOT), base: fakeClock(), provider: null, backend: () => new MemoryBackend() });
+    const realDispatch = createDispatch(() => roomSource(real));
+    const r2 = await realDispatch(request("GET", "/api/state"), { params: Promise.resolve({ path: ["state"] }) });
+    const id2 = roomOf(r2) as string;
+    const body2 = (await r2.json()) as { epoch: string };
+    expect(body2.epoch).not.toBe(id2);
+    expect(JSON.stringify(body2)).not.toContain(id2);
+    real.rooms.closeAll();
   });
 
   it("/api/health answers without creating a room", async () => {
@@ -267,6 +314,26 @@ describe("local mode", () => {
     expect(placed.status).toBe(200);
     expect(app.store.results.since(0)).toHaveLength(1);
     expect(asked).toBe(4);
+    app.close();
+  });
+
+  it("/api/state carries the app's epoch; a server restart and The Desk's demo reset give a new one", async () => {
+    const config = loadConfig({ MODE: "local", DEMO_ADMIN_TOKEN: "demo-token-for-tests-1234" }, REPO_ROOT);
+    const app = await createApp({ config, base: fakeClock(), provider: null, backend: new MemoryBackend() });
+    const raw = createDispatch(() => singleSource(async () => app));
+    const dispatch = (r: Request) => raw(r, { params: Promise.resolve({ path: new URL(r.url).pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean) }) });
+    const first = await epochOf(dispatch, undefined);
+    expect(first).toBe(app.epoch);
+    expect(await epochOf(dispatch, undefined)).toBe(first);
+    const reset = await dispatch(new Request("http://localhost/api/demo/reset", { method: "POST", headers: { authorization: "Bearer demo-token-for-tests-1234", "x-seance-viewer": "admin" } }));
+    expect(reset.status).toBe(200);
+    const after = await epochOf(dispatch, undefined);
+    expect(after).not.toBe(first);
+    expect(((await reset.json()) as { epoch: string }).epoch).toBe(after);
+    // a restarted server is a new app
+    const restarted = await createApp({ config, base: fakeClock(), provider: null, backend: new MemoryBackend() });
+    expect(restarted.epoch).not.toBe(after);
+    restarted.close();
     app.close();
   });
 });

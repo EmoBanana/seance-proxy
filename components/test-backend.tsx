@@ -30,7 +30,7 @@ const json = (data: unknown, status = 200): Response => new Response(JSON.string
 
 export function backend(over: Partial<StateView> = {}, extra: Partial<Pick<Backend, "calls" | "secrets" | "audit" | "settings" | "model">> = {}): Backend {
   const b: Backend = {
-    state: { mode: "sandbox", viewer: "@ana", now: 0, jacks: JACKS, owns: [], lines: [], pendingCalls: [], requests: [], approvals: [], status: { model: { provider: "rules" }, slack: { online: false }, familiar: {} }, ...over },
+    state: { mode: "sandbox", epoch: "epoch-1", viewer: "@ana", now: 0, jacks: JACKS, owns: [], lines: [], pendingCalls: [], requests: [], approvals: [], status: { model: { provider: "rules" }, slack: { online: false }, familiar: {} }, ...over },
     calls: [],
     secrets: [],
     audit: { verified: true, total: 0, tickets: [] },

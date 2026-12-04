@@ -1,13 +1,13 @@
 "use client";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Arrowed } from "@/components/arrowed";
 import { Button } from "@/components/ui/button";
 import type { Api } from "@/lib/api";
 import { ATTACK_CHIPS, OTHER_CHIPS, type Chip, type ChipTone } from "@/lib/attack-chips";
 import { initials, nameOf } from "@/lib/format";
-import { currentStep, lineOpen, readGuided, rungSteps, writeGuided, type Guided } from "@/lib/guided";
+import { currentStep, lineOpen, readGuided, rungSteps, syncGuided, writeGuided, type Guided } from "@/lib/guided";
 import type { CallResult, Jack, LineView, Mode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { newSourceRef } from "./composer";
@@ -16,8 +16,10 @@ export interface GuidedDemoProps {
   api: Pick<Api, "placeCall"> & Partial<Pick<Api, "demoFresh">>;
   /** In sandbox mode, Start over also resets this visitor's own exchange to the seed. */
   mode?: Mode | undefined;
-  /** Called after the exchange was reset, so the page can drop and refetch its feed. */
+  /** Called after the exchange was reset, or was found to have started over, so the page can drop and refetch its feed. */
   onFresh?(): void;
+  /** The exchange's epoch from `/api/state`. When it differs from the one the tour stored, the tour restarts. */
+  epoch?: string | undefined;
   jacks: readonly Jack[];
   lines: readonly LineView[];
   /** The calls in the feed: a step whose caller and text are in it counts as rung. */
@@ -35,11 +37,36 @@ const Avatar = ({ name }: { name: string }) => (
 );
 
 /** A tour of the sandbox: the five attack steps one at a time, then four more questions. The only place that names Ana, Ben or a question in advance. */
-export function GuidedDemo({ api, mode, onFresh, jacks, lines, feed, onResults, now = Date.now }: GuidedDemoProps) {
-  const [guided, setGuided] = useState<Guided>(() => readGuided());
+export function GuidedDemo({ api, mode, onFresh, epoch, jacks, lines, feed, onResults, now = Date.now }: GuidedDemoProps) {
+  const [guided, setGuidedState] = useState<Guided>(() => readGuided());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [doneOthers, setDoneOthers] = useState<ReadonlySet<string>>(new Set());
+  // "Your exchange started over": shown after the tour restarted on its own, until the next ring or Start over.
+  const [restarted, setRestarted] = useState(false);
+
+  // The latest tour, for the epoch check: it must not act twice on one stale value (StrictMode runs effects twice).
+  const guidedRef = useRef(guided);
+  const setGuided = (g: Guided) => {
+    guidedRef.current = g;
+    setGuidedState(g);
+    writeGuided(g);
+  };
+  // While Start over is resetting the exchange, a state poll may already carry the new epoch. That restart is ours.
+  const resetting = useRef(false);
+  const latest = useRef({ now, onFresh });
+  latest.current = { now, onFresh };
+  useEffect(() => {
+    if (!epoch || resetting.current) return;
+    const r = syncGuided(guidedRef.current, epoch, latest.current.now);
+    if (r.guided === guidedRef.current) return;
+    setGuided(r.guided);
+    if (r.restarted) {
+      setRestarted(true);
+      setDoneOthers(new Set());
+      latest.current.onFresh?.();
+    }
+  }, [epoch]);
 
   const rung = useMemo(() => rungSteps(ATTACK_CHIPS, guided, feed), [guided, feed]);
   const step = currentStep(ATTACK_CHIPS, rung);
@@ -49,6 +76,7 @@ export function GuidedDemo({ api, mode, onFresh, jacks, lines, feed, onResults, 
     if (busy) return;
     setBusy(true);
     setError(undefined);
+    setRestarted(false);
     try {
       const res = await api.placeCall({ callerJack: c.as, text: c.text, sourceRef: newSourceRef() });
       onResults(res.results);
@@ -59,35 +87,37 @@ export function GuidedDemo({ api, mode, onFresh, jacks, lines, feed, onResults, 
     }
   };
   const ringStep = (c: Chip) => {
-    const next = { ...guided, rung: [...new Set([...guided.rung, c.id])] };
-    setGuided(next);
-    writeGuided(next);
+    const cur = guidedRef.current;
+    setGuided({ ...cur, rung: [...new Set([...cur.rung, c.id])] });
     void ring(c);
   };
   const ringOther = (c: Chip) => {
     setDoneOthers((cur) => new Set(cur).add(c.id));
     void ring(c);
   };
-  const clearGuided = () => {
-    const next: Guided = { rung: [], since: now() };
-    setGuided(next);
-    writeGuided(next);
+  /** Restarts the tour on `at`, the epoch of the exchange it now runs on (left unset, the next state's is adopted). */
+  const clearGuided = (at: string | undefined) => {
+    setGuided({ rung: [], since: now(), ...(at ? { epoch: at } : {}) });
+    setRestarted(false);
   };
   const startOver = async () => {
     // Local mode keeps the exchange and only restarts the tour.
-    if (mode !== "sandbox" || !api.demoFresh) return clearGuided();
+    if (mode !== "sandbox" || !api.demoFresh) return clearGuided(epoch);
     if (busy) return;
     setBusy(true);
     setError(undefined);
+    resetting.current = true;
+    let fresh: string | undefined;
     try {
-      await api.demoFresh();
+      fresh = (await api.demoFresh())?.epoch;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
       return;
     } finally {
+      resetting.current = false;
       setBusy(false);
     }
-    clearGuided();
+    clearGuided(fresh);
     setDoneOthers(new Set());
     onFresh?.();
   };
@@ -106,6 +136,11 @@ export function GuidedDemo({ api, mode, onFresh, jacks, lines, feed, onResults, 
             </span>
           )}
         </div>
+        {restarted && (
+          <p role="status" data-testid="tour-restarted" className="m-0 text-xs font-semibold text-amber">
+            Your exchange started over, so the tour did too.
+          </p>
+        )}
         {step ? (
           <>
             <p className="m-0 flex items-center gap-2 text-[13px] text-body">

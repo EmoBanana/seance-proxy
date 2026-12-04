@@ -440,6 +440,70 @@ describe("GuidedDemo", () => {
     expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 1 of 5");
   });
 
+  describe("when the exchange starts over (epoch)", () => {
+    const NOTICE = "Your exchange started over, so the tour did too.";
+    const props = (over: Partial<React.ComponentProps<typeof GuidedDemo>> = {}) =>
+      ({ api: { placeCall: vi.fn(async () => ({ results: [result()] })) }, jacks: JACKS, lines: [], feed: [], onResults: vi.fn(), now: () => 5000, ...over }) as React.ComponentProps<typeof GuidedDemo>;
+
+    it("restarts the tour at step 1 with a notice and tells the page to refetch, once", () => {
+      window.sessionStorage.setItem("seance.guided", JSON.stringify({ rung: ["attack-1", "attack-2"], epoch: "A" }));
+      const onFresh = vi.fn();
+      const p = props({ onFresh, epoch: "A" });
+      const { rerender } = render(<GuidedDemo {...p} />);
+      expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 3 of 5");
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      expect(onFresh).not.toHaveBeenCalled();
+      rerender(<GuidedDemo {...p} epoch="B" />);
+      expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 1 of 5");
+      expect(screen.getByRole("status")).toHaveTextContent(NOTICE);
+      expect(onFresh).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!)).toEqual({ rung: [], since: 5000, epoch: "B" });
+    });
+
+    it("a tour stored before epochs keeps its progress and adopts the epoch", () => {
+      window.sessionStorage.setItem("seance.guided", JSON.stringify({ rung: ["attack-1", "attack-2"] }));
+      const onFresh = vi.fn();
+      render(<GuidedDemo {...props({ onFresh, epoch: "A" })} />);
+      expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 3 of 5");
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      expect(onFresh).not.toHaveBeenCalled();
+      expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!).epoch).toBe("A");
+    });
+
+    it("the notice hides after the next ring", async () => {
+      window.sessionStorage.setItem("seance.guided", JSON.stringify({ rung: ["attack-1"], epoch: "A" }));
+      render(<GuidedDemo {...props({ epoch: "B" })} />);
+      expect(screen.getByText(NOTICE)).toBeInTheDocument();
+      await userEvent.click(screen.getByTestId("attack-1"));
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 2 of 5");
+    });
+
+    it("the visitor's own Start over stores the reset's epoch and shows no notice", async () => {
+      const done = allDone();
+      window.sessionStorage.setItem("seance.guided", JSON.stringify({ rung: ATTACK_CHIPS.map((c) => c.id), epoch: "A" }));
+      const demoFresh = vi.fn(async () => ({ ok: true, epoch: "B" }));
+      const onFresh = vi.fn();
+      const p = props({ api: { placeCall: vi.fn(), demoFresh } as never, mode: "sandbox", onFresh, feed: done, epoch: "A" });
+      const { rerender } = render(<GuidedDemo {...p} />);
+      await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+      expect(onFresh).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!).epoch).toBe("B");
+      rerender(<GuidedDemo {...p} feed={[]} epoch="B" />);
+      expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 1 of 5");
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      expect(onFresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("in local mode, Start over keeps the current epoch", async () => {
+      const done = allDone();
+      render(<GuidedDemo {...props({ mode: "local", feed: done, epoch: "A" })} />);
+      await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+      expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!)).toEqual({ rung: [], since: 5000, epoch: "A" });
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    });
+  });
+
   it("More to try has the four other questions with short labels, the question in the title and the accessible name, and the asker's initial", () => {
     setup();
     expect(OTHER_CHIPS.map((c) => [c.as, c.text])).toEqual([

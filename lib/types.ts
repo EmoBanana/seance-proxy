@@ -26,6 +26,8 @@ export interface Approval {
 
 export interface StateView {
   mode: Mode;
+  /** Changes whenever this exchange starts over (a new room, a reset, a server restart). Opaque. */
+  epoch: string;
   viewer: string;
   now: number;
   jacks: Jack[];

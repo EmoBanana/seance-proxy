@@ -19,13 +19,15 @@ export interface TryDrawerProps {
   onResults(results: CallResult[]): void;
   /** After Start over reset the visitor's exchange (sandbox only). */
   onFresh?(): void;
+  /** The exchange's epoch, so the guided demo restarts when its exchange did. */
+  epoch?: string | undefined;
   /** Controlled open state. When omitted the drawer keeps its own, from sessionStorage and the mode. */
   open?: boolean;
   onOpenChange?(open: boolean): void;
 }
 
 /** "Try it without Slack": the ask box and the guided demo. Open on the hosted demo or when Slack is offline; the person's choice is kept for the session. */
-export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, onResults, onFresh, open: openProp, onOpenChange }: TryDrawerProps) {
+export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, onResults, onFresh, epoch, open: openProp, onOpenChange }: TryDrawerProps) {
   const [choice, setChoice] = useState<boolean | undefined>(() => readTryOpen());
   const open = openProp ?? choice ?? tryOpenDefault(mode, slackOnline);
   const id = useId();
@@ -50,7 +52,7 @@ export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, 
       <div id={`${id}-body`} hidden={!open}>
         <div className="flex flex-col gap-3 px-3.5 pb-3.5">
           <Composer api={api} jacks={jacks} viewer={viewer} lines={lines} onResults={onResults} />
-          <GuidedDemo api={api} mode={mode} onFresh={onFresh} jacks={jacks} lines={lines} feed={feed} onResults={onResults} />
+          <GuidedDemo api={api} mode={mode} onFresh={onFresh} epoch={epoch} jacks={jacks} lines={lines} feed={feed} onResults={onResults} />
         </div>
       </div>
     </section>

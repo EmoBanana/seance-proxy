@@ -9,6 +9,8 @@ export interface Guided {
   rung: string[];
   /** Calls older than this do not count as rung (set by "Start over"). */
   since?: number;
+  /** The exchange's epoch when this tour began. A different epoch means the exchange started over. */
+  epoch?: string;
 }
 
 function store(): Storage | undefined {
@@ -24,10 +26,21 @@ export function readGuided(): Guided {
     const raw = store()?.getItem(GUIDED_KEY);
     if (!raw) return { rung: [] };
     const v = JSON.parse(raw) as Partial<Guided>;
-    return { rung: Array.isArray(v.rung) ? v.rung.filter((x): x is string => typeof x === "string") : [], ...(typeof v.since === "number" ? { since: v.since } : {}) };
+    return { rung: Array.isArray(v.rung) ? v.rung.filter((x): x is string => typeof x === "string") : [], ...(typeof v.since === "number" ? { since: v.since } : {}), ...(typeof v.epoch === "string" ? { epoch: v.epoch } : {}) };
   } catch {
     return { rung: [] };
   }
+}
+
+/**
+ * Lines the tour up with the exchange it runs on. A tour with no epoch (stored before epochs existed) adopts this one
+ * and keeps its progress. A tour from another epoch restarts, since the exchange that saw its steps is gone. An equal
+ * epoch leaves it alone, the same object.
+ */
+export function syncGuided(guided: Guided, epoch: string, now: () => number): { guided: Guided; restarted: boolean } {
+  if (guided.epoch === undefined) return { guided: { ...guided, epoch }, restarted: false };
+  if (guided.epoch !== epoch) return { guided: { rung: [], since: now(), epoch }, restarted: true };
+  return { guided, restarted: false };
 }
 
 export function writeGuided(g: Guided): void {
