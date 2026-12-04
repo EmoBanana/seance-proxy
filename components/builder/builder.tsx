@@ -330,7 +330,7 @@ export function Builder() {
                       </span>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         The question
-                        <textarea rows={2} className="resize-none rounded-md border border-ink-brown bg-parchment px-3 py-1.5 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
+                        <textarea rows={2} className="min-h-9 resize-none [field-sizing:content] rounded-md border border-ink-brown bg-parchment px-3 py-1.5 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
                       </label>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         Topic
