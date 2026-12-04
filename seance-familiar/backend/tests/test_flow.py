@@ -100,6 +100,15 @@ async def test_the_model_request_is_schema_forced_at_temperature_zero(familiar: 
     assert user["content"].startswith("FROM: Ana\nTOPIC: release_status\nQUESTION: Is the Client X 4.2 release on track?\nALLOWED ANSWERS: ON_TRACK | AT_RISK | LATE | NEEDS_REVIEW\nNOTES:\n## client-x-release.md")
 
 
+async def test_the_model_request_turns_thinking_off(familiar: Familiar, exchange: FakeExchange, ollama: FakeOllama) -> None:
+    ollama.replies["gemma4:26b"] = httpx.Response(404, json={"error": 'model "gemma4:26b" not found'})
+    exchange.queue = [make_call()]
+    await poll(familiar)
+    bodies = ollama.requests()
+    assert [b["model"] for b in bodies] == ["gemma4:26b", "gemma4:12b"]
+    assert all(b["think"] is False for b in bodies)
+
+
 async def test_a_missing_model_falls_back_to_gemma4_12b(familiar: Familiar, exchange: FakeExchange, ollama: FakeOllama) -> None:
     ollama.replies["gemma4:26b"] = httpx.Response(404, json={"error": "model 'gemma4:26b' not found"})
     ollama.replies["gemma4:12b"] = reply("LATE", "medium")

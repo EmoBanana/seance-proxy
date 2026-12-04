@@ -128,6 +128,7 @@ class LocalModel:
                         {"role": "user", "content": user},
                     ],
                     format=answer_schema(allowed),
+                    think=False,
                     options={"temperature": 0},
                 ),
                 self.timeout,
