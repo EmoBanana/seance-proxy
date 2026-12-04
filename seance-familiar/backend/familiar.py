@@ -66,6 +66,7 @@ class CallRecord:
     decision: str | None = None
     reason: str | None = None
     handledAt: float | None = None
+    bitsCharged: str | None = None
     seenAt: float = field(default_factory=lambda: time.time() * 1000)
 
     def public(self) -> dict[str, Any]:
@@ -313,9 +314,9 @@ class Familiar:
         record.value = value
         record.reason = None
         record.decision = str(result.get("decision") or "SENT")
-        bits = result.get("bits")
+        bits = result.get("bits")  # what this answer cost, not what is left
         if bits is not None:
-            record.bitsLeft = str(bits)
+            record.bitsCharged = str(bits)
         record.handledAt = self._now_ms()
         self._log(record, answer=value)
         return record

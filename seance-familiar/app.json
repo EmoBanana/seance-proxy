@@ -47,7 +47,8 @@
   ],
   "permissions": {
     "api": [
-      "/api/status"
+      "/api/status",
+      "/apps/seance-familiar/api"
     ],
     "events": [
       "notification"

@@ -28,8 +28,6 @@ kirocrew app install https://github.com/EmoBanana/seance-familiar --ref main
 
 Enable the app in the dashboard. Crew installs the backend's dependencies from `pyproject.toml` (`pip install .`), starts `backend/server.py` on the port it assigns in `PORT`, and serves the committed `ui/dist/index.mjs` as the **Séance Familiar** page.
 
-> **Manifest note.** `app.json` grants `permissions.api: ["/api/status"]` only. Crew's SDK refuses page requests to paths the manifest doesn't declare, so add `"/apps/seance-familiar/api"` to `permissions.api` for the page to reach its own backend. Until then the page shows "Crew blocked this page from reaching its backend".
-
 ## Settings
 
 Set these on the Familiar page (saved to the Crew app config). Environment variables are the fallback.
@@ -67,6 +65,23 @@ npm --prefix ui run build            # ui/dist/index.mjs, committed
 npm --prefix ui run harness          # the page with the SDK mocked, at http://localhost:5174
 FAMILIAR_DATA_DIR=./data python backend/server.py   # backend on :8787 (PORT overrides)
 ```
+
+### Live run against Séance Proxy
+
+`backend/tests/test_live_exchange.py` drives the real backend against a running exchange; only Ollama is mocked. It is skipped unless `SEANCE_LIVE_URL` is set. From a Séance Proxy checkout:
+
+```bash
+npm ci && npm run build
+MODE=local LLM_PROVIDER=rules DB_PATH=$(mktemp -d)/seance.db FAMILIAR_TOKEN_WENN=live-test-token npm start &
+SEANCE_LIVE_URL=http://localhost:3000 SEANCE_LIVE_TOKEN=live-test-token python -m pytest -q backend/tests/test_live_exchange.py
+```
+
+It checks the following:
+- An ask-first call from Ana waits as `PENDING` with a draft.
+- Approving it sends exactly one value, and the exchange then reports it `DELIVERED` with that value.
+- A call from Ben on a line that doesn't ask first is answered at once.
+
+It opens Ben's line through the exchange's own API if it is missing.
 
 Every backend route except `/health` requires the Crew gateway's HMAC signature (`X-KiroCrew-Proxy`) and returns 401 otherwise. Routes answer both at `/<route>` and `/api/<route>`, the path the gateway forwards. The spec is in `.kiro/specs/familiar/`.
 

@@ -46,3 +46,14 @@ Every task is required. Tests mock Séance Proxy with `respx` and never need a r
 - [x] 22. README: what it does, privacy promise, install, settings, connecting to Séance Proxy, screenshot, the manifest permission gap
   - _Requirements: R10.2_
 - [x] 23. Checks: pytest, UI typecheck and build, bundle matches a fresh build
+
+## Spec 5.1
+
+- [x] 24. Add `"/apps/seance-familiar/api"` to `permissions.api` in `app.json`; drop the README warning and the design's "known gap" note
+  - _Requirements: R11.1_
+- [x] 25. `backend/tests/test_live_exchange.py`: skipped without `SEANCE_LIVE_URL`; Ana's ask-first call → `PENDING` with draft → approve → one answer POST → exchange `DELIVERED` with that value; Ben's line (opened through `POST /api/lines` as `@wenn` if missing) → sent at once
+  - _Requirements: R11.2, R11.3_
+- [x] 26. Fix found in the live run: the exchange's `result.bits` is the charge for the answer, not the bits left; keep it as `bitsCharged` and leave `bitsLeft` as the call reported it
+- [x] 27. CI: build and start the exchange in the `familiar` job and run the live test
+  - _Requirements: R11.4_
+- [x] 28. Checks: familiar tests, the live run against a local exchange, UI build check, root typecheck and test
