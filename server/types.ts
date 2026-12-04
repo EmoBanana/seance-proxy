@@ -50,12 +50,16 @@ export interface Routes {
 
 export type CallStatus = "ANSWERED" | "REFUSED" | "PENDING";
 
+/** Where a call came from: the Slack bot, the web app, or an agent through the MCP server (`mcp/`). */
+export const CALL_SOURCES = ["slack", "web", "mcp"] as const;
+export type CallSource = (typeof CALL_SOURCES)[number];
+
 /** One call to one target. Holds the question and the outcome; never vault content. */
 export interface CallResult {
   id: string;
   /** Dedupe key: source:sourceRef:target. */
   ref: string;
-  source: "slack" | "web";
+  source: CallSource;
   from: string;
   to: string;
   text: string;

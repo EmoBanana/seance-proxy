@@ -17,11 +17,12 @@ describe("audit log", () => {
     expect(prevHashes(all).get(1)).toBe("");
   });
   it("exports the rows as CSV, quoting commas and defusing formulas", () => {
-    const all = [t(1, "DELIVERED", { value: "NO", bits: "1.00", agent: "code", lineId: "l1" }), t(2, "DELIVERED", { value: "=HYPERLINK(1)", lineId: "l2" })];
+    const all = [t(1, "DELIVERED", { value: "NO", bits: "1.00", agent: "code", lineId: "l1", source: "mcp" }), t(2, "DELIVERED", { value: "=HYPERLINK(1)", lineId: "l2" })];
     const csv = toCsv(all, all, (id) => (id === "l1" ? "Ben → FinOps, tools" : undefined));
     const rows = csv.trim().split("\r\n");
-    expect(rows[0]).toBe("seq,time,decision,line,answer,bits,agent,hash,previous hash");
-    expect(rows[1]).toContain('"Ben → FinOps, tools",NO,1.00,code');
+    expect(rows[0]).toBe("seq,time,via,decision,line,answer,bits,agent,hash,previous hash");
+    expect(rows[1]).toContain(',mcp,DELIVERED,"Ben → FinOps, tools",NO,1.00,code');
+    expect(rows[2]).toContain(",,DELIVERED,");
     expect(rows[2]).toContain("'=HYPERLINK(1)");
     expect(rows[2]!.endsWith(all[0]!.hash)).toBe(true);
   });

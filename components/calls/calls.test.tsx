@@ -310,12 +310,14 @@ describe("Composer", () => {
 });
 
 describe("CallCard: source tag", () => {
-  it('says "via the web" or "via Slack" next to the time', () => {
-    const { unmount } = card(result({ source: "web" }));
-    expect(within(screen.getByTestId("call-card")).getByTestId("source-tag")).toHaveTextContent(/^via the web$/);
-    unmount();
-    card(result({ source: "slack" }));
-    expect(within(screen.getByTestId("call-card")).getByTestId("source-tag")).toHaveTextContent(/^via Slack$/);
+  it('says "via the web", "via Slack" or "via MCP" next to the time', () => {
+    for (const [source, tag, icon] of [["web", "via the web", "Web"], ["slack", "via Slack", "Slack"], ["mcp", "via MCP", "MCP"]] as const) {
+      const { unmount } = card(result({ source }));
+      const slip = within(screen.getByTestId("call-card"));
+      expect(slip.getByTestId("source-tag").textContent).toBe(tag);
+      expect(slip.getByRole("img", { name: icon })).toBeInTheDocument();
+      unmount();
+    }
   });
 });
 

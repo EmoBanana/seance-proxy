@@ -1,6 +1,7 @@
 import type { Clock } from "../env";
 import type { CompleteRequest, CompleteResult, Provider } from "../llm/types";
 import type { FileAccess } from "../vault/policy";
+import type { CallSource } from "../types";
 
 /** A clock the test controls, with predictable IDs. */
 export function fakeClock(start = Date.UTC(2026, 11, 2, 9, 0, 0)): Clock & { advance(ms: number): void; set(ms: number): void } {
@@ -144,7 +145,7 @@ export function scripted(handlers: { parse?: (c: RecordedCall) => unknown; docs?
 }
 
 let n = 0;
-export const call = (app: TestApp, callerJack: string, text: string, source: "slack" | "web" = "web") =>
+export const call = (app: TestApp, callerJack: string, text: string, source: CallSource = "web") =>
   app.exchange.placeCall({ callerJack, text, source, sourceRef: `ref-${++n}` });
 
 export function req(method: string, path: string, opts: { viewer?: string; body?: unknown; headers?: Record<string, string>; token?: string } = {}): Request {

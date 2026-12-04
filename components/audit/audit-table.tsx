@@ -41,11 +41,12 @@ export function AuditTable({ tickets, showEvidence, lineName, all }: { tickets: 
   if (tickets.length === 0) return <p className="m-0 text-[13px] text-ink-brown">No tickets yet.</p>;
   const prev = prevHashes(all ?? tickets);
   return (
-    <Table aria-label="Tickets" className="min-w-[860px]">
+    <Table aria-label="Tickets" className="min-w-[920px]">
       <thead>
         <tr>
           <Th className={LEDGER_TH}>No.</Th>
           <Th className={LEDGER_TH}>Time</Th>
+          <Th className={LEDGER_TH}>Via</Th>
           <Th className={LEDGER_TH}>Stamp</Th>
           <Th className={LEDGER_TH}>Line</Th>
           <Th className={LEDGER_TH}>Answer</Th>
@@ -62,6 +63,9 @@ export function AuditTable({ tickets, showEvidence, lineName, all }: { tickets: 
             <tr key={t.seq} data-testid="ticket-row" data-seq={t.seq}>
               <Td className={`${LEDGER_TD} font-typewriter text-xs text-ink-brown`}>{t.seq}</Td>
               <Td className={`${LEDGER_TD} whitespace-nowrap font-typewriter text-xs`}>{dateTime(t.at)}</Td>
+              <Td className={`${LEDGER_TD} font-typewriter text-xs`} data-testid="via-cell">
+                {t.source ?? "—"}
+              </Td>
               <Td className={LEDGER_TD}>
                 {t.decision === "CONNECT" ? (
                   <span data-testid="decision-chip" data-tone="muted" title="The call reached an open line." className="stamp !rotate-0 !border-2 !px-2 !py-0 !text-xs !tracking-[0.04em] text-ink-brown">

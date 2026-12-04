@@ -1,8 +1,8 @@
 // Shapes the UI reads from the Exchange API. Type-only imports from the server keep one source of truth and add nothing to the bundle.
 import type { LineView } from "@/server/api/lines";
-import type { CallResult } from "@/server/types";
+import type { CallResult, CallSource } from "@/server/types";
 
-export type { CallResult, LineView };
+export type { CallResult, CallSource, LineView };
 
 export type Mode = "local" | "sandbox";
 
@@ -90,6 +90,8 @@ export interface TicketRow {
   evidence?: { file: string; locator: string; sha256: string }[];
   agent?: string;
   juror?: { verdict: string; reason: string; by: string };
+  /** The channel that placed the call this ticket belongs to. */
+  source?: CallSource;
 }
 
 export interface AuditView {

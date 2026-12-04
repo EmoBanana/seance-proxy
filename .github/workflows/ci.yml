@@ -14,6 +14,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mcp/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -21,6 +24,12 @@ jobs:
         run: npm run test:leak
       - name: Vercel-like start (VERCEL=1, no MODE) serves the API
         run: npm run test:vercel
+      - name: MCP server (mcp/) install
+        run: npm --prefix mcp ci
+      - name: MCP server typecheck
+        run: npm --prefix mcp run typecheck
+      - name: MCP server tests (sandbox escapes, limits, client, both modes)
+        run: npm --prefix mcp test
 
   # Playwright smoke test of the sandbox attack path. No keys or secrets: sandbox mode with the rule-based agents.
   e2e:
@@ -37,6 +46,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mcp/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Build (sandbox, rules, no keys)
@@ -51,6 +63,8 @@ jobs:
           echo "app did not start"; cat app.log; exit 1
       - name: Run the e2e smoke test
         run: npm run test:e2e
+      - name: MCP integration (Code Mode against the same sandbox server)
+        run: npm --prefix mcp ci && npm --prefix mcp run build && SEANCE_URL=http://localhost:3000 npm --prefix mcp test -- integration
       - name: App log
         if: always()
         run: cat app.log || true
