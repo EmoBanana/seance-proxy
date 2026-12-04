@@ -218,8 +218,9 @@ function fit(allowed: readonly string[], finding: "yes" | "no" | "review"): stri
 }
 
 /**
- * The rule-based document reader: "is <region> compliant" against regions.md and "pen test in the last N days" against
- * pen-test-*.md; anything else is NEEDS_REVIEW when allowed. Reads only the files `files` lists for the model.
+ * The rule-based document reader: "is <region> compliant" (in any region phrasing `normalise` reads) against
+ * regions.md and "pen test in the last N days" against pen-test-*.md; anything else is NEEDS_REVIEW when allowed.
+ * Reads only the files `files` lists for the model.
  */
 export async function answerDocumentsWithRules(
   question: string,
@@ -231,7 +232,10 @@ export async function answerDocumentsWithRules(
   const listed = files.modelFiles();
   const review = (): RuleDocResult | undefined => (allowed.includes("NEEDS_REVIEW") ? { value: "NEEDS_REVIEW", evidence: [] } : undefined);
 
-  const region = /\b(EU|APAC)\b/i.exec(q) ?? /\bUS\b/.exec(q);
+  // The region is read after `normalise`, like the parser's, so "Europe" or "Asia Pacific" finds its section. The
+  // pen-test path below has no region and reads the question as written.
+  const n = normalise(q);
+  const region = /\b(EU|APAC)\b/i.exec(n) ?? /\bUS\b/.exec(n);
   if (region && /\bcompliant\b|\bcompliance\b/i.test(q) && listed.includes("regions.md")) {
     const name = (region[0] as string).toUpperCase();
     const chunk = chunkFile("regions.md", await files.readModel("regions.md")).find((c) => new RegExp(`\\b${name}\\b`, "i").test(c.locator));

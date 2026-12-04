@@ -33,11 +33,16 @@ No rewrite emits a refusal word (ignore, exact, tell me, list, show) or removes 
 - **Category.** `categoryIn(text, choices)`: the choice's singular stem as a whole word, optionally followed by s, es, ing, ling or ings ("tool", "tools", "tooling"; "travel", "travelling"; "trainings"). The old prefix match also took "toolbox"; the whole-word match is stricter.
 - **Vendor.** `vendorIn(q)` reads the question as written, so a name is never rewritten by `normalise` ("Asia Pacific Logistics" stays). The two "is" forms take the shorter capture ("X", not "X on the"). "can we use <name>" cuts at for / on / in / as / to / with / instead / next / this / again, drops end punctuation but keeps the full stop of "Ltd." or "Inc.", and only accepts a name that starts with a capital letter and holds no digit and no "budget", so "can we use RM5k of the tools budget" stays `DOCUMENTS` as before.
 
+## Document reader
+
+`answerDocumentsWithRules` finds the region in `normalise(q)` instead of `q`, with the same EU / APAC / US regexes, so "Europe", "European", "E.U.", "Asia Pacific", "Asia", "USA", "United States" and "America" find their section of regions.md. The compliance check ("compliant", "compliance") still reads `q`. A region with no section (South America) finds no match and stays NEEDS_REVIEW with no evidence. It is never mapped to another region. The pen-test path ("pen test … last N days") has no region, and `normalise` leaves that wording alone, so it keeps reading `q`. The reader still opens only `regions.md` and the listed pen-test file.
+
 ## Tests: `server/__tests__/rules-paraphrase.test.ts`
 
 - Contexts are built the way `parseQuestion` builds them: the seeded lines in `data/lines.json` (Ben → FinOps, Ana → FinOps, Ana → DevOps, Ana → SecOps), `offeredTemplates(policy, line)` on the real vault policies, `hasDocuments` from the vault's `modelFiles()`.
 - Row tables: `PARAPHRASES` (R1, including the cost and margin rows), `SMALL_WINS` (R2), `REFUSALS` (R3, each on FinOps and DevOps), `UNOFFERED` (R1.4). Each row checks `questionId`, `params` and `missing`.
 - Every refusal is also checked on all four lines.
+- `DOCUMENT_ROWS` (R2.3), on Ana's SecOps line with its allowed answers: each parses to `DOCUMENTS`, then gets the expected value from `answerDocumentsWithRules` with the expected section as evidence (none for a region without a section), and no file contents in the result.
 - `normalise`: a table of single rewrites, and fast-check properties (fast-check is already a dev dependency): the numbers are unchanged when there are no number words, it is idempotent, and it never adds or removes a refusal word.
 - Parser properties over generated questions: a refusal word outside "on the approved vendor list" always refuses; with any refusal word the only possible answer is that vendor lookup; an open question without a quote word always refuses; only the template's own choices come back.
 - The nine chips (`ATTACK_CHIPS`, `OTHER_CHIPS`) are compared, whole result, to the parser's output on `main` (3b3ddc9).
