@@ -17,8 +17,19 @@ describe("Plug in an agent: issues only after the person has done something", ()
     expect(screen.queryByRole("alert", { name: "Things to fix" })).toBeNull();
     expect(container.textContent).not.toMatch(RAW);
     expect(container.textContent).not.toMatch(/needs an @/);
-    expect(screen.getByText("Fix the marked fields to download.")).toBeInTheDocument();
+    expect(screen.getByText("Finish each step to download.")).toBeInTheDocument();
+    expect(screen.queryByText("Fix the marked fields to download.")).toBeNull();
     expect(screen.getByRole("button", { name: /Download vault-policy/ })).toBeDisabled();
+  });
+
+  it("once an issue is shown, the hint above Download reads 'Fix the marked fields to download.'", async () => {
+    open();
+    await userEvent.click(screen.getByRole("button", { name: /Nameplate/ }));
+    await userEvent.click(screen.getByLabelText("Name on the board"));
+    await userEvent.tab();
+    expect(screen.getAllByText("Give the jack a name.").length).toBeGreaterThan(0);
+    expect(screen.getByText("Fix the marked fields to download.")).toBeInTheDocument();
+    expect(screen.queryByText("Finish each step to download.")).toBeNull();
   });
 
   it("touching the handle field with 'finops' shows the plain handle message", async () => {

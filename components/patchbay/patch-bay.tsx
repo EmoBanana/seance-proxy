@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { cellKey, firstPos, matchesFilter, moveFocus, type Bay, type Filter } from "@/lib/patchbay";
+import { edgeMask, useEdgeFade } from "@/lib/use-edge-fade";
 import { cn } from "@/lib/utils";
 import { BayLamp } from "./bay-lamp";
 import { JackCell } from "./jack-cell";
@@ -22,6 +23,8 @@ const EDGE = "border-brass-edge";
 /** The grid of brass jacks inside the cabinet. Columns answer, rows ask, each cell is one line. */
 export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: PatchBayProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  const scroller = useRef<HTMLDivElement>(null);
+  const edges = useEdgeFade(scroller);
   const [tab, setTab] = useState<string>();
   const cols = bay.columns.length;
   const dense = bay.crowded;
@@ -58,7 +61,7 @@ export function PatchBay({ bay, selected, filter, onSelect, onWhitelist }: Patch
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="max-h-[70vh] overflow-auto rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_14px_30px_rgba(0,0,0,.55)]">
+      <div ref={scroller} style={edgeMask(edges)} className="relative max-h-[70vh] overflow-auto rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_14px_30px_rgba(0,0,0,.55)]">
         <div role="group" aria-label="The patch bay" data-testid="bay-grid" className="grid items-stretch gap-1.5 p-3.5" style={{ gridTemplateColumns: template, minWidth }}>
           {bay.groups && (
             <>
