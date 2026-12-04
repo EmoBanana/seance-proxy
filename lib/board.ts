@@ -271,8 +271,9 @@ export function cordStyle(visual: Visual, o: { selected: boolean; focused: boole
   };
 }
 
-/** Callers with no cord to the focused agent sit at 55%. */
-export const callerDim = (focus: string | null, callerLines: readonly Pick<LineView, "to">[]): number => (focus === null || callerLines.some((l) => l.to === focus) ? 1 : 0.55);
+/** Callers with no cord to the focused agent sit at 75%, like the other dimmed plates: at 55% their 10.5px sub-label fell to 3.2:1. */
+export const CALLER_DIM = 0.75;
+export const callerDim = (focus: string | null, callerLines: readonly Pick<LineView, "to">[]): number => (focus === null || callerLines.some((l) => l.to === focus) ? 1 : CALLER_DIM);
 
 /** The agent with the most waiting or possessed lines, then the most lines, else the first one. */
 export function hotAgent(agents: readonly Pick<Jack, "id">[], lines: readonly LineView[]): string | undefined {

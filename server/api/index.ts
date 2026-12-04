@@ -15,11 +15,11 @@ export type Api = ReturnType<typeof createApi>;
 
 const cache = new WeakMap<App, Api>();
 
-/** What the Next.js route files call: `export const POST = handle((api) => api.calls.post)`. */
-export function handle(pick: (api: Api) => Handler) {
+/** Runs one handler on an app: `handle((api) => api.calls.post)`. The router passes the visitor's room; the default is the local app. */
+export function handle(pick: (api: Api) => Handler, appOf: () => Promise<App> = getApp) {
   return async (req: Request, ctx?: { params: Promise<Record<string, string>> }): Promise<Response> => {
     try {
-      const app = await getApp();
+      const app = await appOf();
       let api = cache.get(app);
       if (!api) cache.set(app, (api = createApi(app)));
       return await pick(api)(req, ctx ? await ctx.params : {});

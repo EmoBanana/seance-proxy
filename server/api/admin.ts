@@ -219,6 +219,13 @@ export function adminApi(app: App) {
       return json({ ok: true, now: app.clock.now() });
     }),
 
+    /** Sandbox only, no token: resets the caller's own room to the seed. The router has already picked that room. */
+    demoFresh: route(app, "demo.fresh", async () => {
+      if (app.config.mode !== "sandbox") throw new HttpError(403, "SANDBOX_ONLY", "Only the sandbox can start over.");
+      await app.reset();
+      return json({ ok: true });
+    }),
+
     demoAdvance: route(app, "demo.advance-clock", async (req) => {
       requireDemoToken(app, req);
       const b = await readBody(req, z.object({ days: z.number().min(0).max(60).optional(), ms: z.number().int().min(0).max(60 * DAY_MS).optional() }));

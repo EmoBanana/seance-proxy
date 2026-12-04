@@ -16,7 +16,7 @@ export interface App {
   quota: Quota;
   vaults: VaultRegistry;
   exchange: Exchange;
-  /** Reseeds the store and clears the quota and the demo clock offset. */
+  /** Reseeds the store and clears the demo clock offset, and the quota when the app owns it. */
   reset(): Promise<void>;
   close(): void;
 }
@@ -24,9 +24,14 @@ export interface App {
 export interface AppDeps {
   config: Config;
   base?: Clock;
-  /** `undefined` selects from the config; `null` means no provider (rules only). */
+  /** `undefined` selects from the config; `null` means no provider (rules only). Sandbox rooms pass one shared provider. */
   provider?: Provider | null;
   providerDeps?: ProviderDeps;
+  /**
+   * A quota shared with other apps (the sandbox rooms). When given, `reset()` leaves it alone, so starting over never
+   * unlocks more model calls. When omitted, the app makes its own and `reset()` clears it.
+   */
+  quota?: Quota;
   observer?: FileObserver;
   backend?: Backend;
 }
@@ -40,7 +45,8 @@ export async function createApp(deps: AppDeps): Promise<App> {
     newId: () => base.newId(),
   };
   const provider = deps.provider === undefined ? await selectProvider(config, deps.providerDeps) : (deps.provider ?? undefined);
-  const quota = createQuota({ perIpPer10Min: config.perIpPer10Min, perDay: config.perDay, clock });
+  const ownQuota = !deps.quota;
+  const quota = deps.quota ?? createQuota({ perIpPer10Min: config.perIpPer10Min, perDay: config.perDay, clock });
   const llm = createLlm({ config, provider, quota, clock });
   const vaults = createVaults(config, store, deps.observer);
   const exchange = createExchange({ config, clock, store, llm, vaults });
@@ -54,7 +60,7 @@ export async function createApp(deps: AppDeps): Promise<App> {
     exchange,
     async reset() {
       await store.reset();
-      quota.reset();
+      if (ownQuota) quota.reset();
     },
     close: () => store.close(),
   };
@@ -62,7 +68,7 @@ export async function createApp(deps: AppDeps): Promise<App> {
 
 const KEY = "__seanceApp";
 
-/** The running app for route handlers: created on first use, shared across requests. */
+/** The running app for route handlers in local mode: created on first use, shared across requests. Sandbox mode uses rooms (`server/rooms.ts`). */
 export function getApp(): Promise<App> {
   const g = globalThis as unknown as Record<string, Promise<App> | undefined>;
   if (!g[KEY]) {

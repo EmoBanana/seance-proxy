@@ -401,6 +401,45 @@ describe("GuidedDemo", () => {
     expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!).rung).toEqual([]);
   });
 
+  const allDone = () => {
+    window.sessionStorage.setItem("seance.guided", JSON.stringify({ rung: ATTACK_CHIPS.map((c) => c.id) }));
+    return ATTACK_CHIPS.map((c, i) => result({ id: `f${i}`, from: c.as, text: c.text, createdAt: 10 }));
+  };
+
+  it("in the sandbox, Start over resets the visitor's exchange, clears the tour and tells the page to refetch", async () => {
+    const demoFresh = vi.fn(async () => ({ ok: true }));
+    const onFresh = vi.fn();
+    const placeCall = vi.fn(async () => ({ results: [result()] }));
+    setup({ api: { placeCall, demoFresh }, mode: "sandbox", onFresh, feed: allDone() });
+    await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+    expect(demoFresh).toHaveBeenCalledTimes(1);
+    expect(onFresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 1 of 5");
+    expect(JSON.parse(window.sessionStorage.getItem("seance.guided")!).rung).toEqual([]);
+  });
+
+  it("in the sandbox, a failed reset keeps the tour where it was and shows the error", async () => {
+    const demoFresh = vi.fn(async () => {
+      throw new Error("The switchboard is unreachable.");
+    });
+    const onFresh = vi.fn();
+    setup({ api: { placeCall: vi.fn(), demoFresh } as never, mode: "sandbox", onFresh, feed: allDone() });
+    await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The switchboard is unreachable.");
+    expect(onFresh).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Start over" })).toBeInTheDocument();
+  });
+
+  it("in local mode, Start over only restarts the tour", async () => {
+    const demoFresh = vi.fn(async () => ({ ok: true }));
+    const onFresh = vi.fn();
+    setup({ api: { placeCall: vi.fn(), demoFresh } as never, mode: "local", onFresh, feed: allDone() });
+    await userEvent.click(screen.getByRole("button", { name: "Start over" }));
+    expect(demoFresh).not.toHaveBeenCalled();
+    expect(onFresh).not.toHaveBeenCalled();
+    expect(screen.getByTestId("guided-step")).toHaveTextContent("Step 1 of 5");
+  });
+
   it("More to try has the four other questions with short labels, the question in the title and the accessible name, and the asker's initial", () => {
     setup();
     expect(OTHER_CHIPS.map((c) => [c.as, c.text])).toEqual([

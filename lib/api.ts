@@ -106,6 +106,8 @@ export function createApi(deps: ApiDeps) {
     putSettings: (body: Record<string, unknown>) => send<SettingsView>("PUT", "/api/settings", { body }),
     modelTest: (token: string) => send<{ reply: string; latencyMs: number; model: string; note?: string }>("POST", "/api/model/test", { token, viewer: null }),
     demoReset: (token: string) => send<{ ok: boolean }>("POST", "/api/demo/reset", { token, viewer: null }),
+    /** Sandbox only: resets this visitor's own exchange to the seed. No token. */
+    demoFresh: () => send<{ ok: boolean }>("POST", "/api/demo/fresh", { viewer: null }),
     demoAdvance: (token: string) => send<{ ok: boolean }>("POST", "/api/demo/advance-clock", { token, viewer: null, body: { days: 7 } }),
   };
 }

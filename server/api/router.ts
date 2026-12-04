@@ -2,6 +2,7 @@ import { handle } from "./index";
 import type { Api } from "./index";
 import type { Handler } from "./common";
 import { json } from "../http";
+import { getSource, type AppSource } from "../rooms";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 interface Entry {
@@ -20,6 +21,7 @@ export const ROUTES: Entry[] = [
   { method: "GET", pattern: "calls", pick: (a) => a.calls.list },
   { method: "POST", pattern: "calls", pick: (a) => a.calls.post },
   { method: "POST", pattern: "demo/advance-clock", pick: (a) => a.admin.demoAdvance },
+  { method: "POST", pattern: "demo/fresh", pick: (a) => a.admin.demoFresh },
   { method: "POST", pattern: "demo/reset", pick: (a) => a.admin.demoReset },
   { method: "POST", pattern: "familiar/answer", pick: (a) => a.familiar.answer },
   { method: "GET", pattern: "familiar/calls", pick: (a) => a.familiar.calls },
@@ -73,12 +75,33 @@ export function resolveRoute(method: string, segments: string[]): { entry: Entry
   return pathMatched ? "method" : undefined;
 }
 
-export async function dispatch(req: Request, ctx: { params: Promise<{ path?: string[] }> }): Promise<Response> {
-  const { path = [] } = await ctx.params;
-  const segments = path.map((s) => decodeURIComponent(s));
-  const found = resolveRoute(req.method, segments);
-  if (found === undefined) return json({ error: "NOT_FOUND" }, 404);
-  if (found === "method") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
-  const { entry, params } = found;
-  return handle(entry.pick)(req, { params: Promise.resolve(params) });
+/** Endpoints that answer from a shared app when the visitor has no room yet, so a health check never creates one. */
+const NO_ROOM = new Set(["health"]);
+
+type Ctx = { params: Promise<{ path?: string[] }> };
+
+/**
+ * The route table on top of an app source. Every handler runs on the visitor's own app (their room in sandbox mode),
+ * and a newly created room's cookie is set on the response.
+ */
+export function createDispatch(source: () => AppSource) {
+  return async (req: Request, ctx: Ctx): Promise<Response> => {
+    const { path = [] } = await ctx.params;
+    const segments = path.map((s) => decodeURIComponent(s));
+    const found = resolveRoute(req.method, segments);
+    if (found === undefined) return json({ error: "NOT_FOUND" }, 404);
+    if (found === "method") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
+    const { entry, params } = found;
+    let resolved: Awaited<ReturnType<AppSource["resolve"]>>;
+    try {
+      resolved = await source().resolve(req, { create: !NO_ROOM.has(entry.pattern) });
+    } catch {
+      return json({ error: "INTERNAL", message: "Something went wrong." }, 500);
+    }
+    const res = await handle(entry.pick, async () => resolved.app)(req, { params: Promise.resolve(params) });
+    if (resolved.setCookie) res.headers.append("set-cookie", resolved.setCookie);
+    return res;
+  };
 }
+
+export const dispatch = createDispatch(getSource);
