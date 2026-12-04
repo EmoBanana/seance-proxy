@@ -99,6 +99,12 @@ export function createDispatch(source: () => AppSource) {
       return json({ error: "INTERNAL", message: "Something went wrong." }, 500);
     }
     const res = await handle(entry.pick, async () => resolved.app)(req, { params: Promise.resolve(params) });
+    // Publish the room's change before answering, so the visitor's next request finds it on any instance.
+    try {
+      await resolved.done?.();
+    } catch {
+      /* commit logs its own failures and never fails the request */
+    }
     if (resolved.setCookie) res.headers.append("set-cookie", resolved.setCookie);
     return res;
   };

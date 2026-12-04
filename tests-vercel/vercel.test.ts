@@ -60,6 +60,23 @@ describe("the app on Vercel without MODE", () => {
     expect(await res.json()).toBeTypeOf("object");
   });
 
+  it("a room keeps its cookie and epoch through a write and a read, with the Runtime Cache client loaded", async () => {
+    const first = await fetch(`${BASE}/api/state`);
+    const cookie = /seance_room=[^;]+/.exec(first.headers.get("set-cookie") ?? "")?.[0];
+    expect(cookie, log).toBeDefined();
+    const { epoch } = (await first.json()) as { epoch: string };
+    const headers = { cookie: cookie as string, "x-seance-viewer": "@ben", "content-type": "application/json" };
+    const rung = await fetch(`${BASE}/api/calls`, { method: "POST", headers, body: JSON.stringify({ callerJack: "@ben", text: "@finops is the Q4 tools budget above RM50k?", source: "web", sourceRef: "vercel-1", wait: true }) });
+    expect(rung.status, log).toBe(200);
+    expect(rung.headers.get("set-cookie")).toBeNull();
+    const state = await fetch(`${BASE}/api/state`, { headers });
+    expect(state.headers.get("set-cookie")).toBeNull();
+    expect(((await state.json()) as { epoch: string }).epoch).toBe(epoch);
+    const calls = (await (await fetch(`${BASE}/api/calls?since=0`, { headers })).json()) as { results: unknown[] };
+    expect(calls.results).toHaveLength(1);
+    expect(log).not.toContain("room_cache_error");
+  });
+
   it("unknown paths are 404 and wrong methods are 405", async () => {
     expect((await fetch(`${BASE}/api/nope`)).status).toBe(404);
     expect((await fetch(`${BASE}/api/health`, { method: "POST" })).status).toBe(405);

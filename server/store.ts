@@ -35,9 +35,14 @@ export const COLLECTIONS = [
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 
+/** Every collection of a memory backend as `[id, serialized JSON]` pairs, in `COLLECTIONS` order. */
+export type BackendDump = Record<string, Array<[string, string]>>;
+
 export class MemoryBackend implements Backend {
   readonly kind = "memory" as const;
   private readonly data = new Map<string, Map<string, string>>();
+  /** Goes up on every `put`, `remove` and `clear`, so it rises whenever anything in the store changes. Reads leave it alone. */
+  rev = 0;
   private coll(c: string) {
     let m = this.data.get(c);
     if (!m) this.data.set(c, (m = new Map()));
@@ -52,12 +57,30 @@ export class MemoryBackend implements Backend {
   }
   put(c: string, id: string, value: unknown): void {
     this.coll(c).set(id, JSON.stringify(value));
+    this.rev++;
   }
   remove(c: string, id: string): void {
     this.coll(c).delete(id);
+    this.rev++;
   }
   clear(c: string): void {
     this.coll(c).clear();
+    this.rev++;
+  }
+  dump(): BackendDump {
+    const out: BackendDump = {};
+    for (const c of COLLECTIONS) out[c] = [...this.coll(c)];
+    return out;
+  }
+  /** A backend holding exactly these serialized values, at this `rev`. */
+  static fromDump(collections: BackendDump, rev: number): MemoryBackend {
+    const b = new MemoryBackend();
+    for (const [c, pairs] of Object.entries(collections)) {
+      const m = b.coll(c);
+      for (const [id, json] of pairs) m.set(id, json);
+    }
+    b.rev = rev;
+    return b;
   }
   transaction<T>(fn: () => T): T {
     return fn();

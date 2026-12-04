@@ -4,13 +4,18 @@ import { loadConfig, systemClock, type Clock, type Config } from "./env";
 import { selectProvider } from "./llm/provider";
 import { createQuota, type Quota } from "./llm/quota";
 import type { Provider } from "./llm/types";
-import type { Backend } from "./store";
+import { log } from "./log";
+import { noRoomCache, parseSnapshot, ROOM_CACHE_TTL_S, roomCacheFromEnv, roomKey, type RoomCache, type RoomSnapshot } from "./room-cache";
+import { MemoryBackend, type Backend } from "./store";
 import type { FileObserver } from "./vault/policy";
 
 /**
  * Sandbox rooms: every visitor gets a private, freshly seeded exchange, picked by the `seance_room` cookie. All rooms
  * share one model provider and one quota, so the per-IP and per-day limits hold across rooms and a new cookie never
  * unlocks more model calls. Local mode has no rooms: one app, no cookie.
+ *
+ * With a shared room cache (Vercel's Runtime Cache), every change to a room is also written there as a snapshot, so the
+ * room survives whichever instance answers its next request. See `server/room-cache.ts`.
  */
 
 export const ROOM_COOKIE = "seance_room";
@@ -23,8 +28,13 @@ const ROOM_ID = /^[A-Za-z0-9_-]{22}$/;
 export const newRoomId = (): string => randomBytes(16).toString("base64url");
 
 export interface Rooms {
-  /** The room for `id`, or a fresh room under a new id when `id` is missing or unknown. Marks the room as used. */
+  /**
+   * The room for `id`, or a fresh room under a new id when `id` is missing or unknown. Marks the room as used. With a
+   * shared cache, a room this instance does not know, or knows at an older `rev`, is rebuilt from the cached snapshot.
+   */
   get(id: string | undefined): Promise<{ id: string; app: App; created: boolean }>;
+  /** Writes the room's snapshot to the shared cache when it changed since the last write. Never throws. */
+  commit(id: string, app: App): Promise<void>;
   /** An existing room, without creating one or marking it used. */
   peek(id: string | undefined): Promise<App> | undefined;
   has(id: string): boolean;
@@ -34,18 +44,34 @@ export interface Rooms {
   closeAll(): void;
 }
 
+/** How rooms are kept in the shared cache. Without it, rooms live only in this instance's memory. */
+export interface RoomPersistence {
+  cache: RoomCache;
+  /** The room's current rev, or `undefined` for a room that cannot be kept in the cache. */
+  rev(app: App): number | undefined;
+  snapshot(app: App): RoomSnapshot | undefined;
+  restore(s: RoomSnapshot): Promise<App>;
+}
+
 interface Entry {
   app: Promise<App>;
   last: number;
+  /** The rev this instance knows is in the cache: -1 until the room is first written. */
+  written: number;
 }
 
-export function createRooms(o: { create: () => Promise<App>; cap?: number; idleMs?: number; now?: () => number; newId?: () => string }): Rooms {
+export function createRooms(o: { create: () => Promise<App>; cap?: number; idleMs?: number; now?: () => number; newId?: () => string; persist?: RoomPersistence }): Rooms {
   const cap = o.cap ?? ROOM_CAP;
   const idleMs = o.idleMs ?? ROOM_IDLE_MS;
   const now = o.now ?? Date.now;
   const newId = o.newId ?? newRoomId;
+  const persist = o.persist && o.persist.cache !== noRoomCache ? o.persist : undefined;
   // A Map keeps insertion order, and a used room is re-inserted, so the first key is always the least recently used.
   const map = new Map<string, Entry>();
+  // One chain of cache writes per room id, so an older snapshot never lands after a newer one.
+  const chains = new Map<string, Promise<void>>();
+  // The app each settled entry resolved to, so a commit can tell whether its room was replaced meanwhile.
+  const resolved = new WeakMap<Entry, App>();
 
   const drop = (id: string) => {
     const e = map.get(id);
@@ -59,30 +85,124 @@ export function createRooms(o: { create: () => Promise<App>; cap?: number; idleM
   const sweep = (t: number) => {
     for (const [id, e] of [...map]) if (t - e.last >= idleMs) drop(id);
   };
+  const track = (id: string, entry: Entry) => {
+    entry.app.then(
+      (a) => resolved.set(entry, a),
+      () => {
+        // A room that failed to start must not stay in the map.
+        if (map.get(id) === entry) map.delete(id);
+      },
+    );
+  };
+  const capMap = () => {
+    while (map.size > cap) {
+      const oldest = map.keys().next().value as string;
+      drop(oldest);
+    }
+  };
+
+  async function fresh(t: number): Promise<{ id: string; app: App; created: boolean }> {
+    let id = newId();
+    while (map.has(id)) id = newId();
+    const entry: Entry = { app: o.create(), last: t, written: -1 };
+    map.set(id, entry);
+    track(id, entry);
+    capMap();
+    return { id, app: await entry.app, created: true };
+  }
+
+  async function readCache(p: RoomPersistence, id: string): Promise<RoomSnapshot | undefined> {
+    let raw: unknown;
+    try {
+      raw = await p.cache.get(roomKey(id));
+    } catch (e) {
+      log({ event: "room_cache_error", code: "get", status: e instanceof Error ? e.name : "Error" });
+      return undefined;
+    }
+    if (raw === undefined || raw === null) return undefined;
+    const s = parseSnapshot(raw);
+    if (!s) log({ event: "room_cache_error", code: "invalid" });
+    return s;
+  }
+
+  async function getPersisted(p: RoomPersistence, id: string | undefined, t: number): Promise<{ id: string; app: App; created: boolean }> {
+    if (!id || !ROOM_ID.test(id)) return fresh(t);
+    const cached = await readCache(p, id);
+    // Another request may have changed the map while the cache answered; settle on what is there now.
+    for (let tries = 0; tries < 3; tries++) {
+      const known = map.get(id);
+      if (known) {
+        let app: App | undefined;
+        try {
+          app = await known.app;
+        } catch {
+          app = undefined;
+        }
+        if (map.get(id) !== known) continue;
+        const rev = app ? p.rev(app) : undefined;
+        if (app && (!cached || (rev !== undefined && rev >= cached.rev))) {
+          map.delete(id);
+          map.set(id, known);
+          known.last = t;
+          // The cache lost the room (evicted, expired, failing): the next commit puts it back.
+          if (!cached) known.written = -1;
+          return { id, app, created: false };
+        }
+      }
+      if (!cached) break;
+      if (known) drop(id);
+      const entry: Entry = { app: p.restore(cached), last: t, written: cached.rev };
+      map.set(id, entry);
+      track(id, entry);
+      capMap();
+      try {
+        return { id, app: await entry.app, created: false };
+      } catch {
+        log({ event: "room_cache_error", code: "restore" });
+        break;
+      }
+    }
+    return fresh(t);
+  }
 
   return {
     async get(id) {
       const t = now();
       sweep(t);
+      if (persist) return getPersisted(persist, id, t);
       const known = id && ROOM_ID.test(id) ? map.get(id) : undefined;
       if (id && known) {
         map.delete(id);
-        map.set(id, { app: known.app, last: t });
+        map.set(id, { app: known.app, last: t, written: known.written });
         return { id, app: await known.app, created: false };
       }
-      let fresh = newId();
-      while (map.has(fresh)) fresh = newId();
-      const entry: Entry = { app: o.create(), last: t };
-      map.set(fresh, entry);
-      // A room that failed to start must not stay in the map.
-      entry.app.catch(() => {
-        if (map.get(fresh) === entry) map.delete(fresh);
+      return fresh(t);
+    },
+    commit(id, app) {
+      const p = persist;
+      if (!p) return Promise.resolve();
+      const run = async () => {
+        const e = map.get(id);
+        // The room was dropped or replaced by a newer snapshot: this app's changes are no longer the room.
+        if (!e || resolved.get(e) !== app) return;
+        const rev = p.rev(app);
+        if (rev === undefined || rev <= e.written) return;
+        try {
+          const snap = p.snapshot(app);
+          if (!snap) return;
+          await p.cache.set(roomKey(id), snap, { ttl: ROOM_CACHE_TTL_S });
+          if (map.get(id) === e && snap.rev > e.written) e.written = snap.rev;
+        } catch (err) {
+          log({ event: "room_cache_error", code: "set", status: err instanceof Error ? err.name : "Error" });
+        }
+      };
+      const prev = chains.get(id) ?? Promise.resolve();
+      const next = prev.then(run, run);
+      chains.set(id, next);
+      next.then(() => {
+        if (chains.get(id) === next) chains.delete(id);
       });
-      while (map.size > cap) {
-        const oldest = map.keys().next().value as string;
-        drop(oldest);
-      }
-      return { id: fresh, app: await entry.app, created: true };
+      return next;
     },
     peek(id) {
       if (!id || !ROOM_ID.test(id)) return undefined;
@@ -114,6 +234,8 @@ export interface SandboxDeps {
   cap?: number;
   idleMs?: number;
   newId?: () => string;
+  /** Where rooms are shared between instances. Defaults to none: rooms live only in this instance's memory. */
+  cache?: RoomCache;
 }
 
 export interface Sandbox {
@@ -121,6 +243,8 @@ export interface Sandbox {
   quota: Quota;
   /** One app outside the rooms, for `/api/health` from a visitor with no room. Never handed a mutating request. */
   lobby(): Promise<App>;
+  /** The snapshot the shared cache would hold for a room's app, or `undefined` when it has no memory backend. */
+  snapshotOf(app: App): RoomSnapshot | undefined;
 }
 
 export function createSandbox(deps: SandboxDeps): Sandbox {
@@ -139,13 +263,31 @@ export function createSandbox(deps: SandboxDeps): Sandbox {
     }
     return provider;
   };
-  const create = async (): Promise<App> =>
-    createApp({ config, base, provider: await sharedProvider(), quota, ...(deps.observer ? { observer: deps.observer } : {}), ...(deps.backend ? { backend: deps.backend() } : {}) });
-  const rooms = createRooms({ create, ...(deps.cap !== undefined ? { cap: deps.cap } : {}), ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}), now: deps.now ?? (() => base.now()), ...(deps.newId ? { newId: deps.newId } : {}) });
+  // The memory backend behind each room, for its rev and its snapshot.
+  const backends = new WeakMap<App, MemoryBackend>();
+  const build = async (backend: Backend, epoch?: string): Promise<App> => {
+    const app = await createApp({ config, base, provider: await sharedProvider(), quota, backend, ...(deps.observer ? { observer: deps.observer } : {}), ...(epoch !== undefined ? { epoch } : {}) });
+    if (backend instanceof MemoryBackend) backends.set(app, backend);
+    return app;
+  };
+  const create = (): Promise<App> => build(deps.backend ? deps.backend() : new MemoryBackend());
+  const persist: RoomPersistence = {
+    cache: deps.cache ?? noRoomCache,
+    rev: (app) => backends.get(app)?.rev,
+    snapshot(app) {
+      const b = backends.get(app);
+      if (!b) return undefined;
+      return { v: 1, rev: b.rev, epoch: app.epoch, clockOffsetMs: app.store.meta.get<number>("clockOffset") ?? 0, collections: b.dump() };
+    },
+    // The dump already holds the seeded flag, so the store loads it as it is and never reseeds.
+    restore: (s) => build(MemoryBackend.fromDump(s.collections, s.rev), s.epoch),
+  };
+  const rooms = createRooms({ create, persist, ...(deps.cap !== undefined ? { cap: deps.cap } : {}), ...(deps.idleMs !== undefined ? { idleMs: deps.idleMs } : {}), now: deps.now ?? (() => base.now()), ...(deps.newId ? { newId: deps.newId } : {}) });
   let lobby: Promise<App> | undefined;
   return {
     rooms,
     quota,
+    snapshotOf: (app) => persist.snapshot(app),
     lobby() {
       if (!lobby) {
         const p = create();
@@ -187,7 +329,7 @@ export function roomCookie(id: string, req: Request): string {
 /** Where a request's app comes from: the visitor's room in sandbox mode, the one app in local mode. */
 export interface AppSource {
   /** With `create: false`, a visitor without a room is answered by a shared app and gets no room or cookie. */
-  resolve(req: Request, opts: { create: boolean }): Promise<{ app: App; setCookie?: string }>;
+  resolve(req: Request, opts: { create: boolean }): Promise<{ app: App; setCookie?: string; done?: () => Promise<void> }>;
 }
 
 export function roomSource(sandbox: Sandbox): AppSource {
@@ -196,7 +338,7 @@ export function roomSource(sandbox: Sandbox): AppSource {
       const id = readCookie(req, ROOM_COOKIE);
       if (!create) return { app: await (sandbox.rooms.peek(id) ?? sandbox.lobby()) };
       const room = await sandbox.rooms.get(id);
-      return { app: room.app, ...(room.created ? { setCookie: roomCookie(room.id, req) } : {}) };
+      return { app: room.app, done: () => sandbox.rooms.commit(room.id, room.app), ...(room.created ? { setCookie: roomCookie(room.id, req) } : {}) };
     },
   };
 }
@@ -212,7 +354,7 @@ export function getSource(): AppSource {
   const g = globalThis as unknown as Record<string, AppSource | undefined>;
   if (!g[KEY]) {
     const config = loadConfig();
-    g[KEY] = config.mode === "sandbox" ? roomSource(createSandbox({ config })) : singleSource(getApp);
+    g[KEY] = config.mode === "sandbox" ? roomSource(createSandbox({ config, cache: roomCacheFromEnv() })) : singleSource(getApp);
   }
   return g[KEY] as AppSource;
 }
