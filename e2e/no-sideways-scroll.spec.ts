@@ -13,6 +13,11 @@ async function expectNoSideways(page: Page, label: string) {
 }
 
 test("no page scrolls sideways at 390×844", async ({ page }) => {
+  // Each visitor has a private exchange, so ring one call here: The Ledger then has a real table to check.
+  await page.goto("/calls");
+  await page.getByTestId("attack-1").click();
+  await expect(page.getByTestId("call-card")).toHaveCount(1);
+
   await page.goto("/lines");
   const view = page.getByRole("group", { name: "Board view" });
   await expect(page.getByTestId("board-face")).toBeVisible();
@@ -24,6 +29,7 @@ test("no page scrolls sideways at 390×844", async ({ page }) => {
   for (const route of ROUTES) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
+    if (route === "/audit") await expect(page.locator("table")).toBeVisible();
     await expectNoSideways(page, route);
   }
 });

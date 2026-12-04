@@ -56,3 +56,6 @@ request ──► dispatch (server/api/router.ts)
 - Rooms live in one server instance's memory. On a serverless host a request that lands on another instance finds no room and gets a fresh one (before this spec it got that instance's shared store).
 - Before the first cookie exists, parallel requests would each open a room. `SeanceProvider` therefore starts the model poll only after the first state answer (which carries the cookie), and every page poll already waits for state. A first visit to any of the eight pages opens exactly one room (measured in the browser).
 - An API client that does not keep cookies (a familiar, an MCP client) gets a fresh room per request in sandbox mode.
+
+## The no-sideways e2e
+- `e2e/no-sideways-scroll.spec.ts` used to get a real Ledger table only because `attack-path.spec.ts` ran earlier on the same shared store. With rooms its context starts empty, so it now rings attack step 1 first and asserts the `/audit` table is visible before measuring. It passes on its own as well as in the full run.
