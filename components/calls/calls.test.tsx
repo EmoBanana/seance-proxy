@@ -215,10 +215,13 @@ describe("Composer", () => {
     expect(screen.queryByText(/Calling as|Post as/)).not.toBeInTheDocument();
   });
 
-  it("Ask as defaults to the first person when the viewer is a team, and follows a person added to the data", () => {
-    const { unmount } = render(<Composer api={{ placeCall: vi.fn(), questions } as never} jacks={JACKS} viewer="@finops" onResults={() => {}} />);
+  it("Ask as defaults to the first person with a line when the viewer is a team, and follows a person added to the data", () => {
+    let r = render(<Composer api={{ placeCall: vi.fn(), questions } as never} jacks={JACKS} viewer="@finops" lines={[line({ from: "@ana", to: "@finops" })]} onResults={() => {}} />);
+    expect(screen.getByLabelText("Ask as")).toHaveValue("@ana");
+    r.unmount();
+    r = render(<Composer api={{ placeCall: vi.fn(), questions } as never} jacks={JACKS} viewer="@finops" onResults={() => {}} />);
     expect(screen.getByLabelText("Ask as")).toHaveValue("@wenn");
-    unmount();
+    r.unmount();
     render(<Composer api={{ placeCall: vi.fn(), questions } as never} jacks={[...JACKS, { id: "@zed", name: "Zed", kind: "person", answeredBy: "none", tags: [] }]} viewer="@zed" onResults={() => {}} />);
     expect(screen.getByLabelText("Ask as")).toHaveValue("@zed");
   });

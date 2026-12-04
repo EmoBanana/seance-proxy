@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { ApiError, type Api, type QuestionTemplate } from "@/lib/api";
 import { candidates, complete, suggest, tokenAt } from "@/lib/mentions";
-import type { CallResult, Jack } from "@/lib/types";
+import type { CallResult, Jack, LineView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const newSourceRef = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -21,6 +21,8 @@ export interface ComposerProps {
   jacks: readonly Jack[];
   /** The viewer in effect: the default for "Ask as" when it is a person. */
   viewer?: string | undefined;
+  /** The lines on the board: otherwise "Ask as" starts on the first person who has one. */
+  lines?: readonly LineView[];
   /** Called with the results the server returned, as soon as it answers. */
   onResults(results: CallResult[]): void;
   /** The targets whose candle should flicker while a question is waiting. */
@@ -30,10 +32,31 @@ export interface ComposerProps {
 /** At most three templates are offered under the box. */
 export const MAX_TEMPLATES = 3;
 
-export function Composer({ api, jacks, viewer, onResults, onWaiting }: ComposerProps) {
+/** "Ask as" starts on the viewer when the viewer is a person, else on the first person who has a line, else on the first person. */
+export function askAsDefault(people: readonly Jack[], viewer: string | undefined, lines: readonly LineView[] = []): string {
+  return people.find((j) => j.id === viewer)?.id ?? people.find((j) => lines.some((l) => l.from === j.id))?.id ?? people[0]?.id ?? "";
+}
+
+const NARROW = "(max-width: 479px)";
+/** True under 480px wide, kept in step with the window. */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(NARROW);
+    const read = () => setNarrow(mq.matches);
+    read();
+    mq.addEventListener?.("change", read);
+    return () => mq.removeEventListener?.("change", read);
+  }, []);
+  return narrow;
+}
+
+export function Composer({ api, jacks, viewer, lines, onResults, onWaiting }: ComposerProps) {
   const people = useMemo(() => jacks.filter((j) => j.kind === "person"), [jacks]);
   const [chosen, setChosen] = useState<string>();
-  const fallback = people.find((j) => j.id === viewer)?.id ?? people[0]?.id ?? "";
+  const narrow = useNarrow();
+  const fallback = askAsDefault(people, viewer, lines);
   const postAs = people.some((j) => j.id === chosen) ? (chosen as string) : fallback;
   useEffect(() => setChosen(undefined), [viewer]);
   const [templates, setTemplates] = useState<{ jack: string; questions: QuestionTemplate[] }>();
@@ -126,7 +149,7 @@ export function Composer({ api, jacks, viewer, onResults, onWaiting }: ComposerP
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <Label htmlFor="ask-as">Ask as</Label>
-          <Select id="ask-as" className="h-9 w-32" value={postAs} onChange={(e) => setChosen(e.target.value)}>
+          <Select id="ask-as" wrapClassName="w-32" value={postAs} onChange={(e) => setChosen(e.target.value)}>
             {people.map((j) => (
               <option key={j.id} value={j.id}>
                 {j.name}
@@ -140,7 +163,7 @@ export function Composer({ api, jacks, viewer, onResults, onWaiting }: ComposerP
             id="question"
             ref={inputRef}
             value={text}
-            placeholder="Tag someone with @, for example @finops is it approved?"
+            placeholder={narrow ? "Tag someone with @…" : "Tag someone with @, for example @finops is it approved?"}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={options.length > 0}

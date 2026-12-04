@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { SecretCard } from "@/components/secrets/secret-card";
+import { Button } from "@/components/ui/button";
 import { friendly } from "@/lib/errors";
 import { nameOf, plural } from "@/lib/format";
 import { useSeance } from "@/lib/seance-context";
@@ -17,13 +18,25 @@ export default function SecretsPage() {
   const owners = useMemo(() => [...new Set((list ?? []).map((x) => x.owner))], [list]);
   const vault = picked && owners.includes(picked) ? picked : owners[0];
   const shown = (list ?? []).filter((x) => x.owner === vault);
+  // With nothing to show: offer the first team whose vault holds secrets (from the settings), else the first vault team.
+  const empty = list?.length === 0;
+  const settings = usePoll((sig) => s.api.settings(sig), { key: `secrets-owners:${s.viewer ?? ""}`, everyMs: 60_000, enabled: !!st && empty });
+  const teams = (st?.jacks ?? []).filter((j) => j.kind === "team" && j.id !== s.viewer);
+  const holder = teams.find((j) => settings.data?.vaults.some((v) => v.jack === j.id && (v.counts?.secrets ?? 0) > 0)) ?? (settings.data ? undefined : teams.find((j) => j.answeredBy === "vault"));
   return (
     <>
       <PageHeader eyebrow="The Vault · secrets" title="What the dead keep" intro="Each box shows what callers could have worked out, and the floor it never passes." />
       {!list ? (
         <p className="m-0 text-[13px] text-body">{secrets.error ? "The switchboard is unreachable." : "Checking the vault…"}</p>
       ) : list.length === 0 ? (
-        <p className="m-0 text-[13px] text-body">Nothing to show: you don't own any secrets. Switch Viewing as to a team owner such as FinOps.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="m-0 text-[13px] text-body">You don't own any secrets.</p>
+          {holder && (
+            <Button variant="secondary" size="sm" onClick={() => s.setViewer(holder.id)}>
+              View as {holder.name}
+            </Button>
+          )}
+        </div>
       ) : (
         <>
           {owners.length > 1 && (

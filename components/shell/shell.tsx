@@ -19,7 +19,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <aside className="w-full min-w-0 max-w-full shrink-0 max-[819px]:overflow-x-hidden border-b border-line bg-nav min-[820px]:w-[200px] min-[820px]:border-b-0 min-[820px]:border-r">
           <SideMenu s={s} pathname={pathname} />
         </aside>
-        <main id="main" className="min-w-0 flex-1 px-[clamp(16px,2.5vw,32px)] pb-12 pt-5">
+        <main id="main" className="min-w-0 flex-1 px-[clamp(16px,2.5vw,32px)] pb-16 pt-8">
           <div className="mx-auto flex max-w-[1280px] flex-col gap-3.5">
             {s.unreachable && (
               <div role="status" data-testid="unreachable" className="rounded-xl border border-amber/60 bg-amber-soft px-4 py-1.5 text-[13px] text-amber">

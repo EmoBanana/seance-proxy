@@ -11,7 +11,7 @@ import { Wordmark } from "./wordmark";
 export function SideMenu({ s, pathname }: { s: Pick<Seance, "mode" | "state" | "viewer" | "setViewer">; pathname: string }) {
   const onPlug = pathname === "/agents/new";
   return (
-    <div className="flex flex-col gap-3.5 px-3 pb-3.5 pt-3 max-[819px]:gap-3 min-[820px]:sticky min-[820px]:top-0 min-[820px]:h-screen min-[820px]:overflow-y-auto min-[820px]:pt-[18px]">
+    <div className="flex flex-col gap-3.5 px-3 pb-4 pt-[22px] max-[819px]:gap-3 max-[819px]:px-4 max-[819px]:pt-4 min-[820px]:sticky min-[820px]:top-0 min-[820px]:h-screen min-[820px]:overflow-y-auto">
       <div className="flex items-center justify-between gap-3 min-[820px]:contents">
       <Wordmark />
       <Link

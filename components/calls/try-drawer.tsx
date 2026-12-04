@@ -47,7 +47,7 @@ export function TryDrawer({ api, jacks, lines, viewer, mode, slackOnline, feed, 
       </h2>
       <div id={`${id}-body`} hidden={!open}>
         <div className="flex flex-col gap-3 px-3.5 pb-3.5">
-          <Composer api={api} jacks={jacks} viewer={viewer} onResults={onResults} />
+          <Composer api={api} jacks={jacks} viewer={viewer} lines={lines} onResults={onResults} />
           <GuidedDemo api={api} jacks={jacks} lines={lines} feed={feed} onResults={onResults} />
         </div>
       </div>

@@ -2,7 +2,8 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Download, FolderOpen, Plus, X } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { SAMPLE_KEYS, SAMPLE_LABEL, SEALED_SAMPLE, asHandle, bare, buildLines, buildPeopleEntry, buildPolicy, buildSealedEntry, emptyState, fromPolicy, fromSample, isClean, repliesOf, shownIssues, slug, validateState, type Access, type BuilderState, type SampleKey } from "@/lib/builder";
+import { Select } from "@/components/ui/input";
+import { SAMPLE_KEYS, SAMPLE_LABEL, SEALED_SAMPLE, asHandle, bare, buildLines, buildPeopleEntry, buildPolicy, buildSealedEntry, CALLER_STEP, emptyState, fromPolicy, fromSample, isClean, repliesOf, shownIssues, slug, validateState, type Access, type BuilderState, type SampleKey } from "@/lib/builder";
 import { useSeance } from "@/lib/seance-context";
 import { usePoll } from "@/lib/use-poll";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export function Builder() {
   const [s, setS] = useState<BuilderState>(emptyState());
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<ReadonlySet<number>>(new Set());
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string }>();
   const [fileName, setFileName] = useState("");
   const [sealText, setSealText] = useState("");
@@ -37,7 +38,9 @@ export function Builder() {
   const clean = isClean(issues);
   const shown = shownIssues(issues, touched, submitted);
   const touch = (k: string) => setTouched((t) => (t.has(k) ? t : new Set(t).add(k)));
-  const next = () => (setSubmitted(true), setStep(step + 1));
+  /** Next and Download mark only the step on screen; the step Next moves to starts calm. */
+  const submit = () => setSubmitted((cur) => (cur.has(step) ? cur : new Set(cur).add(step)));
+  const next = () => (submit(), setStep(step + 1));
   const houseCount = settings.data?.sealed.everyone.length;
 
   const setHandle = (raw: string) =>
@@ -62,6 +65,8 @@ export function Builder() {
     }
   };
   const download = () => {
+    submit();
+    if (!clean) return;
     const url = URL.createObjectURL(new Blob([json(buildPolicy(s))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
@@ -239,12 +244,12 @@ export function Builder() {
                             <input className={FIELD} value={x.label} onChange={(e) => setSecret(i, { label: e.target.value })} />
                           </Field>
                           <Field label="File (code only)">
-                            <select className={FIELD} value={x.file} onChange={(e) => setSecret(i, { file: e.target.value })}>
+                            <Select value={x.file} onChange={(e) => setSecret(i, { file: e.target.value })}>
                               {!codeFiles.some((f) => f.name === x.file) && <option value={x.file}>{x.file}</option>}
                               {codeFiles.map((f) => (
                                 <option key={f.name}>{f.name}</option>
                               ))}
-                            </select>
+                            </Select>
                           </Field>
                           <Field label="Column">
                             <input className={TYPED} value={x.column} onChange={(e) => setSecret(i, { column: e.target.value })} />
@@ -441,6 +446,7 @@ export function Builder() {
                   disabled={!draft.caller.trim()}
                   onClick={() => {
                     set({ callers: [...s.callers, { caller: asHandle(draft.caller), answers: draft.answers, bits: draft.bits, askFirst: draft.askFirst }] });
+                    touch(`step:${CALLER_STEP}`);
                     setDraft({ caller: "", answers: draft.answers, bits: draft.bits, askFirst: false });
                   }}
                 >

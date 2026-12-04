@@ -42,6 +42,13 @@ export function callerSub(lines: readonly LineView[]): string {
   return parts.join(" · ") || "no lines";
 }
 
+/** The engraved corner labels need a face at least this wide, the ghost text a little more; narrower, they would sit on the nameplates. */
+export const LABELS_MIN = 760;
+export const GHOST_MIN = 860;
+/** Before the first measure (server render, tests without layout) the face counts as wide. */
+export const showLabels = (faceWidth: number | undefined): boolean => faceWidth === undefined || faceWidth >= LABELS_MIN;
+export const showGhost = (faceWidth: number | undefined): boolean => faceWidth === undefined || faceWidth >= GHOST_MIN;
+
 /** The rendered width of the board face, re-measured on resize (undefined until the first measure, e.g. in tests without layout). */
 export function useFaceWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -79,12 +86,18 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
           <Screws />
           <svg aria-hidden="true" width="150" height="150" viewBox="0 0 150 150" className="pointer-events-none absolute left-0 top-0 fill-none" stroke="rgba(237,227,204,.2)" strokeWidth="1"><path d={WEB} /></svg>
           <svg aria-hidden="true" width="120" height="120" viewBox="0 0 150 150" className="pointer-events-none absolute right-0 top-0 -scale-x-100 fill-none" stroke="rgba(237,227,204,.2)" strokeWidth="1.2"><path d={WEB} /></svg>
-          <span className="absolute left-[3.5%] top-[3.2%] font-engraved text-[11px] font-bold tracking-[0.22em] text-muted">Agents · they answer</span>
-          <span className="absolute bottom-[3.2%] left-[3.5%] font-engraved text-[11px] font-bold tracking-[0.22em] text-muted">Callers · they ask</span>
-          <span className="absolute bottom-[3.2%] right-[3.5%] font-engraved text-[11px] font-bold tracking-[0.22em] text-faint">Spirit telephone · est. 1920</span>
+          {showLabels(faceWidth) && (
+          <>
+          <span className="absolute left-[3.5%] top-[3.2%] font-engraved text-[11px] font-bold leading-none tracking-[0.22em] text-muted">Agents · they answer</span>
+          <span className="absolute bottom-[3.2%] left-[3.5%] font-engraved text-[11px] font-bold leading-none tracking-[0.22em] text-muted">Callers · they ask</span>
+          <span className="absolute bottom-[3.2%] right-[3.5%] font-engraved text-[11px] font-bold leading-none tracking-[0.22em] text-faint">Spirit telephone · est. 1920</span>
+          </>
+          )}
+          {showGhost(faceWidth) && (
           <span aria-hidden="true" style={at(905, 229)} className="sp-flicker-slow absolute -translate-x-1/2 -translate-y-1/2 -rotate-[5deg] whitespace-nowrap text-center font-typewriter text-[11px] leading-normal text-ecto/60 [text-shadow:0_0_12px_rgba(139,255,203,.5)]">
             No operator on duty.<br />The board runs itself.
           </span>
+          )}
 
           <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
             {layout.trunks.map((t) => (
