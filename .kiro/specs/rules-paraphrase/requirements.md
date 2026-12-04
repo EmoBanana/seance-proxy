@@ -30,6 +30,7 @@ Out of bounds: `core/`, the templates, the vault data, the model prompts, the gu
 
 1. Vendors: "is <vendor> approved", "is <vendor> on the approved vendor list" and "can we use <vendor>" SHALL be read as the vendor lookup. A trailing "Analytics", "Ltd" or "Inc" SHALL be kept as written.
 2. Budget category: a category SHALL match by its singular or plural form and by the words around it ("tools", "tooling", "the tools budget"). Only the template's choices can come back.
+3. Documents: the rule-based document reader (`answerDocumentsWithRules`) SHALL read the region after `normalise`, like the parser, so "are we compliant in Europe?" answers from the EU section of regions.md and "is our Asia Pacific environment compliant?" from the APAC section. A region with no section stays NEEDS_REVIEW with no evidence. The pen-test path has no region and is unchanged.
 
 ## R3. Refusals don't move
 
@@ -40,7 +41,7 @@ Out of bounds: `core/`, the templates, the vault data, the model prompts, the gu
 
 1. `server/__tests__/rules-paraphrase.test.ts`: a table-driven suite with at least 30 rows, using the real vault templates through the same `ParseContext` the exchange builds (`offeredTemplates` on the seeded line, `hasDocuments` from the vault). Each row names the expected `questionId` and `params`. It covers:
    1. every row of the R1 table, each in a realistic question;
-   2. the vendor and category forms of R2;
+   2. the vendor and category forms of R2, and the document region rows of R2.3;
    3. every refusal of R3, giving `questionId: NONE`;
    4. uptimes and regions the template doesn't offer, giving `missing`.
 2. The five guided-demo steps and the four More-to-try chips SHALL parse exactly as before. The attack-path e2e SHALL pass unchanged.

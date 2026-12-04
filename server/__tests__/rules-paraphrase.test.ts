@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ATTACK_CHIPS, OTHER_CHIPS } from "../../lib/attack-chips";
 import { offeredTemplates } from "../agents/parse";
-import { normalise, parseWithRules } from "../agents/rules";
+import { answerDocumentsWithRules, normalise, parseWithRules } from "../agents/rules";
 import type { ParseContext, Params } from "../agents/types";
 import { loadVault, type VaultHandle } from "../vault/policy";
 
@@ -23,10 +23,13 @@ const seedLines = JSON.parse(readFileSync(path.join(root, "data/lines.json"), "u
 
 type LineId = "line-ben-finops" | "line-ana-finops" | "line-ana-devops" | "line-ana-secops";
 const contexts = {} as Record<LineId, ParseContext>;
+const vaults = {} as Record<LineId, VaultHandle>;
+const allowedOn = (id: LineId) => seedLines.find((l) => l.id === id)!.allowedAnswers;
 beforeAll(async () => {
   for (const id of ["line-ben-finops", "line-ana-finops", "line-ana-devops", "line-ana-secops"] as const) {
     const line = seedLines.find((l) => l.id === id)!;
     const vault: VaultHandle = await loadVault(path.join(root, "vaults", line.to.slice(1)));
+    vaults[id] = vault;
     const policy = vault.status.state === "ok" ? vault.status.policy : undefined;
     contexts[id] = { topics: line.topics, offered: offeredTemplates(policy, line), hasDocuments: !!vault.files && vault.files.modelFiles().length > 0 };
   }
@@ -301,6 +304,35 @@ describe("parseWithRules: no looser about what it refuses (properties)", () => {
         if (t.kind === "quote") expect(Number.isSafeInteger(r.params.users)).toBe(true);
       }
     }));
+  });
+});
+
+/**
+ * The rule-based document reader reads the region after `normalise` too: a question in a region's other name gets that
+ * region's section of regions.md, with its evidence. Asked on Ana's SecOps line, as the exchange asks it.
+ */
+const DOCUMENT_ROWS: { text: string; value: string; locator?: RegExp }[] = [
+  { text: "@secops are we compliant in Europe?", value: "COMPLIANT", locator: /\bEU\b/ },
+  { text: "@secops is our Asia Pacific environment compliant?", value: "NOT_COMPLIANT", locator: /\bAPAC\b/ },
+  { text: "@secops is the United States environment compliant?", value: "NEEDS_REVIEW", locator: /\bUS\b/ },
+  { text: "@secops is our EU environment compliant?", value: "COMPLIANT", locator: /\bEU\b/ },
+  // No section for it: NEEDS_REVIEW with no evidence, never another region's answer.
+  { text: "@secops are we compliant in South America?", value: "NEEDS_REVIEW" },
+  // The pen-test path has no region and is unchanged.
+  { text: "@secops was there a pen test in the last 90 days?", value: "COMPLIANT", locator: /./ },
+];
+
+describe("answerDocumentsWithRules: region paraphrases (spec 19)", () => {
+  const now = Date.UTC(2026, 11, 2);
+  it.each(DOCUMENT_ROWS.map((r) => [r.text, r] as const))("%s", async (_, row) => {
+    expect(parseWithRules(row.text, contexts["line-ana-secops"]).questionId).toBe("DOCUMENTS");
+    const r = await answerDocumentsWithRules(row.text, allowedOn("line-ana-secops"), vaults["line-ana-secops"].files!, now);
+    expect(r?.value).toBe(row.value);
+    if (row.locator) {
+      expect(r?.evidence).toHaveLength(1);
+      expect(r?.evidence[0]?.locator).toMatch(row.locator);
+    } else expect(r?.evidence).toEqual([]);
+    expect(JSON.stringify(r)).not.toMatch(/encryption|retention|gap/i);
   });
 });
 
