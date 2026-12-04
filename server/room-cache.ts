@@ -14,6 +14,15 @@ export interface RoomCache {
 /** Seconds. Every write sets it again, so a room lives an hour after its last change, like the 60-minute idle rule. */
 export const ROOM_CACHE_TTL_S = 3600;
 export const roomKey = (id: string): string => `seance:room:${id}`;
+/** The snapshot's `rev` alone: a number, one read unit, read before the ~20 KB snapshot to see whether it changed. */
+export const roomRevKey = (id: string): string => `${roomKey(id)}:rev`;
+/** A poll on a room this instance checked this recently makes no cache call. Mutations always check. */
+export const ROOM_REV_CHECK_MS = 5000;
+
+/** The rev in `raw`, or `undefined` when it is not a non-negative safe integer. */
+export function parseRev(raw: unknown): number | undefined {
+  return typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0 ? raw : undefined;
+}
 
 /** What the cache holds for one room. No vault file contents and no secret values: the store never has them. */
 export interface RoomSnapshot {
@@ -56,6 +65,8 @@ export interface MemoryRoomCache extends RoomCache {
   /** The stored value for `key` as JSON text, as a remote cache would hold it. */
   raw(key: string): string | undefined;
   readonly reads: number;
+  /** Every `get`, in order: the key it asked for. */
+  readonly readKeys: string[];
 }
 
 /** One in-process map. Tests share one between two sandboxes to stand in for two instances. Values are copied through JSON. */
@@ -64,14 +75,17 @@ export function memoryRoomCache(o: { now?: () => number } = {}): MemoryRoomCache
   const map = new Map<string, { json: string; until: number }>();
   const writes: Array<{ key: string; ttl: number }> = [];
   let reads = 0;
+  const readKeys: string[] = [];
   return {
     writes,
+    readKeys,
     get reads() {
       return reads;
     },
     raw: (key) => map.get(key)?.json,
     async get(key) {
       reads++;
+      readKeys.push(key);
       const e = map.get(key);
       if (!e) return undefined;
       if (now() >= e.until) {
@@ -112,7 +126,7 @@ export function vercelRoomCache(): RoomCache {
     },
     async set(key, value, { ttl }) {
       // The entry's name shows in Vercel's dashboards and defaults to the key, which holds the room id (a credential).
-      await (await open()).set(key, value, { ttl, name: "seance:room" });
+      await (await open()).set(key, value, { ttl, name: key.endsWith(":rev") ? "seance:room:rev" : "seance:room" });
     },
   };
 }

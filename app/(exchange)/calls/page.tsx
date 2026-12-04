@@ -77,7 +77,7 @@ export default function CallsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every call, from Slack or the web, comes back as a slip with one stamp." />
+      <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every call, from Slack, the web or an MCP agent, comes back as a slip with one stamp." />
       {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} onFresh={onFresh} epoch={st.epoch} open={tryOpen} onOpenChange={setTryOpen} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">

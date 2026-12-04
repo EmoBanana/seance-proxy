@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The page pattern (eyebrow = "spooky name · plain name", one sentence of at most 16 words, one main panel, at most one side panel)
+// The page pattern (eyebrow = "spooky name · plain name", one sentence of at most 16 words (The Line's is 18, spec 18), one main panel, at most one side panel)
 // and the copy sweep (nothing names the stack or the environment) over every page, rendered against a fake API.
 import { screen, waitFor, within } from "@testing-library/react";
 import type { ComponentType } from "react";
@@ -50,9 +50,10 @@ function exchange(mode: "sandbox" | "local" = "sandbox", viewer = "@finops"): Ba
   return b;
 }
 
-const PAGES: { eyebrow: string; title: string; Page: ComponentType; ready: RegExp | string }[] = [
+const PAGES: { eyebrow: string; title: string; Page: ComponentType; ready: RegExp | string; maxWords?: number }[] = [
   { eyebrow: "Switchboard · who rings whom", title: "Number, please?", Page: LinesPage, ready: "Board No. 1" },
-  { eyebrow: "The Line · live calls", title: "Who's on the line?", Page: CallsPage, ready: "Slips off the wire" },
+  // Spec 18 names MCP in The Line's intro: "Every call, from Slack, the web or an MCP agent, ..." is 18 words.
+  { eyebrow: "The Line · live calls", title: "Who's on the line?", Page: CallsPage, ready: "Slips off the wire", maxWords: 18 },
   { eyebrow: "The Vault · secrets", title: "What the dead keep", Page: SecretsPage, ready: "Tools budget left (Q4)" },
   { eyebrow: "The Crypt · quarantine", title: "Lines that asked too much", Page: QuarantinePage, ready: "Here lies the line" },
   { eyebrow: "The Ledger · audit log", title: "Every word, written down", Page: AuditPage, ready: "Chain verified" },
@@ -75,7 +76,7 @@ const words = (t: string): number => t.trim().split(/\s+/).filter(Boolean).lengt
 beforeEach(() => window.localStorage.clear());
 
 describe("the page pattern", () => {
-  it.each(PAGES)("$eyebrow: spooky and plain eyebrow, spooky h1, at most one line of 16 words", async ({ eyebrow, title, Page, ready }) => {
+  it.each(PAGES)("$eyebrow: spooky and plain eyebrow, spooky h1, at most one line of 16 words", async ({ eyebrow, title, Page, ready, maxWords = 16 }) => {
     const b = exchange();
     window.localStorage.setItem("seance.viewer", "@finops");
     renderApp(<Page />, b);
@@ -86,7 +87,7 @@ describe("the page pattern", () => {
     const sentences = head.querySelectorAll("p");
     expect(sentences.length).toBeLessThanOrEqual(1);
     for (const p of sentences) {
-      expect(words(p.textContent ?? "")).toBeLessThanOrEqual(16);
+      expect(words(p.textContent ?? "")).toBeLessThanOrEqual(maxWords);
     }
     // "<spooky name> · <plain name>" everywhere except the builder
     expect(head.querySelector(".eyebrow")!.textContent!.includes(" · ")).toBe(eyebrow !== "Plug in an agent");
@@ -187,7 +188,7 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     renderApp(<CallsPage />, b);
     await screen.findByText("Slips off the wire");
     expect(screen.getByRole("button", { name: /Try it without Slack/ })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Every call, from Slack or the web, comes back as a slip with one stamp.")).toBeInTheDocument();
+    expect(screen.getByText("Every call, from Slack, the web or an MCP agent, comes back as a slip with one stamp.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Line meters" })).toBeInTheDocument();
     expect(screen.queryByText(/Owner receipts|Each reply spends bits/)).not.toBeInTheDocument();
     for (const m of screen.getAllByRole("meter")) expect(m).toHaveAttribute("aria-valuemax");
