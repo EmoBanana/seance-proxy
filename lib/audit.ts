@@ -42,7 +42,7 @@ const cell = (v: string | number | undefined): string => {
 
 export function toCsv(tickets: readonly TicketRow[], all: readonly TicketRow[], lineName: (id: string) => string | undefined): string {
   const prev = prevHashes(all);
-  const head = ["seq", "time", "decision", "line", "answer", "bits", "agent", "hash", "previous hash"];
-  const rows = tickets.map((t) => [t.seq, dateTime(t.at), t.decision === "CONNECT" ? "Connected" : t.decision, t.lineId ? (lineName(t.lineId) ?? t.lineId) : "", t.value ?? "", t.bits, t.agent ?? "", t.hash, prev.get(t.seq) ?? ""]);
+  const head = ["seq", "time", "via", "decision", "line", "answer", "bits", "agent", "hash", "previous hash"];
+  const rows = tickets.map((t) => [t.seq, dateTime(t.at), t.source ?? "", t.decision === "CONNECT" ? "Connected" : t.decision, t.lineId ? (lineName(t.lineId) ?? t.lineId) : "", t.value ?? "", t.bits, t.agent ?? "", t.hash, prev.get(t.seq) ?? ""]);
   return [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }

@@ -16,7 +16,7 @@ import type { Llm } from "./llm/types";
 import { findTargets, knownTargets, stripMentions } from "./mentions";
 import type { Store } from "./store";
 import { annotateTip } from "./ticket-extras";
-import type { AnswerInfo, CallResult, JurorVerdict, Person, QueuedCall, Routes } from "./types";
+import { CALL_SOURCES, type AnswerInfo, type CallResult, type JurorVerdict, type Person, type QueuedCall, type Routes } from "./types";
 import type { VaultRegistry } from "./vaults";
 
 export const FAMILIAR_TIMEOUT_MS = 3 * 60 * 1000;
@@ -33,7 +33,7 @@ export class ExchangeError extends Error {
 export const placeCallSchema = z.object({
   callerJack: z.string().regex(/^@[A-Za-z0-9_-]{1,40}$/),
   text: z.string().trim().min(1).max(2000),
-  source: z.enum(["slack", "web"]),
+  source: z.enum(CALL_SOURCES),
   sourceRef: z.string().min(1).max(200),
   ip: z.string().max(100).optional(),
 });

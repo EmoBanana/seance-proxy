@@ -1,4 +1,4 @@
-import { Flag, Globe, Hash } from "lucide-react";
+import { Bot, Flag, Globe, Hash, type LucideIcon } from "lucide-react";
 import { Arrow } from "@/components/arrowed";
 import { AnswerChip } from "@/components/answer-chip";
 import { DecisionChip } from "@/components/decision-chip";
@@ -6,7 +6,7 @@ import { ReasonBadge } from "@/components/reason-badge";
 import { Button } from "@/components/ui/button";
 import { REASON_HELP, isComputed, isRefusal, isSealed, isZeroBit } from "@/lib/decisions";
 import { clock, nameOf, trimBits } from "@/lib/format";
-import type { CallResult, Jack } from "@/lib/types";
+import type { CallResult, CallSource, Jack } from "@/lib/types";
 import { ComputedLock } from "./computed-lock";
 import { RefusalRoutes } from "./refusal-routes";
 import { SealedReply } from "./sealed-reply";
@@ -21,6 +21,13 @@ export function receipt(r: CallResult): string {
   return `${r.bits} bits spent${r.bitsLeft !== undefined ? ` · ${trimBits(r.bitsLeft)} left` : ""}`;
 }
 
+/** The tag, icon and icon name for where a call came from. The tag is set in small caps, so "via MCP" reads VIA MCP. */
+export const SOURCES: Record<CallSource, { tag: string; icon: LucideIcon; name: string }> = {
+  slack: { tag: "via Slack", icon: Hash, name: "Slack" },
+  web: { tag: "via the web", icon: Globe, name: "Web" },
+  mcp: { tag: "via MCP", icon: Bot, name: "MCP" },
+};
+
 export interface CallCardProps {
   result: CallResult;
   jacks: readonly Jack[] | undefined;
@@ -33,17 +40,18 @@ export interface CallCardProps {
 export function CallCard({ result: r, jacks, canDecide, onDecide }: CallCardProps) {
   const sealed = isSealed(r);
   const from = nameOf(jacks, r.from);
-  const SourceIcon = r.source === "slack" ? Hash : Globe;
+  const via = SOURCES[r.source] ?? SOURCES.web;
+  const SourceIcon = via.icon;
   const time = clock(r.createdAt).slice(0, 5);
   return (
     <article data-testid="call-card" data-id={r.id} data-decision={r.decision} data-status={r.status} {...(!sealed && r.value !== undefined ? { "data-value": r.value } : {})} className="slip flex flex-col gap-2.5 rounded-[4px] px-[18px] py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-dashed border-faint pb-2">
         <span className="flex items-center gap-2 font-engraved text-[13px] font-bold tracking-[0.18em] text-ink-brown">
-          <SourceIcon aria-label={r.source === "slack" ? "Slack" : "Web"} role="img" className="h-3.5 w-3.5" />
+          <SourceIcon aria-label={via.name} role="img" className="h-3.5 w-3.5" />
           Telegram ·{" "}
           <time dateTime={new Date(r.createdAt).toISOString()}>{time}</time>
           <span data-testid="source-tag" className="rounded-[3px] border border-ink-brown px-1.5 py-px text-[11px] font-bold tracking-[0.06em] text-ink-brown">
-            {r.source === "slack" ? "via Slack" : "via the web"}
+            {via.tag}
           </span>
         </span>
         <span className="font-engraved text-sm font-bold tracking-[0.08em] text-ink">

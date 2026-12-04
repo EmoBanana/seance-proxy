@@ -199,11 +199,11 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
 
   it("Live calls is the live log: source tags on slips, the drawer first, Ask as from the data", async () => {
     const b = exchange();
-    b.calls = [result({ id: "w", source: "web" }), result({ id: "sl", source: "slack", createdAt: 2 })];
+    b.calls = [result({ id: "w", source: "web" }), result({ id: "sl", source: "slack", createdAt: 2 }), result({ id: "m", source: "mcp", createdAt: 3 })];
     window.localStorage.setItem("seance.viewer", "@ana");
     renderApp(<CallsPage />, b);
     await screen.findByText("Slips off the wire");
-    expect((await screen.findAllByTestId("source-tag")).map((t) => t.textContent).sort()).toEqual(["via Slack", "via the web"]);
+    expect((await screen.findAllByTestId("source-tag")).map((t) => t.textContent).sort()).toEqual(["via MCP", "via Slack", "via the web"]);
     const drawer = screen.getByRole("button", { name: /Try it without Slack/ });
     expect(drawer.compareDocumentPosition(screen.getByText("Slips off the wire")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(screen.getByLabelText("Ask as")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Wenn", "Ana", "Ben"]);

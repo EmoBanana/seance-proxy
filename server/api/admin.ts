@@ -70,8 +70,10 @@ export function adminApi(app: App) {
         verified: verifyChain(chain),
         total: chain.length,
         tickets: slice.map((t) => {
-          const lineId = (t.payload as { lineId?: unknown } | null)?.lineId;
-          return { ...ticketForViewer(t, who, s), hash: t.hash, ...(typeof lineId === "string" ? { lineId } : {}), ...extrasOf(t.payload) };
+          const { lineId, callId } = (t.payload ?? {}) as { lineId?: unknown; callId?: unknown };
+          // Which channel placed the call (slack, web or mcp). Only the channel, from the call the ticket names.
+          const source = typeof callId === "string" ? app.store.results.get(callId)?.source : undefined;
+          return { ...ticketForViewer(t, who, s), hash: t.hash, ...(typeof lineId === "string" ? { lineId } : {}), ...(source ? { source } : {}), ...extrasOf(t.payload) };
         }),
       });
     }),

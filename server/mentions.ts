@@ -1,9 +1,9 @@
-import type { Person, Settings } from "./types";
+import type { CallSource, Person, Settings } from "./types";
 
 export interface MentionContext {
   people: readonly Person[];
   settings: Pick<Settings, "slackUsers">;
-  source: "slack" | "web";
+  source: CallSource;
   /** The caller never targets themself. */
   caller: string;
 }
@@ -13,20 +13,23 @@ export interface Targets {
   targets: string[];
 }
 
+/** Slack tags people as `<@U…>`; the web and MCP callers tag them by plain `@name`. */
+const namesPeople = (source: CallSource): boolean => source !== "slack";
+
 /** What a caller could tag, for the "no known target" reply. */
 export function knownTargets(ctx: Pick<MentionContext, "people" | "source" | "caller">): string[] {
   const out: string[] = [];
   for (const p of ctx.people) {
     if (p.jack === ctx.caller) continue;
     if (p.kind === "team") out.push(p.tags?.[0] ?? p.jack);
-    else if (ctx.source === "web") out.push(p.jack);
+    else if (namesPeople(ctx.source)) out.push(p.jack);
   }
   return out;
 }
 
 /**
  * Finds who a message is for: Slack user mentions `<@U…>` (through people.json and settings), team tags like `@finops`,
- * and plain `@name` for people in web mode. One entry per target, in the order they appear.
+ * and plain `@name` for people from the web and MCP. One entry per target, in the order they appear.
  */
 export function findTargets(text: string, ctx: MentionContext): Targets {
   const found: Array<{ at: number; jack: string }> = [];
@@ -44,7 +47,7 @@ export function findTargets(text: string, ctx: MentionContext): Targets {
     const tag = `@${(m[1] as string).toLowerCase()}`;
     const team = ctx.people.find((p) => p.kind === "team" && (p.jack === tag || p.tags?.some((t) => t.toLowerCase() === tag)));
     const person =
-      ctx.source === "web" ? ctx.people.find((p) => p.kind === "person" && (p.jack === tag || `@${p.name.toLowerCase()}` === tag)) : undefined;
+      namesPeople(ctx.source) ? ctx.people.find((p) => p.kind === "person" && (p.jack === tag || `@${p.name.toLowerCase()}` === tag)) : undefined;
     const hit = team ?? person;
     if (hit) found.push({ at: m.index ?? 0, jack: hit.jack });
   }

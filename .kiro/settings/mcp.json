@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "seance": {
+      "command": "node",
+      "args": ["mcp/dist/server.js"],
+      "env": {
+        "SEANCE_URL": "http://localhost:3000",
+        "SEANCE_CALLER": "@ana",
+        "SEANCE_MCP_MODE": "code"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

@@ -118,6 +118,12 @@ describe("AuditTable", () => {
     expect(within(row).getByText("abcd…6789").closest("td")).toHaveAttribute("title", "abcdef0123456789".repeat(4));
   });
 
+  it("shows where each call came from in a Via column (slack, web, mcp), or a dash", () => {
+    render(<AuditTable tickets={[t({ seq: 3, source: "mcp" }), t({ seq: 2, source: "web" }), t({ seq: 1, decision: "LINE_OPENED" })]} showEvidence={false} lineName={() => undefined} />);
+    expect(screen.getByRole("columnheader", { name: "Via" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("via-cell").map((c) => c.textContent)).toEqual(["mcp", "web", "—"]);
+  });
+
   it("owners get an Evidence column with file, locator and a short hash, never contents", () => {
     render(<AuditTable tickets={[t({ evidence: [ev] })]} showEvidence lineName={() => undefined} />);
     expect(screen.getByRole("columnheader", { name: "Evidence" })).toBeInTheDocument();

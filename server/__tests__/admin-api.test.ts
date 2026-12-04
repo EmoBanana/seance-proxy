@@ -33,6 +33,18 @@ describe("audit", () => {
     expect(r.tickets.at(-1).evidence[0]).toMatchObject({ file: "regions.md" });
     expect((await body(await adminApi(app).audit(req("GET", "/api/audit?limit=0", { viewer: "admin" })))).status).toBe(400);
   });
+  it("accepts calls from MCP and shows each ticket's source", async () => {
+    const app = await makeApp();
+    const placed = await body(await callsApi(app).post(req("POST", "/api/calls", { viewer: "@ana", body: { callerJack: "@ana", text: "@secops is our EU environment compliant?", source: "mcp", sourceRef: "mcp:1", wait: true } })));
+    expect(placed.results[0]).toMatchObject({ source: "mcp", decision: "DELIVERED", value: "COMPLIANT" });
+    await callsApi(app).post(req("POST", "/api/calls", { viewer: "@ana", body: { callerJack: "@ana", text: "@secops is it fine?", source: "web", sourceRef: "w1", wait: true } }));
+    const r = await body(await adminApi(app).audit(req("GET", "/api/audit", { viewer: "@ana" })));
+    const sources = r.tickets.filter((t: { source?: string }) => t.source).map((t: { source: string }) => t.source);
+    expect(sources).toContain("mcp");
+    expect(sources).toContain("web");
+    expect(r.tickets.find((t: { decision: string }) => t.decision === "LINE_OPENED")?.source).toBeUndefined();
+    expect((await callsApi(app).post(req("POST", "/api/calls", { viewer: "@ana", body: { callerJack: "@ana", text: "@secops hi", source: "teams", sourceRef: "t1" } }))).status).toBe(400);
+  });
   it("verified turns false when a ticket is changed", async () => {
     const app = await makeApp();
     await callsApi(app).post(req("POST", "/api/calls", { viewer: "admin", body: { callerJack: "@ana", text: "@secops is our EU environment compliant?", source: "web", sourceRef: "a2", wait: true } }));
