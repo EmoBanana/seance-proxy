@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createExchange, type Exchange } from "./exchange";
 import { loadConfig, systemClock, type Clock, type Config } from "./env";
 import { createLlm, selectProvider, type ProviderDeps } from "./llm/provider";
@@ -16,6 +17,12 @@ export interface App {
   quota: Quota;
   vaults: VaultRegistry;
   exchange: Exchange;
+  /**
+   * An opaque value that changes whenever this app's state starts over: a new app (a new room, a server restart) and
+   * every `reset()`. The guided demo compares it with the one it stored to notice that its exchange is gone. It says
+   * nothing about the room id or the cookie.
+   */
+  readonly epoch: string;
   /** Reseeds the store and clears the demo clock offset, and the quota when the app owns it. */
   reset(): Promise<void>;
   close(): void;
@@ -50,6 +57,7 @@ export async function createApp(deps: AppDeps): Promise<App> {
   const llm = createLlm({ config, provider, quota, clock });
   const vaults = createVaults(config, store, deps.observer);
   const exchange = createExchange({ config, clock, store, llm, vaults });
+  let epoch = randomUUID();
   return {
     config,
     clock,
@@ -58,9 +66,13 @@ export async function createApp(deps: AppDeps): Promise<App> {
     quota,
     vaults,
     exchange,
+    get epoch() {
+      return epoch;
+    },
     async reset() {
       await store.reset();
       if (ownQuota) quota.reset();
+      epoch = randomUUID();
     },
     close: () => store.close(),
   };

@@ -218,14 +218,14 @@ export function adminApi(app: App) {
     demoReset: route(app, "demo.reset", async (req) => {
       requireDemoToken(app, req);
       await app.reset();
-      return json({ ok: true, now: app.clock.now() });
+      return json({ ok: true, now: app.clock.now(), epoch: app.epoch });
     }),
 
     /** Sandbox only, no token: resets the caller's own room to the seed. The router has already picked that room. */
     demoFresh: route(app, "demo.fresh", async () => {
       if (app.config.mode !== "sandbox") throw new HttpError(403, "SANDBOX_ONLY", "Only the sandbox can start over.");
       await app.reset();
-      return json({ ok: true });
+      return json({ ok: true, epoch: app.epoch });
     }),
 
     demoAdvance: route(app, "demo.advance-clock", async (req) => {

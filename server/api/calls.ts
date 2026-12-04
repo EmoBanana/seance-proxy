@@ -91,6 +91,7 @@ export function callsApi(app: App) {
       const slackAt = app.exchange.heartbeatAt("slack");
       return json({
         mode: app.config.mode,
+        epoch: app.epoch,
         viewer: who,
         now,
         jacks: app.store.people().map((p) => ({ id: p.jack, name: p.name, kind: p.kind, answeredBy: p.answeredBy, tags: p.tags ?? [], ...(p.panel ? { panel: p.panel } : {}) })),
