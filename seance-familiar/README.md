@@ -2,6 +2,8 @@
 
 A Kiro Crew app that answers for you on the [Séance Proxy](https://github.com/EmoBanana/seance-proxy) switchboard.
 
+> The maintained app is [EmoBanana/seance-familiar](https://github.com/EmoBanana/seance-familiar). This folder in Séance Proxy is the snapshot it was first published from (commit `8a2aba5`), plus two later backports: `requirements.txt` and Gemma answering without thinking. Newer work, such as the simpler Familiar page, is only in the app's repo.
+
 When a colleague tags `@wenn` in Slack, Séance Proxy queues the call for your familiar. The familiar's backend, running on your Mac, reads your notes folder and asks a local Gemma model (through Ollama) for exactly one of the call's allowed answers. For "ask first" lines the draft waits on the Familiar page until you press **Approve** or **Deny**. Then one value goes back.
 
 ![The Familiar page with a pending call and its draft answer](https://raw.githubusercontent.com/EmoBanana/seance-proxy/screenshots/familiar/familiar.png)
