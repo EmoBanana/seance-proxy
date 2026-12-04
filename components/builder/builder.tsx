@@ -330,7 +330,7 @@ export function Builder() {
                       </span>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         The question
-                        <input className="h-9 rounded-md border border-ink-brown bg-parchment px-3 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
+                        <textarea rows={2} className="resize-none rounded-md border border-ink-brown bg-parchment px-3 py-1.5 font-typewriter text-[15px] normal-case tracking-normal text-ink" value={q.says} onChange={(e) => set({ questions: s.questions.map((x, j) => (j === i ? ({ ...x, says: e.target.value } as typeof x) : x)) })} />
                       </label>
                       <label className="flex flex-col gap-1 font-engraved text-[13px] font-bold tracking-[0.1em] text-ink-brown">
                         Topic
@@ -508,7 +508,7 @@ export function Builder() {
             </ul>
           )}
           <div className="flex flex-col gap-2">
-            {!clean && <p className="m-0 text-xs text-muted">Fix the marked fields to download.</p>}
+            {!clean && <p className="m-0 text-xs text-muted">{preview.length > 0 ? "Fix the marked fields to download." : "Finish each step to download."}</p>}
             <Button variant="primary" className="min-h-9" disabled={!vault || !clean} onClick={download}>
               <Download aria-hidden className="h-3.5 w-3.5" />
               Download vault-policy.json

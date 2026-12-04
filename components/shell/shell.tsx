@@ -12,7 +12,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider>
       <Atmosphere />
-      <div className="relative z-10 flex min-h-screen flex-col min-[820px]:flex-row">
+      <div className="relative z-10 flex min-h-screen flex-col overflow-x-clip min-[820px]:flex-row">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-brass-light focus:px-3 focus:py-1 focus:text-card">
           Skip to content
         </a>

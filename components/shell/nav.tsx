@@ -1,5 +1,8 @@
+"use client";
 import Link from "next/link";
+import { useRef } from "react";
 import type { NavBadges } from "@/lib/nav";
+import { edgeMask, useEdgeFade } from "@/lib/use-edge-fade";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -37,8 +40,10 @@ export const ITEMS: Item[] = GROUPS.flatMap((g) => g.items);
 export const isActive = (href: string, pathname: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
 
 export function Nav({ pathname, badges }: { pathname: string; badges?: NavBadges }) {
+  const ref = useRef<HTMLElement>(null);
+  const edges = useEdgeFade(ref);
   return (
-    <nav aria-label="The exchange" className="relative flex min-w-0 max-w-full flex-col gap-2.5 max-[819px]:flex-row max-[819px]:gap-1 max-[819px]:overflow-x-auto max-[819px]:pb-1">
+    <nav ref={ref} style={edgeMask(edges)} aria-label="The exchange" className="relative flex min-w-0 max-w-full flex-col gap-2.5 max-[819px]:flex-row max-[819px]:gap-1 max-[819px]:overflow-x-auto max-[819px]:pb-1">
       {GROUPS.map((g) => (
         <div key={g.label} className="flex flex-col gap-0.5 max-[819px]:flex-row max-[819px]:gap-1">
           <span data-testid="nav-group" className="px-2 pb-[3px] font-engraved text-[11px] font-bold tracking-[0.22em] text-faint max-[819px]:sr-only">

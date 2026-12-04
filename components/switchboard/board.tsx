@@ -6,6 +6,7 @@ import { Arrowed } from "@/components/arrowed";
 import { COLOR, H, ROW_Y, W, WORD, boxSizes, callerDim, cordStyle, lampOf, layoutBoard, placeTags, worstOf, type CordPlan, type Visual } from "@/lib/board";
 import { nameOf } from "@/lib/format";
 import type { Approval, Jack, LineView } from "@/lib/types";
+import { edgeMask, useEdgeFade } from "@/lib/use-edge-fade";
 import { cn } from "@/lib/utils";
 
 const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(2)}%`;
@@ -71,6 +72,8 @@ export function useFaceWidth() {
 
 export function Board({ agents, jacks, lines, approvals, ringing, activity, selectedId, onSelect, focus, onFocus, onWhitelist, onList }: BoardProps) {
   const { ref: faceRef, width: faceWidth } = useFaceWidth();
+  const scroller = useRef<HTMLDivElement>(null);
+  const edges = useEdgeFade(scroller);
   const sizes = useMemo(() => boxSizes(faceWidth), [faceWidth]);
   const layout = useMemo(() => layoutBoard(agents, lines, activity, sizes), [agents, lines, activity, sizes]);
   const focusId = focus;
@@ -80,7 +83,7 @@ export function Board({ agents, jacks, lines, approvals, ringing, activity, sele
   const tags = useMemo(() => placeTags(tagged.map((c) => ({ id: c.line.id, fx: c.fx, tx: c.tx })), layout.obstacles, sizes.tag), [tagged, layout.obstacles, sizes.tag]);
 
   return (
-    <div className="overflow-x-auto rounded-[14px]">
+    <div ref={scroller} style={edgeMask(edges)} className="relative overflow-x-auto rounded-[14px]">
         <div ref={faceRef} data-testid="board-face" className="relative aspect-[1100/460] min-w-[620px] rounded-[14px] bg-board shadow-[inset_0_0_0_1px_#4A3121,inset_0_18px_40px_rgba(0,0,0,.6),inset_0_0_120px_rgba(0,0,0,.5)]">
           <Defs />
           <Screws />
