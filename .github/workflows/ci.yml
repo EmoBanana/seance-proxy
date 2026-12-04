@@ -31,6 +31,34 @@ jobs:
       - name: MCP server tests (sandbox escapes, limits, client, both modes)
         run: npm --prefix mcp test
 
+  # Séance Familiar (the Kiro Crew app in seance-familiar/): backend tests, UI build, committed bundle is fresh.
+  familiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: seance-familiar/pyproject.toml
+      - name: Install the familiar backend
+        run: python -m pip install "./seance-familiar[test]"
+      - name: Familiar backend tests
+        working-directory: seance-familiar
+        run: python -m pytest -q backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: seance-familiar/ui/package-lock.json
+      - name: Familiar UI build
+        run: npm --prefix seance-familiar/ui ci && npm --prefix seance-familiar/ui run build
+      - name: Committed ui/dist/index.mjs matches the fresh build
+        run: |
+          git diff --exit-code -- seance-familiar/ui/dist/index.mjs || { echo "::error::seance-familiar/ui/dist/index.mjs is stale. Run npm --prefix seance-familiar/ui run build and commit it."; exit 1; }
+          untracked=$(git ls-files --others --exclude-standard -- seance-familiar/ui/dist)
+          if [ -n "$untracked" ]; then echo "::error::Uncommitted build output: $untracked"; exit 1; fi
+
   # Playwright smoke test of the sandbox attack path. No keys or secrets: sandbox mode with the rule-based agents.
   e2e:
     runs-on: ubuntu-latest

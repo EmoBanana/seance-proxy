@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+ui/harness-dist/
+# Crew install artifacts and machine-local state (never commit)
+/release-info
+.app_secret
+app-crons.json
+installed.json
+data/
+.env

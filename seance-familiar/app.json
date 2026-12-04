@@ -3,16 +3,30 @@
   "version": "0.1.0",
   "displayName": "Séance Familiar",
   "description": "Your familiar spirit on the Séance Proxy switchboard. When a colleague tags you, a local Gemma model reads your notes on this Mac and drafts one allowed answer; you approve it here; nothing else ever leaves.",
-  "author": "your-github-username",
+  "author": "EmoBanana",
   "license": "MIT",
   "minKiroCrewVersion": "0.13.0",
-  "tags": ["agents", "privacy", "local-llm", "kiroween"],
-  "agents": ["agents/familiar.json"],
-  "skills": ["skills/answer-a-summons", "skills/spot-a-probe"],
+  "tags": [
+    "agents",
+    "privacy",
+    "local-llm",
+    "kiroween"
+  ],
+  "agents": [
+    "agents/familiar.json"
+  ],
+  "skills": [
+    "skills/answer-a-summons",
+    "skills/spot-a-probe"
+  ],
   "ui": {
     "entry": "dist/index.mjs",
     "pages": [
-      { "route": "/apps/seance-familiar", "label": "Séance Familiar", "icon": "Ghost" }
+      {
+        "route": "/apps/seance-familiar",
+        "label": "Séance Familiar",
+        "icon": "Ghost"
+      }
     ]
   },
   "backend": {
@@ -32,11 +46,17 @@
     }
   ],
   "permissions": {
-    "api": ["/api/status"],
-    "events": ["notification"],
+    "api": [
+      "/api/status"
+    ],
+    "events": [
+      "notification"
+    ],
     "storage": true,
     "cron": true,
     "network": true
   },
-  "agentReadOnlyDirs": ["logs"]
+  "agentReadOnlyDirs": [
+    "logs"
+  ]
 }
