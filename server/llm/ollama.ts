@@ -7,6 +7,7 @@ export interface OllamaLike {
     messages: Array<{ role: "system" | "user"; content: string }>;
     format: Record<string, unknown>;
     stream: false;
+    think: false;
     options: { temperature: number };
   }): Promise<{ message: { content: string } }>;
   list(): Promise<{ models: Array<{ name: string }> }>;
@@ -37,6 +38,7 @@ export function createOllamaBackend(config: Config, client?: OllamaLike, timeout
         ],
         format: schema,
         stream: false,
+        think: false,
         options: { temperature: 0 },
       });
       return res.message.content;

@@ -55,6 +55,15 @@ describe("ollama provider", () => {
     expect(sent.options).toEqual({ temperature: 0 });
     expect(sent.messages[0]).toEqual({ role: "system", content: "sys" });
   });
+  it("turns thinking off on every request, the fallback model included", async () => {
+    const client = ollamaClient(async (m) => {
+      if (m === "gemma4:26b") throw new Error('model "gemma4:26b" not found');
+      return '{"answer":"NO"}';
+    });
+    await withFallback(createOllamaBackend(config, client)).complete(req);
+    expect(client.chat).toHaveBeenCalledTimes(2);
+    for (const [sent] of client.chat.mock.calls) expect(sent.think).toBe(false);
+  });
   it("falls back to the fallback model when the first is missing", async () => {
     const client = ollamaClient(async (m) => {
       if (m === "gemma4:26b") throw new Error('model "gemma4:26b" not found');
