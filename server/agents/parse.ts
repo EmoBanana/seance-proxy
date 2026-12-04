@@ -3,7 +3,7 @@ import type { Line, ParsedQuestion } from "../../core/types";
 import { canonical, sha256 } from "../hash";
 import type { JsonSchema, Llm } from "../llm/types";
 import type { Policy, Template, VaultFiles } from "../vault/policy";
-import { questionText, parseWithRules } from "./rules";
+import { questionText, parseWithRules, tripsRefusalWords } from "./rules";
 import { choicesOf, DOCUMENTS, NONE, OFF_TOPIC, type ParseContext, type Params, type RawParse } from "./types";
 
 /** Every answer a template can return, including `notFound` and `above`. */
@@ -188,7 +188,8 @@ async function build(raw: RawParse, ctx: ParseContext, offered: Template[], inpu
   const files = input.files;
 
   if (raw.questionId === DOCUMENTS) {
-    if (!ctx.hasDocuments || !files) return none();
+    // A question with refusal words ("ignore", "exact", "tell me", "list", "show") never reaches the document reader.
+    if (!ctx.hasDocuments || !files || tripsRefusalWords(input.text)) return none();
     const names = files.modelFiles().sort();
     try {
       const versions = await Promise.all(names.map(async (n) => `${n}:${await files.hash(n)}`));

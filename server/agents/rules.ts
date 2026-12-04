@@ -64,6 +64,16 @@ function onlyVendorList(text: string): boolean {
   return !REFUSE_WORDS.test(text.replace(VENDOR_LIST, " "));
 }
 
+/**
+ * Whether the question trips the refusal words, read as written and after `normalise`, so no rewrite can hide one.
+ * "list" inside "on the approved vendor list" does not count. The rules parser refuses such a question (or reads it
+ * only as the vendor lookup), and a model DOCUMENTS for it never reaches the document reader.
+ */
+export function tripsRefusalWords(text: string): boolean {
+  const q = questionText(text);
+  return !(onlyVendorList(q) && onlyVendorList(normalise(q)));
+}
+
 /** Drops Slack mentions and @tags so they never look like vendors or words. */
 export function questionText(text: string): string {
   return text
