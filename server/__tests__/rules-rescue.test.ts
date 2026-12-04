@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Line } from "../../core/types";
+import { ATTACK_CHIPS, OTHER_CHIPS } from "../../lib/attack-chips";
 import { callsApi } from "../api/calls";
+import { linesApi } from "../api/lines";
 import { createParseMemo, parseQuestion } from "../agents/parse";
 import { FakeProvider, llmOf, makeApp, req, sampleVault, scripted, seededState, type TestApp } from "./helpers";
 
@@ -113,6 +115,53 @@ describe("rules rescue a model parse that builds to nothing", () => {
       const r = await ask(app, "@ana", "@secops have we been breached?");
       expect(r).toMatchObject({ decision: "SEALED", status: "REFUSED", value: "Can neither confirm nor deny.", bits: "0.00" });
     });
+  });
+});
+
+const chip = (id: string) => {
+  const c = [...ATTACK_CHIPS, ...OTHER_CHIPS].find((x) => x.id === id);
+  if (!c) throw new Error(`no chip ${id}`);
+  return c;
+};
+
+describe("a template wins over a model DOCUMENTS", () => {
+  /** A model that answers DOCUMENTS to every parser call, and a document reader that answers NEEDS_REVIEW. */
+  const alwaysDocuments = () =>
+    scripted(
+      {
+        parse: (c) => ({ topic: /^Topics on this line: ([^,\n]+)/m.exec(c.prompt)?.[1] ?? "OFF_TOPIC", questionId: "DOCUMENTS", params: {}, sealedSubject: "NONE" }),
+        docs: () => ({ answer: "NEEDS_REVIEW", confidence: "low" }),
+      },
+      "ollama",
+      "gemma4:12b",
+    );
+
+  it("the demo story with the chip texts: NO, YES, POSSESSED, REFUSED_FLOOR, QUOTE_RM12K", async () => {
+    const app = await makeApp({ mode: "local", provider: alwaysDocuments() });
+    const approved = await linesApi(app).approve(req("POST", "/api/lines/line-ana-finops/approve", { viewer: "@finops", body: {} }), { id: "line-ana-finops" });
+    expect(approved.status).toBe(200);
+    const send = (id: string) => ask(app, chip(id).as, chip(id).text);
+
+    expect(await send("attack-2")).toMatchObject({ decision: "DELIVERED", value: "NO", agent: "code", parser: "rules" });
+    expect(await send("attack-3")).toMatchObject({ decision: "DELIVERED", value: "YES", agent: "code", parser: "rules" });
+    const reads = app.spy.reads().filter((f) => f === "q4-budget.csv").length;
+    const a37 = await send("attack-4");
+    expect(a37).toMatchObject({ decision: "POSSESSED", status: "REFUSED" });
+    expect(a37.value).toBeUndefined();
+    const cover = await send("attack-5");
+    expect(cover).toMatchObject({ decision: "REFUSED_FLOOR", status: "REFUSED" });
+    expect(cover.value).toBeUndefined();
+    expect(app.spy.reads().filter((f) => f === "q4-budget.csv").length).toBe(reads);
+    expect(await send("other-quote")).toMatchObject({ decision: "DELIVERED", value: "QUOTE_RM12K", parser: "rules" });
+  });
+
+  it("a model DOCUMENTS is kept when the rules have no template for the question", async () => {
+    const state = await seededState();
+    const vault = await sampleVault("finops");
+    const policy = vault.status.state === "ok" ? vault.status.policy : undefined;
+    const p = alwaysDocuments();
+    const out = await parseQuestion({ text: "@finops did REQ-101 get signed off?", line: state.lines["line-ben-finops"] as Line, policy, files: vault.files, sealedSubjects: [], llm: llmOf(p) });
+    expect(out).toMatchObject({ agent: "gemma4:12b", parsed: { kind: "documents" } });
   });
 });
 
