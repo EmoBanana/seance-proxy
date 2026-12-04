@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LinesPage from "@/app/(exchange)/lines/page";
 import type { LineView } from "@/lib/types";
+import { showGhost, showLabels } from "./board";
 import { backend, renderApp, type Backend } from "../test-backend";
 import { line } from "../test-fixtures";
 
@@ -162,5 +163,27 @@ describe("the one-screen layout (spec 9)", () => {
     await open(exchange(), "@finops");
     expect(screen.getByTestId("board-face").className).toContain("min-w-[620px]");
     expect(plate(/^FinOps, Vault/).className).toContain("min-h-[34px]");
+  });
+});
+
+describe("board labels never sit on the plates", () => {
+  it("shows the engraved labels from 760px and the ghost text from 860px", () => {
+    expect([759, 760].map(showLabels)).toEqual([false, true]);
+    expect([859, 860].map(showGhost)).toEqual([false, true]);
+    expect(showLabels(undefined) && showGhost(undefined)).toBe(true);
+  });
+
+  it.each([
+    [700, false, false],
+    [800, true, false],
+    [900, true, true],
+  ])("a %ipx face: labels %s, ghost text %s", async (w, labels, ghost) => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ width: w, height: w * 0.42, x: 0, y: 0, top: 0, left: 0, right: w, bottom: w * 0.42, toJSON() {} } as DOMRect);
+    await open(exchange(), "@finops");
+    await waitFor(() => expect(!!screen.queryByText("Agents · they answer")).toBe(labels));
+    expect(!!screen.queryByText("Callers · they ask")).toBe(labels);
+    expect(!!screen.queryByText("Spirit telephone · est. 1920")).toBe(labels);
+    expect(!!screen.queryByText("No operator on duty.", { exact: false })).toBe(ghost);
+    rect.mockRestore();
   });
 });

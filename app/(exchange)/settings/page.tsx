@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
-import { AccessLinkSection, DemoControls, SlackMapSection, VaultFolderEditor } from "@/components/settings/local-sections";
+import { AccessLinkSection, AdminControls, SlackMapSection, VaultFolderEditor } from "@/components/settings/local-sections";
 import { ModelDial } from "@/components/settings/model-dial";
 import { ModelSection } from "@/components/settings/model-section";
 import { SealedSection } from "@/components/settings/sealed-section";
@@ -50,9 +50,9 @@ export default function SettingsPage() {
         <p className="m-0 text-[13px] text-body">{settings.error ? "The switchboard is unreachable." : "Opening the control room…"}</p>
       ) : (
         <>
-          <Section id="s-model" title="The model" className="walnut border-line-strong">
+          <Section id="s-model" title="The model" className="walnut gap-3 border-line-strong">
             <ModelDial model={s.model} />
-            <ModelSection model={s.model} {...(quota !== undefined ? { quotaLeftToday: quota } : {})} onTest={(t) => wrap(() => s.api.modelTest(t))()} />
+            <ModelSection model={s.model} {...(quota !== undefined ? { quotaLeftToday: quota } : {})} />
             <p className="m-0 text-[13px] text-body">Keys are never shown or entered here.</p>
           </Section>
 
@@ -75,7 +75,7 @@ export default function SettingsPage() {
             <summary className="min-h-9 cursor-pointer py-2 font-engraved text-base font-bold tracking-[0.06em] text-gilt">Advanced</summary>
             <div className="flex flex-col gap-3.5 pb-4">
               <Section id="s-demo" title="Demo controls" className="border-dashed border-brass">
-                <DemoControls onReset={(t) => wrap(() => s.api.demoReset(t))().then(() => undefined)} onAdvance={(t) => wrap(() => s.api.demoAdvance(t))().then(() => undefined)} />
+                <AdminControls onTest={(t) => wrap(() => s.api.modelTest(t))()} onReset={(t) => wrap(() => s.api.demoReset(t))().then(() => undefined)} onAdvance={(t) => wrap(() => s.api.demoAdvance(t))().then(() => undefined)} />
               </Section>
               <div className="flex flex-col gap-3">
                 <h3 className="m-0 text-sm font-bold text-parchment">Vaults</h3>

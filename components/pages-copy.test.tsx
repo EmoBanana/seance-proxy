@@ -151,6 +151,9 @@ describe("Settings", () => {
     expect(within(advanced).getByRole("heading", { name: "Demo controls" })).toBeInTheDocument();
     expect(advanced).toHaveTextContent("Vaults");
     expect(advanced).toHaveTextContent("Slack mapping");
+    expect(screen.getAllByLabelText("Admin token")).toHaveLength(1);
+    expect(within(advanced).getByLabelText("Admin token")).toBeInTheDocument();
+    expect(within(advanced).getByRole("button", { name: "Test model" })).toBeInTheDocument();
     expect(screen.getByText("Keys are never shown or entered here.")).toBeInTheDocument();
     expect(screen.queryByText(/House rules/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Always on/)).not.toBeInTheDocument();
@@ -264,6 +267,18 @@ describe("Live calls, Secrets, Quarantine and Audit log", () => {
     renderApp(<SecretsPage />, b);
     await screen.findByText("Tools budget left (Q4)");
     expect(screen.getByRole("group", { name: "Choose a vault" })).toBeInTheDocument();
+  });
+
+  it("an empty Vault says so and offers View as the first team that owns secrets", async () => {
+    const b = exchange("sandbox", "@ana");
+    b.secrets = [];
+    window.localStorage.setItem("seance.viewer", "@ana");
+    renderApp(<SecretsPage />, b);
+    await screen.findByText("You don't own any secrets.");
+    expect(screen.queryByText(/Switch Viewing as/)).not.toBeInTheDocument();
+    const { default: userEvent } = await import("@testing-library/user-event");
+    await userEvent.click(await screen.findByRole("button", { name: "View as FinOps" }));
+    await waitFor(() => expect(window.localStorage.getItem("seance.viewer")).toBe("@finops"));
   });
 
   it("Quarantine is the tombstones and nothing else", async () => {

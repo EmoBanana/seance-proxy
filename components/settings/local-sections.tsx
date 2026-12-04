@@ -98,7 +98,7 @@ export function SlackMapSection({ mapping, people, onSave }: { mapping: Record<s
         </div>
         <div>
           <Label htmlFor="slack-jack">Person</Label>
-          <Select id="slack-jack" value={jack} onChange={(e) => setJack(e.target.value)} className="w-40">
+          <Select id="slack-jack" value={jack} onChange={(e) => setJack(e.target.value)} wrapClassName="w-40">
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -118,46 +118,65 @@ export function SlackMapSection({ mapping, people, onSave }: { mapping: Record<s
   );
 }
 
-/** Reset and Advance one week, behind the admin token. */
-export function DemoControls({ onReset, onAdvance }: { onReset(token: string): Promise<void>; onAdvance(token: string): Promise<void> }) {
+type Outcome = { tone: "ok" | "bad"; text: string };
+
+/** One admin token, kept in component state only (never stored, never in the URL), for Test model, Reset and Advance one week. */
+export function AdminControls({ onTest, onReset, onAdvance }: { onTest(token: string): Promise<{ reply: string; latencyMs: number; model: string }>; onReset(token: string): Promise<void>; onAdvance(token: string): Promise<void> }) {
   const [token, setToken] = useState("");
-  const [msg, setMsg] = useState<string>();
-  const [error, setError] = useState<string>();
-  const run = (label: string, fn: (t: string) => Promise<void>) => async () => {
-    setError(undefined);
-    setMsg(undefined);
+  const [busy, setBusy] = useState(false);
+  const [model, setModel] = useState<Outcome>();
+  const [demo, setDemo] = useState<Outcome>();
+  const run = (set: (o: Outcome | undefined) => void, fn: () => Promise<string>) => async () => {
+    setBusy(true);
+    set(undefined);
     try {
-      await fn(token);
-      setMsg(`${label} done.`);
+      set({ tone: "ok", text: await fn() });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      set({ tone: "bad", text: e instanceof Error ? e.message : "Something went wrong." });
+    } finally {
+      setBusy(false);
     }
   };
+  const off = busy || !token;
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       <div>
-        <Label htmlFor="demo-token">Admin token</Label>
-        <Input id="demo-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className="w-64" />
+        <Label htmlFor="admin-token">Admin token</Label>
+        <Input id="admin-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className="w-64 max-w-full" />
       </div>
-      <div className="flex gap-2">
-        <Button variant="danger" disabled={!token} onClick={run("Reset", onReset)}>
-          Reset
-        </Button>
-        <Button variant="secondary" disabled={!token} onClick={run("Advance", onAdvance)}>
-          Advance one week
-        </Button>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" disabled={off} onClick={run(setModel, async () => { const r = await onTest(token); return `${r.reply} · ${r.latencyMs} ms · ${r.model}`; })}>
+            Test model
+          </Button>
+        </div>
+        <Result o={model} testId="model-test-result" />
       </div>
-      {msg && (
-        <p role="status" className="text-sm text-ecto">
-          {msg}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-possessed-text">
-          {error}
-        </p>
-      )}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="danger" disabled={off} onClick={run(setDemo, async () => (await onReset(token), "Reset done."))}>
+            Reset
+          </Button>
+          <Button variant="secondary" disabled={off} onClick={run(setDemo, async () => (await onAdvance(token), "Advance done."))}>
+            Advance one week
+          </Button>
+        </div>
+        <Result o={demo} />
+      </div>
     </div>
+  );
+}
+
+function Result({ o, testId }: { o: Outcome | undefined; testId?: string }) {
+  if (!o) return null;
+  return o.tone === "ok" ? (
+    <p role="status" data-testid={testId} className="m-0 text-sm text-ecto">
+      {o.text}
+    </p>
+  ) : (
+    <p role="alert" className="m-0 text-sm text-possessed-text">
+      {o.text}
+    </p>
   );
 }
 

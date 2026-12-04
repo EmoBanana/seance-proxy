@@ -7,7 +7,7 @@ import type { SecretView, TicketRow, VaultStatusView } from "@/lib/types";
 import { AuditTable, ChainBadge } from "./audit/audit-table";
 import { QuarantineCard } from "./quarantine/quarantine-card";
 import { SecretCard } from "./secrets/secret-card";
-import { AccessLinkSection, DemoControls, SlackMapSection } from "./settings/local-sections";
+import { AccessLinkSection, AdminControls, SlackMapSection } from "./settings/local-sections";
 import { ModelSection } from "./settings/model-section";
 import { SEALED_NOTE, SealedSection } from "./settings/sealed-section";
 import { VaultList, vaultLine } from "./settings/vault-status";
@@ -206,11 +206,16 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(null);
   });
-  it("model section: provider, names and quota in sandbox; Test model needs the token and shows reply and latency", async () => {
-    const onTest = vi.fn(async () => ({ reply: "OK", latencyMs: 412, model: "gemma-4" }));
-    render(<ModelSection model={{ provider: "gemini", model: "gemma-4", fallbackModel: "gemini-3.5-flash-lite", status: "ok", quotaLeftToday: 397 }} quotaLeftToday={397} onTest={onTest} />);
+  it("model section: provider, names and quota in sandbox, and no token field of its own", () => {
+    render(<ModelSection model={{ provider: "gemini", model: "gemma-4", fallbackModel: "gemini-3.5-flash-lite", status: "ok", quotaLeftToday: 397 }} quotaLeftToday={397} />);
     expect(screen.getByTestId("provider")).toHaveTextContent("Hosted model · gemma-4 · ready");
     expect(screen.getByTestId("quota-left")).toHaveTextContent("397");
+    expect(screen.queryByLabelText("Admin token")).toBeNull();
+  });
+  it("admin controls: one token for Test model, which shows reply and latency", async () => {
+    const onTest = vi.fn(async () => ({ reply: "OK", latencyMs: 412, model: "gemma-4" }));
+    render(<AdminControls onTest={onTest} onReset={async () => {}} onAdvance={async () => {}} />);
+    expect(screen.getAllByLabelText("Admin token")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Test model" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Admin token"), "tok");
     await userEvent.click(screen.getByRole("button", { name: "Test model" }));
@@ -219,7 +224,7 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
   });
   it("model status is one plain line: rules, or kind, model and state", () => {
     const line = (m: Parameters<typeof ModelSection>[0]["model"]) => {
-      const { unmount } = render(<ModelSection model={m} onTest={vi.fn()} />);
+      const { unmount } = render(<ModelSection model={m} />);
       const el = screen.getByTestId("provider");
       expect(el).toHaveAttribute("data-provider-id");
       expect(el).toHaveClass("text-xs", "text-muted");
@@ -235,7 +240,7 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
   });
   it("the admin token is never written to browser storage", async () => {
     const set = vi.spyOn(Storage.prototype, "setItem");
-    render(<DemoControls onReset={async () => {}} onAdvance={async () => {}} />);
+    render(<AdminControls onTest={vi.fn()} onReset={async () => {}} onAdvance={async () => {}} />);
     const box = screen.getByLabelText("Admin token");
     expect(box).toHaveAttribute("type", "password");
     await userEvent.type(box, "super-secret-token");
@@ -247,7 +252,7 @@ describe("Settings: sealed subjects, access link, model, Slack", () => {
   it("demo controls: Reset and Advance need the token, and send it", async () => {
     const onReset = vi.fn(async () => {});
     const onAdvance = vi.fn(async () => {});
-    render(<DemoControls onReset={onReset} onAdvance={onAdvance} />);
+    render(<AdminControls onTest={vi.fn()} onReset={onReset} onAdvance={onAdvance} />);
     expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Advance one week" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Admin token"), "t");

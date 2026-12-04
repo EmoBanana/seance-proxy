@@ -34,12 +34,29 @@ describe("Plug in an agent: issues only after the person has done something", ()
     expect(container.textContent).not.toMatch(RAW);
   });
 
-  it("Next reveals every issue, still in plain words", async () => {
+  it("Next on step 1 leaves step 2 calm until a field is touched or Next is pressed on step 2", async () => {
     const { container } = open();
-    await userEvent.click(screen.getByRole("button", { name: /Next/ }));
+    const next = () => userEvent.click(screen.getByRole("button", { name: /Next/ }));
+    await next();
+    expect(screen.getByRole("heading", { name: "Engrave the nameplate" })).toBeInTheDocument();
+    expect(screen.queryByText("Give the jack a name.")).toBeNull();
+    expect(screen.queryByText("Pick an owner like @finops.")).toBeNull();
+    expect(screen.queryByRole("alert", { name: "Things to fix" })).toBeNull();
+    expect(screen.getByLabelText("Name on the board")).not.toHaveAttribute("aria-invalid");
+
+    // touching one field shows only that field's message
+    await userEvent.click(screen.getByLabelText("Name on the board"));
+    await userEvent.tab();
+    expect(screen.getAllByText("Give the jack a name.").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Pick an owner like @finops.")).toBeNull();
+
+    // Next on step 2 marks every field of step 2, and step 3 starts calm
+    await next();
     const box = screen.getByRole("alert", { name: "Things to fix" });
     expect(box).toHaveTextContent("Give the jack a name.");
     expect(box).toHaveTextContent("Pick an owner like @finops.");
     expect(container.textContent).not.toMatch(RAW);
+    await userEvent.click(screen.getByRole("button", { name: /Nameplate/ }));
+    expect(screen.getAllByText("Pick an owner like @finops.").length).toBe(2); // next to the field and in the preview
   });
 });

@@ -167,8 +167,14 @@ export interface Issues {
   floors: Record<string, string>;
   /** Per field on the nameplate step: what is wrong, in plain words. */
   fields: Partial<Record<FieldKey, string>>;
-  general: string[];
+  /** Each with the step (0-based) it belongs to. */
+  general: { text: string; step: number }[];
 }
+
+/** Builder steps by index: 0 Type, 1 Nameplate, 2 Files, 3 Floors, 4 Questions, 5 Sealed, 6 Callers. */
+export const FIELD_STEP = 1;
+export const FLOOR_STEP = 3;
+export const CALLER_STEP = 6;
 
 export const FIELD_MESSAGE: Record<FieldKey, string> = {
   handle: "Start with @, then letters, digits, - or _ (like @finops).",
@@ -178,13 +184,13 @@ export const FIELD_MESSAGE: Record<FieldKey, string> = {
 const HANDLE = /^@[A-Za-z0-9_-]+$/;
 
 /** Plain words for one schema message, by where it points. Raw schema text never reaches the page. */
-const plainPolicyIssue = (raw: string): { field?: FieldKey; text?: string } => {
+const plainPolicyIssue = (raw: string): { field?: FieldKey; text?: string; step: number } => {
   const path = raw.split(":")[0] ?? "";
-  if (path === "owner") return { field: "owner" };
-  if (path.startsWith("secrets")) return { text: "A secret needs a file, a column, a range and a floor." };
-  if (path.startsWith("questions")) return { text: "A question needs its words, a topic and its replies." };
-  if (path.startsWith("modelReads") || path.startsWith("codeOnly")) return { text: "Check the file names: plain names only, no folders." };
-  return { text: "Something in the vault needs another look." };
+  if (path === "owner") return { field: "owner", step: FIELD_STEP };
+  if (path.startsWith("secrets")) return { text: "A secret needs a file, a column, a range and a floor.", step: FLOOR_STEP };
+  if (path.startsWith("questions")) return { text: "A question needs its words, a topic and its replies.", step: 4 };
+  if (path.startsWith("modelReads") || path.startsWith("codeOnly")) return { text: "Check the file names: plain names only, no folders.", step: 2 };
+  return { text: "Something in the vault needs another look.", step: FIELD_STEP };
 };
 
 /** Floor rules and the schema, in words. An empty result means the files can be committed. */
@@ -200,30 +206,33 @@ export function validateState(s: BuilderState): Issues {
   }
   for (const c of s.callers.filter((x) => x.caller.trim())) {
     const r = allowedAnswersSchema.safeParse(parseAnswers(c.answers));
-    if (!r.success) issues.general.push(`${c.caller}: replies must be 2 to 16 unique UPPER_SNAKE words.`);
-    if (!(c.bits > 0)) issues.general.push(`${c.caller}: give the line a budget above 0 bits.`);
+    if (!r.success) issues.general.push({ text: `${c.caller}: replies must be 2 to 16 unique UPPER_SNAKE words.`, step: CALLER_STEP });
+    if (!(c.bits > 0)) issues.general.push({ text: `${c.caller}: give the line a budget above 0 bits.`, step: CALLER_STEP });
   }
   if (s.type === "vault") {
     const v = validatePolicy(buildPolicy(s));
     if (!v.ok) {
       for (const raw of v.issues.filter((i) => !/need hi - lo \+ 1 >= floor > 0/.test(i))) {
-        const { field, text } = plainPolicyIssue(raw);
+        const { field, text, step } = plainPolicyIssue(raw);
         if (field) issues.fields[field] ??= FIELD_MESSAGE[field];
-        else if (text && !issues.general.includes(text)) issues.general.push(text);
+        else if (text && !issues.general.some((g) => g.text === text)) issues.general.push({ text, step });
       }
     }
   }
   return issues;
 }
 
-/** The issues to show now: a field's only once it was touched or the person pressed Next or Download. */
-export function shownIssues(i: Issues, touched: ReadonlySet<string>, submitted: boolean): { fields: Issues["fields"]; floors: Issues["floors"]; general: string[] } {
-  const show = (k: string) => submitted || touched.has(k);
+/**
+ * The issues to show now. A field's issue shows once the field was touched (blur), or once Next or Download was pressed
+ * while that field's step was the current one (`submitted` holds those step indexes). Moving to a step marks nothing.
+ * A step-wide issue also shows once its step was acted on (`step:<n>` in `touched`, e.g. patching a cord).
+ */
+export function shownIssues(i: Issues, touched: ReadonlySet<string>, submitted: ReadonlySet<number>): { fields: Issues["fields"]; floors: Issues["floors"]; general: string[] } {
   const fields: Issues["fields"] = {};
-  for (const k of Object.keys(i.fields) as FieldKey[]) if (show(k)) fields[k] = i.fields[k]!;
+  for (const k of Object.keys(i.fields) as FieldKey[]) if (submitted.has(FIELD_STEP) || touched.has(k)) fields[k] = i.fields[k]!;
   const floors: Issues["floors"] = {};
-  for (const k of Object.keys(i.floors)) if (show(`floor:${k}`)) floors[k] = i.floors[k]!;
-  return { fields, floors, general: submitted ? i.general : [] };
+  for (const k of Object.keys(i.floors)) if (submitted.has(FLOOR_STEP) || touched.has(`floor:${k}`)) floors[k] = i.floors[k]!;
+  return { fields, floors, general: i.general.filter((g) => submitted.has(g.step) || touched.has(`step:${g.step}`)).map((g) => g.text) };
 }
 
 export const isClean = (i: Issues): boolean => i.general.length === 0 && Object.keys(i.floors).length === 0 && Object.keys(i.fields).length === 0;
