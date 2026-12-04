@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CALLER_DIM } from "./board";
 import { contrast } from "./contrast";
 
 const css = readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
@@ -76,6 +77,12 @@ describe("theme contrast (WCAG AA)", () => {
     it.each(layers.flatMap((l) => pairs.filter(([fg]) => fg !== "faint" || l.name === "grain").map(([fg, bg]) => [l.name, fg, bg, l.rgb, l.a] as const)))("under %s: %s on %s keeps 4.5:1", (_n, fg, bg, rgb, a) => {
       expect(contrast(mix(token(fg), rgb, a), mix(token(bg), rgb, a))).toBeGreaterThanOrEqual(4.5);
     });
+  });
+
+  // axe cannot measure text on the board face (it has a gradient), so the dimmed nameplates are checked here: a plate
+  // (card) with its name (gilt) and sub-label (muted) at CALLER_DIM opacity over the board.
+  it.each(["gilt", "muted", "body"])("a dimmed nameplate keeps %s text at 4.5:1", (fg) => {
+    expect(contrast(mix(token("board"), token(fg), CALLER_DIM), mix(token("board"), token("card"), CALLER_DIM))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("every animation sits behind one prefers-reduced-motion block that switches animations and transitions off", () => {

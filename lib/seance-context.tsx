@@ -45,7 +45,12 @@ export function SeanceProvider({ children, fetchImpl }: { children: ReactNode; f
   const api = useMemo(() => createApi({ ...(fetchImpl ? { fetch: fetchImpl } : {}), getViewer: () => storedRef.current ?? undefined }), [fetchImpl]);
 
   const statePoll = usePoll((s) => api.state(s), { key: `state:${stored ?? "default"}`, enabled: hydrated });
-  const modelPoll = usePoll((s) => api.model(s), { key: "model", everyMs: 10_000, enabled: hydrated });
+  // The first state answer carries the sandbox room cookie. Every other poll waits for it, so a first visit opens one room.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (statePoll.data) setReady(true);
+  }, [statePoll.data]);
+  const modelPoll = usePoll((s) => api.model(s), { key: "model", everyMs: 10_000, enabled: hydrated && ready });
 
   // A stored Admin is not allowed in sandbox: fall back to the server's default.
   const err = statePoll.error;

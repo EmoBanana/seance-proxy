@@ -17,7 +17,9 @@ export default function CallsPage() {
   const st = s.state;
   const [local, setLocal] = useState<CallResult[]>([]);
   const [notice, setNotice] = useState<string>();
-  const feed = usePoll((sig) => s.api.calls(0, sig), { key: `calls:${s.viewer ?? ""}`, enabled: !!st });
+  // Bumped by Start over in the sandbox: a new key drops the old feed at once and fetches the reset one.
+  const [round, setRound] = useState(0);
+  const feed = usePoll((sig) => s.api.calls(0, sig), { key: `calls:${s.viewer ?? ""}:${round}`, enabled: !!st });
 
   // Results the composer got back for someone else's call are not in this viewer's feed. Keep them fresh by asking as the caller.
   const localRef = useRef(local);
@@ -66,11 +68,17 @@ export default function CallsPage() {
     },
     [feed, s],
   );
+  const onFresh = useCallback(() => {
+    setLocal([]);
+    setNotice(undefined);
+    setRound((n) => n + 1);
+    s.refresh();
+  }, [s]);
 
   return (
     <>
       <PageHeader eyebrow="The Line · live calls" title="Who's on the line?" intro="Every call, from Slack or the web, comes back as a slip with one stamp." />
-      {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} open={tryOpen} onOpenChange={setTryOpen} />}
+      {st && showComposer && <TryDrawer api={s.api} jacks={st.jacks} lines={st.lines} viewer={s.viewer} mode={st.mode} slackOnline={st.status.slack.online} feed={results} onResults={onResults} onFresh={onFresh} open={tryOpen} onOpenChange={setTryOpen} />}
       {notice && (
         <p role="alert" className="m-0 text-sm text-possessed-text">
           {notice}

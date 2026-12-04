@@ -76,8 +76,8 @@ describe("the cord board geometry", () => {
     expect(cordStyle("waiting", { selected: false, focused: true }).anim).toBe("flow");
     expect(cordStyle("waiting", { selected: false, focused: false }).anim).toBeUndefined();
   });
-  it("dims callers without a cord to the focus to 55%", () => {
-    expect(callerDim("@a", [{ to: "@b" }])).toBe(0.55);
+  it("dims callers without a cord to the focus to 75%", () => {
+    expect(callerDim("@a", [{ to: "@b" }])).toBe(0.75);
     expect(callerDim("@a", [{ to: "@a" }])).toBe(1);
   });
   it("focus falls to the agent with the most waiting or possessed lines, else the first", () => {

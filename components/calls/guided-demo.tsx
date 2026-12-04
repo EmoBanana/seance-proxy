@@ -8,12 +8,16 @@ import type { Api } from "@/lib/api";
 import { ATTACK_CHIPS, OTHER_CHIPS, type Chip, type ChipTone } from "@/lib/attack-chips";
 import { initials, nameOf } from "@/lib/format";
 import { currentStep, lineOpen, readGuided, rungSteps, writeGuided, type Guided } from "@/lib/guided";
-import type { CallResult, Jack, LineView } from "@/lib/types";
+import type { CallResult, Jack, LineView, Mode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { newSourceRef } from "./composer";
 
 export interface GuidedDemoProps {
-  api: Pick<Api, "placeCall">;
+  api: Pick<Api, "placeCall"> & Partial<Pick<Api, "demoFresh">>;
+  /** In sandbox mode, Start over also resets this visitor's own exchange to the seed. */
+  mode?: Mode | undefined;
+  /** Called after the exchange was reset, so the page can drop and refetch its feed. */
+  onFresh?(): void;
   jacks: readonly Jack[];
   lines: readonly LineView[];
   /** The calls in the feed: a step whose caller and text are in it counts as rung. */
@@ -31,7 +35,7 @@ const Avatar = ({ name }: { name: string }) => (
 );
 
 /** A tour of the sandbox: the five attack steps one at a time, then four more questions. The only place that names Ana, Ben or a question in advance. */
-export function GuidedDemo({ api, jacks, lines, feed, onResults, now = Date.now }: GuidedDemoProps) {
+export function GuidedDemo({ api, mode, onFresh, jacks, lines, feed, onResults, now = Date.now }: GuidedDemoProps) {
   const [guided, setGuided] = useState<Guided>(() => readGuided());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -64,10 +68,28 @@ export function GuidedDemo({ api, jacks, lines, feed, onResults, now = Date.now 
     setDoneOthers((cur) => new Set(cur).add(c.id));
     void ring(c);
   };
-  const startOver = () => {
+  const clearGuided = () => {
     const next: Guided = { rung: [], since: now() };
     setGuided(next);
     writeGuided(next);
+  };
+  const startOver = async () => {
+    // Local mode keeps the exchange and only restarts the tour.
+    if (mode !== "sandbox" || !api.demoFresh) return clearGuided();
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.demoFresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      return;
+    } finally {
+      setBusy(false);
+    }
+    clearGuided();
+    setDoneOthers(new Set());
+    onFresh?.();
   };
 
   const blocked = step?.needsLine && !lineOpen(lines, step.needsLine);
@@ -113,7 +135,7 @@ export function GuidedDemo({ api, jacks, lines, feed, onResults, now = Date.now 
             <p className="m-0 text-[13px] text-body">
               Done. See what leaked in <Link href="/secrets" className="font-semibold text-gilt underline">The Vault</Link>.
             </p>
-            <Button variant="ghost" onClick={startOver}>
+            <Button variant="ghost" disabled={busy} onClick={() => void startOver()}>
               Start over
             </Button>
           </div>
